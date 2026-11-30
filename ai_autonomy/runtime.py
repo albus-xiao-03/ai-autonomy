@@ -72,6 +72,7 @@ class InferenceRoleSettings(Settings):
     wall_request_timeout_seconds: PositiveFloat
     maximum_retries: NonNegativeInt
     temperature: Annotated[float, Field(ge=0, le=2, allow_inf_nan=False)]
+    threads: PositiveInt | None = None
     template_version: Literal["1.0.0"] = "1.0.0"
 
     @model_validator(mode="after")
