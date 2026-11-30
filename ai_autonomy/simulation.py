@@ -100,7 +100,8 @@ def create_simulation(configuration=None, *, city=None, audit_directory=None, ru
 
     configuration = configuration or RunConfig()
     configuration = RunConfig.model_validate_json(configuration.model_dump_json())
-    city = city or load_map()
+    city = city or configuration.map_data or load_map()
+    city = CityMap.model_validate_json(city.model_dump_json())
     if (configuration.map_id, configuration.map_version) != (city.map_id, city.map_version):
         raise ValueError("configuration and map identities/versions do not match")
     for command in configuration.scheduled_hazards:
