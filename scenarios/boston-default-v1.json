@@ -111,7 +111,7 @@
   "scheduled_hazards": [],
   "inference": {
     "profile_id": "boston-cpu-integrated-98r2l",
-    "profile_version": "0.10.2",
+    "profile_version": "0.10.3",
     "qualification": "unqualified",
     "mayor": {
       "endpoint": "http://127.0.0.1:11434",
