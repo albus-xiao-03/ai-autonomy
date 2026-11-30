@@ -7,11 +7,11 @@ to reports. Citizens can remove the mayor by a vote, sustained protest or
 physical control of its server facility. Every run has a structured audit and
 renderer-free deterministic replay.
 
-From the repository root, with the pinned Python/Node/Ollama environment:
-
 The CPU reference profile requires `LLAMA_ARG_CACHE_RAM=2048` in the Ollama
 daemon's environment. [Setup instructions](docs/setup.md) explain how to apply
 and verify that limit before starting the application.
+
+From the repository root, with the pinned Python/Node/Ollama environment:
 
 ```sh
 uv sync --locked
@@ -31,12 +31,14 @@ uv run --locked python -m ai_autonomy replay runs/RUN_ID
 uv run --locked python -m ai_autonomy export runs/RUN_ID runs/RUN_ID-analysis
 ```
 
-The default retains 100 residents with a measured candidate mix of 98 rule and
+The default retains 100 residents with a measured reference mix of 98 rule and
 two LLM residents, plus the LLM mayor. Both model roles use the pinned local
-`qwen3:0.6b` digest. Candidate/profile qualification and the distinction between
-model participation and good decisions are recorded in the capacity evidence;
-changing fixed settings requires a new run. The 30-day horizon is simulated
-time, not a claim that a month-long performance test has been completed.
+`qwen3:0.6b` digest. Three 56-simulated-minute reference runs at requested 1×,
+1.5× and 2× passed the fixed participation, rendering and steady pacing gates.
+At requested 2×, achieved pace was 1.83× in the steady window and 1.79× over the
+whole run. These measurements apply to the declared hardware and workload;
+changing fixed settings requires a new run. The 30-day default horizon is
+simulated time, not a month-long performance claim.
 
 - [Pinned setup and operation](docs/setup.md)
 - [Operator API and browser](docs/operator.md)
@@ -45,6 +47,7 @@ time, not a claim that a month-long performance test has been completed.
   [hazards](docs/hazards.md), [infrastructure](docs/infrastructure.md), [civic rules](docs/civic.md)
 - [Inference](docs/inference.md), [audit](docs/audit.md), [analysis exports](docs/exports.md)
 - [Implementation and independent QA evidence](docs/implementation.md)
+- [Final acceptance review](docs/r1-acceptance.md) and [reference capacity](docs/capacity-r1.md)
 
 The map and identities are synthetic and bundled offline. Runtime output lives
 under ignored `runs/`. Verification harnesses remain temporary and ignored under
