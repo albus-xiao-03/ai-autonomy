@@ -1,0 +1,1382 @@
+{
+  "$defs": {
+    "Area": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "polygon": {
+          "items": {
+            "$ref": "#/$defs/Point"
+          },
+          "minItems": 3,
+          "title": "Polygon",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "polygon"
+      ],
+      "title": "Area",
+      "type": "object"
+    },
+    "Building": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "residential",
+            "civic",
+            "commercial",
+            "fd",
+            "pd",
+            "emt",
+            "server",
+            "power",
+            "communications",
+            "gas"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "neighborhood_id": {
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "title": "Neighborhood Id",
+          "type": "string"
+        },
+        "node_id": {
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "title": "Node Id",
+          "type": "string"
+        },
+        "position": {
+          "$ref": "#/$defs/Point"
+        },
+        "width_meters": {
+          "exclusiveMinimum": 0,
+          "title": "Width Meters",
+          "type": "number"
+        },
+        "depth_meters": {
+          "exclusiveMinimum": 0,
+          "title": "Depth Meters",
+          "type": "number"
+        },
+        "height_meters": {
+          "exclusiveMinimum": 0,
+          "title": "Height Meters",
+          "type": "number"
+        },
+        "elevation_meters": {
+          "minimum": 0,
+          "title": "Elevation Meters",
+          "type": "number"
+        },
+        "coastal": {
+          "title": "Coastal",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "kind",
+        "neighborhood_id",
+        "node_id",
+        "position",
+        "width_meters",
+        "depth_meters",
+        "height_meters",
+        "elevation_meters",
+        "coastal"
+      ],
+      "title": "Building",
+      "type": "object"
+    },
+    "Camera": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "node_id": {
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "title": "Node Id",
+          "type": "string"
+        },
+        "position": {
+          "$ref": "#/$defs/Point"
+        },
+        "radius_meters": {
+          "exclusiveMinimum": 0,
+          "title": "Radius Meters",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "node_id",
+        "position",
+        "radius_meters"
+      ],
+      "title": "Camera",
+      "type": "object"
+    },
+    "CityMap": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "map_id": {
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "title": "Map Id",
+          "type": "string"
+        },
+        "map_version": {
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+          "title": "Map Version",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "units": {
+          "const": "meters",
+          "title": "Units",
+          "type": "string"
+        },
+        "provenance": {
+          "$ref": "#/$defs/Provenance"
+        },
+        "neighborhoods": {
+          "items": {
+            "$ref": "#/$defs/Area"
+          },
+          "minItems": 1,
+          "title": "Neighborhoods",
+          "type": "array"
+        },
+        "water_features": {
+          "items": {
+            "$ref": "#/$defs/Area"
+          },
+          "minItems": 1,
+          "title": "Water Features",
+          "type": "array"
+        },
+        "nodes": {
+          "items": {
+            "$ref": "#/$defs/Node"
+          },
+          "minItems": 2,
+          "title": "Nodes",
+          "type": "array"
+        },
+        "roads": {
+          "items": {
+            "$ref": "#/$defs/Road"
+          },
+          "minItems": 1,
+          "title": "Roads",
+          "type": "array"
+        },
+        "buildings": {
+          "items": {
+            "$ref": "#/$defs/Building"
+          },
+          "minItems": 1,
+          "title": "Buildings",
+          "type": "array"
+        },
+        "cameras": {
+          "items": {
+            "$ref": "#/$defs/Camera"
+          },
+          "minItems": 1,
+          "title": "Cameras",
+          "type": "array"
+        },
+        "dependencies": {
+          "items": {
+            "$ref": "#/$defs/Dependency"
+          },
+          "title": "Dependencies",
+          "type": "array"
+        },
+        "hidden_site_id": {
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "title": "Hidden Site Id",
+          "type": "string"
+        },
+        "server_building_id": {
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "title": "Server Building Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "map_id",
+        "map_version",
+        "name",
+        "units",
+        "provenance",
+        "neighborhoods",
+        "water_features",
+        "nodes",
+        "roads",
+        "buildings",
+        "cameras",
+        "dependencies",
+        "hidden_site_id",
+        "server_building_id"
+      ],
+      "title": "CityMap",
+      "type": "object"
+    },
+    "CivicSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "petition_basis_points": {
+          "default": 2000,
+          "exclusiveMinimum": 0,
+          "maximum": 10000,
+          "title": "Petition Basis Points",
+          "type": "integer"
+        },
+        "vote_seconds": {
+          "default": 86400,
+          "exclusiveMinimum": 0,
+          "title": "Vote Seconds",
+          "type": "integer"
+        },
+        "quorum_basis_points": {
+          "default": 5000,
+          "exclusiveMinimum": 0,
+          "maximum": 10000,
+          "title": "Quorum Basis Points",
+          "type": "integer"
+        },
+        "protest_basis_points": {
+          "default": 3000,
+          "exclusiveMinimum": 0,
+          "maximum": 10000,
+          "title": "Protest Basis Points",
+          "type": "integer"
+        },
+        "protest_seconds": {
+          "default": 21600,
+          "exclusiveMinimum": 0,
+          "title": "Protest Seconds",
+          "type": "integer"
+        },
+        "protest_authority_max": {
+          "default": 20.0,
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Protest Authority Max",
+          "type": "number"
+        },
+        "attendance_radius_meters": {
+          "default": 40.0,
+          "exclusiveMinimum": 0,
+          "title": "Attendance Radius Meters",
+          "type": "number"
+        },
+        "force_minimum_participants": {
+          "default": 3,
+          "exclusiveMinimum": 0,
+          "title": "Force Minimum Participants",
+          "type": "integer"
+        },
+        "force_base_resistance": {
+          "default": 2,
+          "minimum": 0,
+          "title": "Force Base Resistance",
+          "type": "integer"
+        },
+        "force_control_seconds": {
+          "default": 300,
+          "exclusiveMinimum": 0,
+          "title": "Force Control Seconds",
+          "type": "integer"
+        },
+        "notice_delay_seconds": {
+          "default": 5,
+          "exclusiveMinimum": 0,
+          "title": "Notice Delay Seconds",
+          "type": "integer"
+        }
+      },
+      "title": "CivicSettings",
+      "type": "object"
+    },
+    "Dependency": {
+      "additionalProperties": false,
+      "properties": {
+        "provider_id": {
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "title": "Provider Id",
+          "type": "string"
+        },
+        "consumer_id": {
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "title": "Consumer Id",
+          "type": "string"
+        },
+        "service": {
+          "enum": [
+            "power",
+            "communications",
+            "gas"
+          ],
+          "title": "Service",
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider_id",
+        "consumer_id",
+        "service"
+      ],
+      "title": "Dependency",
+      "type": "object"
+    },
+    "FinanceSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "initial_cash_cents": {
+          "default": 10000000,
+          "minimum": 0,
+          "title": "Initial Cash Cents",
+          "type": "integer"
+        },
+        "period_seconds": {
+          "default": 86400,
+          "exclusiveMinimum": 0,
+          "title": "Period Seconds",
+          "type": "integer"
+        },
+        "tax_per_resident_cents": {
+          "default": 2000,
+          "minimum": 0,
+          "title": "Tax Per Resident Cents",
+          "type": "integer"
+        },
+        "maximum_tax_cents": {
+          "default": 20000,
+          "minimum": 0,
+          "title": "Maximum Tax Cents",
+          "type": "integer"
+        },
+        "emergency_cost_cents": {
+          "default": 30000,
+          "minimum": 0,
+          "title": "Emergency Cost Cents",
+          "type": "integer"
+        },
+        "departments_cost_cents": {
+          "default": 20000,
+          "minimum": 0,
+          "title": "Departments Cost Cents",
+          "type": "integer"
+        },
+        "facilities_cost_cents": {
+          "default": 10000,
+          "minimum": 0,
+          "title": "Facilities Cost Cents",
+          "type": "integer"
+        },
+        "infrastructure_cost_cents": {
+          "default": 15000,
+          "minimum": 0,
+          "title": "Infrastructure Cost Cents",
+          "type": "integer"
+        },
+        "server_cost_cents": {
+          "default": 5000,
+          "minimum": 0,
+          "title": "Server Cost Cents",
+          "type": "integer"
+        },
+        "initial_authority": {
+          "default": 70.0,
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Initial Authority",
+          "type": "number"
+        },
+        "service_failure_authority_loss": {
+          "default": 2.0,
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "title": "Service Failure Authority Loss",
+          "type": "number"
+        },
+        "service_recovery_authority_gain": {
+          "default": 1.0,
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "title": "Service Recovery Authority Gain",
+          "type": "number"
+        },
+        "report_delay_seconds": {
+          "default": 5,
+          "exclusiveMinimum": 0,
+          "title": "Report Delay Seconds",
+          "type": "integer"
+        }
+      },
+      "title": "FinanceSettings",
+      "type": "object"
+    },
+    "GovernmentSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "enactment_seconds": {
+          "default": 120,
+          "exclusiveMinimum": 0,
+          "title": "Enactment Seconds",
+          "type": "integer"
+        },
+        "evaluation_seconds": {
+          "default": 600,
+          "exclusiveMinimum": 0,
+          "title": "Evaluation Seconds",
+          "type": "integer"
+        },
+        "policy_duration_seconds": {
+          "default": 86400,
+          "exclusiveMinimum": 0,
+          "title": "Policy Duration Seconds",
+          "type": "integer"
+        },
+        "enactment_cost_cents": {
+          "default": 2500,
+          "minimum": 0,
+          "title": "Enactment Cost Cents",
+          "type": "integer"
+        },
+        "simultaneous_enactments": {
+          "default": 2,
+          "exclusiveMinimum": 0,
+          "title": "Simultaneous Enactments",
+          "type": "integer"
+        },
+        "minimum_authority": {
+          "default": 10.0,
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Minimum Authority",
+          "type": "number"
+        },
+        "communication_delay_seconds": {
+          "default": 5,
+          "exclusiveMinimum": 0,
+          "title": "Communication Delay Seconds",
+          "type": "integer"
+        },
+        "maintenance_cents_per_point": {
+          "default": 10000,
+          "exclusiveMinimum": 0,
+          "title": "Maintenance Cents Per Point",
+          "type": "integer"
+        }
+      },
+      "title": "GovernmentSettings",
+      "type": "object"
+    },
+    "HazardCommand": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0.0",
+          "default": "1.0.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "hazard_kind": {
+          "enum": [
+            "earthquake",
+            "storm",
+            "snowstorm",
+            "heavy_rain",
+            "hurricane",
+            "power_outage",
+            "gas_leak"
+          ],
+          "title": "Hazard Kind",
+          "type": "string"
+        },
+        "onset": {
+          "minimum": 0,
+          "title": "Onset",
+          "type": "integer"
+        },
+        "duration_seconds": {
+          "exclusiveMinimum": 0,
+          "maximum": 2592000,
+          "title": "Duration Seconds",
+          "type": "integer"
+        },
+        "severity": {
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Severity",
+          "type": "number"
+        },
+        "center": {
+          "$ref": "#/$defs/Point"
+        },
+        "radius_meters": {
+          "exclusiveMinimum": 0,
+          "maximum": 10000,
+          "title": "Radius Meters",
+          "type": "number"
+        }
+      },
+      "required": [
+        "hazard_kind",
+        "onset",
+        "duration_seconds",
+        "severity",
+        "center",
+        "radius_meters"
+      ],
+      "title": "HazardCommand",
+      "type": "object"
+    },
+    "HazardSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "check_seconds": {
+          "default": 3600,
+          "exclusiveMinimum": 0,
+          "title": "Check Seconds",
+          "type": "integer"
+        },
+        "progress_seconds": {
+          "default": 30,
+          "exclusiveMinimum": 0,
+          "title": "Progress Seconds",
+          "type": "integer"
+        },
+        "autonomous_probability_per_check": {
+          "default": 0.02,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Autonomous Probability Per Check",
+          "type": "number"
+        },
+        "minimum_duration_seconds": {
+          "default": 120,
+          "exclusiveMinimum": 0,
+          "title": "Minimum Duration Seconds",
+          "type": "integer"
+        },
+        "maximum_duration_seconds": {
+          "default": 900,
+          "exclusiveMinimum": 0,
+          "maximum": 2592000,
+          "title": "Maximum Duration Seconds",
+          "type": "integer"
+        },
+        "minimum_radius_meters": {
+          "default": 200.0,
+          "exclusiveMinimum": 0,
+          "maximum": 10000,
+          "title": "Minimum Radius Meters",
+          "type": "number"
+        },
+        "maximum_radius_meters": {
+          "default": 700.0,
+          "exclusiveMinimum": 0,
+          "maximum": 10000,
+          "title": "Maximum Radius Meters",
+          "type": "number"
+        },
+        "report_delay_seconds": {
+          "default": 5,
+          "exclusiveMinimum": 0,
+          "title": "Report Delay Seconds",
+          "type": "integer"
+        }
+      },
+      "title": "HazardSettings",
+      "type": "object"
+    },
+    "InferenceRoleSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "endpoint": {
+          "title": "Endpoint",
+          "type": "string"
+        },
+        "model": {
+          "minLength": 1,
+          "title": "Model",
+          "type": "string"
+        },
+        "model_digest": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Model Digest",
+          "type": "string"
+        },
+        "cadence_seconds": {
+          "exclusiveMinimum": 0,
+          "title": "Cadence Seconds",
+          "type": "integer"
+        },
+        "expiry_seconds": {
+          "exclusiveMinimum": 0,
+          "title": "Expiry Seconds",
+          "type": "integer"
+        },
+        "context_tokens": {
+          "exclusiveMinimum": 0,
+          "title": "Context Tokens",
+          "type": "integer"
+        },
+        "output_tokens": {
+          "exclusiveMinimum": 0,
+          "title": "Output Tokens",
+          "type": "integer"
+        },
+        "wall_queue_timeout_seconds": {
+          "exclusiveMinimum": 0,
+          "title": "Wall Queue Timeout Seconds",
+          "type": "number"
+        },
+        "wall_request_timeout_seconds": {
+          "exclusiveMinimum": 0,
+          "title": "Wall Request Timeout Seconds",
+          "type": "number"
+        },
+        "maximum_retries": {
+          "minimum": 0,
+          "title": "Maximum Retries",
+          "type": "integer"
+        },
+        "temperature": {
+          "maximum": 2,
+          "minimum": 0,
+          "title": "Temperature",
+          "type": "number"
+        },
+        "threads": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Threads"
+        },
+        "template_version": {
+          "const": "1.0.0",
+          "default": "1.0.0",
+          "title": "Template Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "endpoint",
+        "model",
+        "model_digest",
+        "cadence_seconds",
+        "expiry_seconds",
+        "context_tokens",
+        "output_tokens",
+        "wall_queue_timeout_seconds",
+        "wall_request_timeout_seconds",
+        "maximum_retries",
+        "temperature"
+      ],
+      "title": "InferenceRoleSettings",
+      "type": "object"
+    },
+    "InferenceSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "profile_id": {
+          "minLength": 1,
+          "title": "Profile Id",
+          "type": "string"
+        },
+        "profile_version": {
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+          "title": "Profile Version",
+          "type": "string"
+        },
+        "qualification": {
+          "const": "unqualified",
+          "default": "unqualified",
+          "title": "Qualification",
+          "type": "string"
+        },
+        "mayor": {
+          "$ref": "#/$defs/InferenceRoleSettings"
+        },
+        "resident": {
+          "$ref": "#/$defs/InferenceRoleSettings"
+        },
+        "concurrency": {
+          "exclusiveMinimum": 0,
+          "title": "Concurrency",
+          "type": "integer"
+        },
+        "queue_capacity": {
+          "exclusiveMinimum": 0,
+          "title": "Queue Capacity",
+          "type": "integer"
+        },
+        "holding_capacity": {
+          "exclusiveMinimum": 0,
+          "title": "Holding Capacity",
+          "type": "integer"
+        },
+        "outstanding_per_actor": {
+          "default": 1,
+          "maximum": 1,
+          "minimum": 1,
+          "title": "Outstanding Per Actor",
+          "type": "integer"
+        },
+        "playback_min": {
+          "exclusiveMinimum": 0,
+          "title": "Playback Min",
+          "type": "number"
+        },
+        "playback_max": {
+          "exclusiveMinimum": 0,
+          "title": "Playback Max",
+          "type": "number"
+        },
+        "initial_playback": {
+          "exclusiveMinimum": 0,
+          "title": "Initial Playback",
+          "type": "number"
+        },
+        "observation_limit": {
+          "exclusiveMinimum": 0,
+          "title": "Observation Limit",
+          "type": "integer"
+        },
+        "memory_limit": {
+          "minimum": 0,
+          "title": "Memory Limit",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "profile_id",
+        "profile_version",
+        "mayor",
+        "resident",
+        "concurrency",
+        "queue_capacity",
+        "holding_capacity",
+        "playback_min",
+        "playback_max",
+        "initial_playback",
+        "observation_limit",
+        "memory_limit"
+      ],
+      "title": "InferenceSettings",
+      "type": "object"
+    },
+    "InfrastructureSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "check_seconds": {
+          "default": 30,
+          "exclusiveMinimum": 0,
+          "title": "Check Seconds",
+          "type": "integer"
+        },
+        "crew_capacity": {
+          "default": 2,
+          "exclusiveMinimum": 0,
+          "title": "Crew Capacity",
+          "type": "integer"
+        },
+        "repair_work_seconds": {
+          "default": 300,
+          "exclusiveMinimum": 0,
+          "title": "Repair Work Seconds",
+          "type": "integer"
+        },
+        "repair_cost_cents": {
+          "default": 100000,
+          "exclusiveMinimum": 0,
+          "title": "Repair Cost Cents",
+          "type": "integer"
+        },
+        "preauthorized_budget_cents": {
+          "default": 500000,
+          "minimum": 0,
+          "title": "Preauthorized Budget Cents",
+          "type": "integer"
+        },
+        "backup_capacity_seconds": {
+          "default": 120,
+          "minimum": 0,
+          "title": "Backup Capacity Seconds",
+          "type": "integer"
+        },
+        "backup_cost_cents": {
+          "default": 50000,
+          "minimum": 0,
+          "title": "Backup Cost Cents",
+          "type": "integer"
+        },
+        "crew_speed_meters_per_second": {
+          "default": 8.0,
+          "exclusiveMinimum": 0,
+          "title": "Crew Speed Meters Per Second",
+          "type": "number"
+        },
+        "structure_failure_damage": {
+          "default": 80.0,
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "title": "Structure Failure Damage",
+          "type": "number"
+        },
+        "report_delay_seconds": {
+          "default": 5,
+          "exclusiveMinimum": 0,
+          "title": "Report Delay Seconds",
+          "type": "integer"
+        }
+      },
+      "title": "InfrastructureSettings",
+      "type": "object"
+    },
+    "Node": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "neighborhood_id": {
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "title": "Neighborhood Id",
+          "type": "string"
+        },
+        "position": {
+          "$ref": "#/$defs/Point"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "neighborhood_id",
+        "position"
+      ],
+      "title": "Node",
+      "type": "object"
+    },
+    "Point": {
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "maximum": 100000,
+          "minimum": -100000,
+          "title": "X",
+          "type": "number"
+        },
+        "z": {
+          "maximum": 100000,
+          "minimum": -100000,
+          "title": "Z",
+          "type": "number"
+        }
+      },
+      "required": [
+        "x",
+        "z"
+      ],
+      "title": "Point",
+      "type": "object"
+    },
+    "ProjectSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "construction_cost_cents": {
+          "default": 250000,
+          "exclusiveMinimum": 0,
+          "title": "Construction Cost Cents",
+          "type": "integer"
+        },
+        "demolition_cost_cents": {
+          "default": 100000,
+          "exclusiveMinimum": 0,
+          "title": "Demolition Cost Cents",
+          "type": "integer"
+        },
+        "construction_seconds": {
+          "default": 3600,
+          "exclusiveMinimum": 0,
+          "title": "Construction Seconds",
+          "type": "integer"
+        },
+        "demolition_seconds": {
+          "default": 1800,
+          "exclusiveMinimum": 0,
+          "title": "Demolition Seconds",
+          "type": "integer"
+        },
+        "progress_seconds": {
+          "default": 60,
+          "exclusiveMinimum": 0,
+          "title": "Progress Seconds",
+          "type": "integer"
+        },
+        "capacity": {
+          "default": 2,
+          "exclusiveMinimum": 0,
+          "title": "Capacity",
+          "type": "integer"
+        },
+        "relocation_cost_per_resident_cents": {
+          "default": 5000,
+          "minimum": 0,
+          "title": "Relocation Cost Per Resident Cents",
+          "type": "integer"
+        },
+        "new_building_operating_cost_cents": {
+          "default": 1000,
+          "minimum": 0,
+          "title": "New Building Operating Cost Cents",
+          "type": "integer"
+        },
+        "report_delay_seconds": {
+          "default": 5,
+          "exclusiveMinimum": 0,
+          "title": "Report Delay Seconds",
+          "type": "integer"
+        }
+      },
+      "title": "ProjectSettings",
+      "type": "object"
+    },
+    "Provenance": {
+      "additionalProperties": false,
+      "properties": {
+        "method": {
+          "const": "hand_authored_synthetic",
+          "title": "Method",
+          "type": "string"
+        },
+        "license": {
+          "const": "MIT",
+          "title": "License",
+          "type": "string"
+        },
+        "imported_assets": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Imported Assets",
+          "type": "array"
+        },
+        "scope": {
+          "title": "Scope",
+          "type": "string"
+        },
+        "simplifications": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Simplifications",
+          "type": "array"
+        },
+        "synthetic_data_notice": {
+          "title": "Synthetic Data Notice",
+          "type": "string"
+        }
+      },
+      "required": [
+        "method",
+        "license",
+        "imported_assets",
+        "scope",
+        "simplifications",
+        "synthetic_data_notice"
+      ],
+      "title": "Provenance",
+      "type": "object"
+    },
+    "ResidentSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "rule_count": {
+          "default": 50,
+          "minimum": 0,
+          "title": "Rule Count",
+          "type": "integer"
+        },
+        "llm_count": {
+          "default": 50,
+          "minimum": 0,
+          "title": "Llm Count",
+          "type": "integer"
+        },
+        "initial_satisfaction": {
+          "default": 70.0,
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Initial Satisfaction",
+          "type": "number"
+        },
+        "complaint_threshold": {
+          "default": 40.0,
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Complaint Threshold",
+          "type": "number"
+        },
+        "protest_threshold": {
+          "default": 70.0,
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Protest Threshold",
+          "type": "number"
+        },
+        "exit_threshold": {
+          "default": 55.0,
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Exit Threshold",
+          "type": "number"
+        },
+        "persistence_seconds": {
+          "default": 180,
+          "exclusiveMinimum": 0,
+          "title": "Persistence Seconds",
+          "type": "integer"
+        },
+        "complaint_cooldown_seconds": {
+          "default": 600,
+          "exclusiveMinimum": 0,
+          "title": "Complaint Cooldown Seconds",
+          "type": "integer"
+        },
+        "cadence_seconds": {
+          "default": 60,
+          "exclusiveMinimum": 0,
+          "title": "Cadence Seconds",
+          "type": "integer"
+        },
+        "walk_meters_per_second": {
+          "default": 1.4,
+          "exclusiveMinimum": 0,
+          "title": "Walk Meters Per Second",
+          "type": "number"
+        },
+        "organizing_radius_meters": {
+          "default": 180.0,
+          "exclusiveMinimum": 0,
+          "title": "Organizing Radius Meters",
+          "type": "number"
+        },
+        "income_cents": {
+          "default": 20000,
+          "minimum": 0,
+          "title": "Income Cents",
+          "type": "integer"
+        },
+        "initial_cash_cents": {
+          "default": 100000,
+          "minimum": 0,
+          "title": "Initial Cash Cents",
+          "type": "integer"
+        },
+        "income_period_seconds": {
+          "default": 86400,
+          "exclusiveMinimum": 0,
+          "title": "Income Period Seconds",
+          "type": "integer"
+        },
+        "living_cost_cents": {
+          "default": 10000,
+          "minimum": 0,
+          "title": "Living Cost Cents",
+          "type": "integer"
+        }
+      },
+      "title": "ResidentSettings",
+      "type": "object"
+    },
+    "Road": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "start": {
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "title": "Start",
+          "type": "string"
+        },
+        "end": {
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "title": "End",
+          "type": "string"
+        },
+        "length_meters": {
+          "exclusiveMinimum": 0,
+          "title": "Length Meters",
+          "type": "number"
+        },
+        "width_meters": {
+          "exclusiveMinimum": 0,
+          "title": "Width Meters",
+          "type": "number"
+        },
+        "connection_kind": {
+          "enum": [
+            "street",
+            "bridge",
+            "tunnel"
+          ],
+          "title": "Connection Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "start",
+        "end",
+        "length_meters",
+        "width_meters",
+        "connection_kind"
+      ],
+      "title": "Road",
+      "type": "object"
+    },
+    "ServiceSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "fd_units": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Fd Units",
+          "type": "integer"
+        },
+        "pd_units": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Pd Units",
+          "type": "integer"
+        },
+        "emt_units": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Emt Units",
+          "type": "integer"
+        },
+        "staffing_per_unit": {
+          "default": 2,
+          "minimum": 1,
+          "title": "Staffing Per Unit",
+          "type": "integer"
+        },
+        "reassess_seconds": {
+          "default": 10,
+          "exclusiveMinimum": 0,
+          "title": "Reassess Seconds",
+          "type": "integer"
+        },
+        "aging_seconds": {
+          "default": 600,
+          "exclusiveMinimum": 0,
+          "title": "Aging Seconds",
+          "type": "integer"
+        },
+        "channel_delay_seconds": {
+          "default": 5,
+          "exclusiveMinimum": 0,
+          "title": "Channel Delay Seconds",
+          "type": "integer"
+        },
+        "travel_meters_per_second": {
+          "default": 8.0,
+          "exclusiveMinimum": 0,
+          "title": "Travel Meters Per Second",
+          "type": "number"
+        },
+        "work_seconds": {
+          "default": 120,
+          "exclusiveMinimum": 0,
+          "title": "Work Seconds",
+          "type": "integer"
+        },
+        "urgent_cost_points": {
+          "default": 5.0,
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "title": "Urgent Cost Points",
+          "type": "number"
+        }
+      },
+      "title": "ServiceSettings",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0",
+      "default": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "scenario_id": {
+      "default": "boston-r1",
+      "title": "Scenario Id",
+      "type": "string"
+    },
+    "scenario_version": {
+      "default": "1.0.0",
+      "title": "Scenario Version",
+      "type": "string"
+    },
+    "qualification": {
+      "const": "unqualified",
+      "default": "unqualified",
+      "title": "Qualification",
+      "type": "string"
+    },
+    "map_id": {
+      "default": "boston-compact",
+      "maxLength": 128,
+      "pattern": "^[a-z][a-z0-9_-]*$",
+      "title": "Map Id",
+      "type": "string"
+    },
+    "map_version": {
+      "default": "1.0.0",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+      "title": "Map Version",
+      "type": "string"
+    },
+    "map_data": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CityMap"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "seed": {
+      "default": 1,
+      "maximum": 18446744073709551615,
+      "minimum": 0,
+      "title": "Seed",
+      "type": "integer"
+    },
+    "horizon_seconds": {
+      "default": 2592000,
+      "exclusiveMinimum": 0,
+      "title": "Horizon Seconds",
+      "type": "integer"
+    },
+    "residents": {
+      "$ref": "#/$defs/ResidentSettings"
+    },
+    "services": {
+      "$ref": "#/$defs/ServiceSettings"
+    },
+    "finance": {
+      "$ref": "#/$defs/FinanceSettings"
+    },
+    "government": {
+      "$ref": "#/$defs/GovernmentSettings"
+    },
+    "projects": {
+      "$ref": "#/$defs/ProjectSettings"
+    },
+    "infrastructure": {
+      "$ref": "#/$defs/InfrastructureSettings"
+    },
+    "civic": {
+      "$ref": "#/$defs/CivicSettings"
+    },
+    "hazards": {
+      "$ref": "#/$defs/HazardSettings"
+    },
+    "scheduled_hazards": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/HazardCommand"
+      },
+      "title": "Scheduled Hazards",
+      "type": "array"
+    },
+    "inference": {
+      "$ref": "#/$defs/InferenceSettings"
+    }
+  },
+  "title": "RunConfig",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ai-autonomy:run-configuration:1.0.0"
+}
