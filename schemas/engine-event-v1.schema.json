@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ai-autonomy:engine-event:1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "record_type": {
+      "const": "engine_event"
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,128}$"
+    },
+    "event_id": {
+      "type": "string"
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "batch_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "sim_time": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "phase": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 5
+    },
+    "wall_time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "event_type": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1
+    },
+    "classification": {
+      "enum": [
+        "analysis",
+        "hypothesis",
+        "observation",
+        "operator_input",
+        "truth"
+      ]
+    },
+    "entity_refs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "causal_refs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "correlation_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "payload": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "schema_version",
+    "record_type",
+    "run_id",
+    "event_id",
+    "sequence",
+    "batch_id",
+    "sim_time",
+    "phase",
+    "wall_time",
+    "event_type",
+    "source",
+    "classification",
+    "entity_refs",
+    "causal_refs",
+    "correlation_id",
+    "payload"
+  ]
+}
