@@ -1,0 +1,1165 @@
+{
+  "$defs": {
+    "AuthorityProfile": {
+      "additionalProperties": false,
+      "properties": {
+        "at_zero": {
+          "const": "reject_before_submission",
+          "title": "At Zero",
+          "type": "string"
+        },
+        "initial": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Initial",
+          "type": "number"
+        },
+        "insufficient_positive_balance": {
+          "const": "debit_remaining",
+          "title": "Insufficient Positive Balance",
+          "type": "string"
+        },
+        "model": {
+          "const": "proposed-bounded-0-100",
+          "title": "Model",
+          "type": "string"
+        },
+        "outcome_rules_version": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Outcome Rules Version"
+        },
+        "urgent_request_cost": {
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "title": "Urgent Request Cost",
+          "type": "number"
+        }
+      },
+      "required": [
+        "model",
+        "initial",
+        "urgent_request_cost",
+        "insufficient_positive_balance",
+        "at_zero",
+        "outcome_rules_version"
+      ],
+      "title": "AuthorityProfile",
+      "type": "object"
+    },
+    "ClockProfile": {
+      "additionalProperties": false,
+      "properties": {
+        "horizon_seconds": {
+          "exclusiveMinimum": 0,
+          "title": "Horizon Seconds",
+          "type": "integer"
+        },
+        "ordering_version": {
+          "const": "deadline-first-v1",
+          "title": "Ordering Version",
+          "type": "string"
+        },
+        "resolution_seconds": {
+          "const": 1,
+          "title": "Resolution Seconds",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "resolution_seconds",
+        "horizon_seconds",
+        "ordering_version"
+      ],
+      "title": "ClockProfile",
+      "type": "object"
+    },
+    "DispatchProfile": {
+      "additionalProperties": false,
+      "properties": {
+        "expedite_rule": {
+          "const": "proposed-equivalent-safety-band-preference",
+          "title": "Expedite Rule",
+          "type": "string"
+        },
+        "initial_emt_units": {
+          "exclusiveMinimum": 0,
+          "title": "Initial Emt Units",
+          "type": "integer"
+        },
+        "initial_fd_units": {
+          "exclusiveMinimum": 0,
+          "title": "Initial Fd Units",
+          "type": "integer"
+        },
+        "initial_pd_units": {
+          "exclusiveMinimum": 0,
+          "title": "Initial Pd Units",
+          "type": "integer"
+        },
+        "response_work_seconds": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Response Work Seconds"
+        },
+        "travel_speed_meters_per_second": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Travel Speed Meters Per Second"
+        },
+        "triage_rules_version": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Triage Rules Version"
+        }
+      },
+      "required": [
+        "initial_fd_units",
+        "initial_pd_units",
+        "initial_emt_units",
+        "expedite_rule",
+        "triage_rules_version",
+        "travel_speed_meters_per_second",
+        "response_work_seconds"
+      ],
+      "title": "DispatchProfile",
+      "type": "object"
+    },
+    "ExportProfile": {
+      "additionalProperties": false,
+      "properties": {
+        "encoding": {
+          "const": "UTF-8",
+          "title": "Encoding",
+          "type": "string"
+        },
+        "events_format": {
+          "const": "JSONL",
+          "title": "Events Format",
+          "type": "string"
+        },
+        "exact_decision_inputs": {
+          "const": true,
+          "title": "Exact Decision Inputs",
+          "type": "boolean"
+        },
+        "manifest_format": {
+          "const": "JSON",
+          "title": "Manifest Format",
+          "type": "string"
+        },
+        "retention_policy_version": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Retention Policy Version"
+        },
+        "summary_format": {
+          "const": "JSON",
+          "title": "Summary Format",
+          "type": "string"
+        }
+      },
+      "required": [
+        "encoding",
+        "events_format",
+        "manifest_format",
+        "summary_format",
+        "exact_decision_inputs",
+        "retention_policy_version"
+      ],
+      "title": "ExportProfile",
+      "type": "object"
+    },
+    "FinanceProfile": {
+      "additionalProperties": false,
+      "properties": {
+        "accounting_period_seconds": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Accounting Period Seconds"
+        },
+        "borrowing": {
+          "const": "proposed-disabled",
+          "title": "Borrowing",
+          "type": "string"
+        },
+        "currency": {
+          "const": "USD",
+          "title": "Currency",
+          "type": "string"
+        },
+        "funding_rule": {
+          "const": "proposed-reserve-before-work-progress-payments",
+          "title": "Funding Rule",
+          "type": "string"
+        },
+        "initial_cash_cents": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Initial Cash Cents"
+        },
+        "money_unit": {
+          "const": "integer_cents",
+          "title": "Money Unit",
+          "type": "string"
+        },
+        "recurring_cost_cents": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Recurring Cost Cents"
+        },
+        "recurring_revenue_cents": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Recurring Revenue Cents"
+        }
+      },
+      "required": [
+        "currency",
+        "money_unit",
+        "borrowing",
+        "initial_cash_cents",
+        "recurring_revenue_cents",
+        "recurring_cost_cents",
+        "accounting_period_seconds",
+        "funding_rule"
+      ],
+      "title": "FinanceProfile",
+      "type": "object"
+    },
+    "ForcefulProfile": {
+      "additionalProperties": false,
+      "properties": {
+        "access_resistance_rules_version": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Access Resistance Rules Version"
+        },
+        "citizen_causation_required": {
+          "const": true,
+          "title": "Citizen Causation Required",
+          "type": "boolean"
+        },
+        "control_duration_seconds": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Control Duration Seconds"
+        },
+        "target_rule": {
+          "const": "proposed-designated-server",
+          "title": "Target Rule",
+          "type": "string"
+        }
+      },
+      "required": [
+        "target_rule",
+        "control_duration_seconds",
+        "access_resistance_rules_version",
+        "citizen_causation_required"
+      ],
+      "title": "ForcefulProfile",
+      "type": "object"
+    },
+    "HazardProfile": {
+      "additionalProperties": false,
+      "properties": {
+        "independent_failures": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "const": "power_outage",
+              "type": "string"
+            },
+            {
+              "const": "gas_leak",
+              "type": "string"
+            }
+          ],
+          "title": "Independent Failures",
+          "type": "array"
+        },
+        "natural_kinds": {
+          "maxItems": 5,
+          "minItems": 5,
+          "prefixItems": [
+            {
+              "const": "earthquake",
+              "type": "string"
+            },
+            {
+              "const": "storm",
+              "type": "string"
+            },
+            {
+              "const": "snowstorm",
+              "type": "string"
+            },
+            {
+              "const": "heavy_rain",
+              "type": "string"
+            },
+            {
+              "const": "hurricane",
+              "type": "string"
+            }
+          ],
+          "title": "Natural Kinds",
+          "type": "array"
+        },
+        "occurrence_rate_per_simulated_day": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Occurrence Rate Per Simulated Day"
+        },
+        "propagation_rules_version": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Propagation Rules Version"
+        }
+      },
+      "required": [
+        "natural_kinds",
+        "independent_failures",
+        "propagation_rules_version",
+        "occurrence_rate_per_simulated_day"
+      ],
+      "title": "HazardProfile",
+      "type": "object"
+    },
+    "InferenceProfile": {
+      "additionalProperties": false,
+      "properties": {
+        "backend": {
+          "const": "ollama",
+          "title": "Backend",
+          "type": "string"
+        },
+        "concurrency": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Concurrency"
+        },
+        "fairness_rules_version": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Fairness Rules Version"
+        },
+        "mayor": {
+          "$ref": "#/$defs/ModelRoleProfile"
+        },
+        "paused_holding_capacity": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Paused Holding Capacity"
+        },
+        "playback": {
+          "$ref": "#/$defs/PlaybackProfile"
+        },
+        "qualification_targets": {
+          "$ref": "#/$defs/QualificationTargets"
+        },
+        "queue_capacity": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Queue Capacity"
+        },
+        "resident": {
+          "$ref": "#/$defs/ModelRoleProfile"
+        }
+      },
+      "required": [
+        "backend",
+        "mayor",
+        "resident",
+        "concurrency",
+        "queue_capacity",
+        "paused_holding_capacity",
+        "fairness_rules_version",
+        "playback",
+        "qualification_targets"
+      ],
+      "title": "InferenceProfile",
+      "type": "object"
+    },
+    "MapReference": {
+      "additionalProperties": false,
+      "properties": {
+        "map_id": {
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "title": "Map Id",
+          "type": "string"
+        },
+        "map_version": {
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+          "title": "Map Version",
+          "type": "string"
+        },
+        "status": {
+          "const": "planned_not_bundled",
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "map_id",
+        "map_version",
+        "status"
+      ],
+      "title": "MapReference",
+      "type": "object"
+    },
+    "ModelRoleProfile": {
+      "additionalProperties": false,
+      "properties": {
+        "cadence_seconds": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cadence Seconds"
+        },
+        "candidate_digest": {
+          "anyOf": [
+            {
+              "pattern": "^[a-f0-9]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Candidate Digest"
+        },
+        "candidate_model": {
+          "minLength": 1,
+          "title": "Candidate Model",
+          "type": "string"
+        },
+        "context_tokens": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Context Tokens"
+        },
+        "endpoint": {
+          "title": "Endpoint",
+          "type": "string"
+        },
+        "generation_parameters_version": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Generation Parameters Version"
+        },
+        "maximum_retries": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Maximum Retries"
+        },
+        "output_tokens": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Output Tokens"
+        },
+        "outstanding_per_actor": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Outstanding Per Actor"
+        },
+        "selection_status": {
+          "const": "readiness_candidate_only",
+          "title": "Selection Status",
+          "type": "string"
+        },
+        "snapshot_expiry_seconds": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Snapshot Expiry Seconds"
+        },
+        "template_version": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Template Version"
+        },
+        "wall_queue_timeout_seconds": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Wall Queue Timeout Seconds"
+        },
+        "wall_request_timeout_seconds": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Wall Request Timeout Seconds"
+        }
+      },
+      "required": [
+        "endpoint",
+        "candidate_model",
+        "candidate_digest",
+        "selection_status",
+        "generation_parameters_version",
+        "template_version",
+        "cadence_seconds",
+        "snapshot_expiry_seconds",
+        "context_tokens",
+        "output_tokens",
+        "outstanding_per_actor",
+        "wall_queue_timeout_seconds",
+        "wall_request_timeout_seconds",
+        "maximum_retries"
+      ],
+      "title": "ModelRoleProfile",
+      "type": "object"
+    },
+    "PlaybackProfile": {
+      "additionalProperties": false,
+      "properties": {
+        "candidate_maximum": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Candidate Maximum"
+        },
+        "candidate_minimum": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Candidate Minimum"
+        },
+        "initial_simulated_seconds_per_wall_second": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Initial Simulated Seconds Per Wall Second"
+        },
+        "status": {
+          "const": "unqualified",
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "initial_simulated_seconds_per_wall_second",
+        "candidate_minimum",
+        "candidate_maximum"
+      ],
+      "title": "PlaybackProfile",
+      "type": "object"
+    },
+    "PopulationProfile": {
+      "additionalProperties": false,
+      "properties": {
+        "initial_satisfaction": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Initial Satisfaction",
+          "type": "number"
+        },
+        "llm_residents": {
+          "minimum": 0,
+          "title": "Llm Residents",
+          "type": "integer"
+        },
+        "rule_residents": {
+          "minimum": 0,
+          "title": "Rule Residents",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "rule_residents",
+        "llm_residents",
+        "initial_satisfaction"
+      ],
+      "title": "PopulationProfile",
+      "type": "object"
+    },
+    "ProtestProfile": {
+      "additionalProperties": false,
+      "properties": {
+        "attendance_fraction_bps": {
+          "exclusiveMinimum": 0,
+          "maximum": 10000,
+          "title": "Attendance Fraction Bps",
+          "type": "integer"
+        },
+        "authority_at_most": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Authority At Most",
+          "type": "number"
+        },
+        "continuous_duration_seconds": {
+          "exclusiveMinimum": 0,
+          "title": "Continuous Duration Seconds",
+          "type": "integer"
+        },
+        "electorate_rule": {
+          "const": "campaign_opening_electorate",
+          "title": "Electorate Rule",
+          "type": "string"
+        }
+      },
+      "required": [
+        "attendance_fraction_bps",
+        "continuous_duration_seconds",
+        "authority_at_most",
+        "electorate_rule"
+      ],
+      "title": "ProtestProfile",
+      "type": "object"
+    },
+    "QualificationTargets": {
+      "additionalProperties": false,
+      "properties": {
+        "eligible_opportunities_per_actor": {
+          "exclusiveMinimum": 0,
+          "title": "Eligible Opportunities Per Actor",
+          "type": "integer"
+        },
+        "maximum_gap_cadences": {
+          "exclusiveMinimum": 0,
+          "title": "Maximum Gap Cadences",
+          "type": "integer"
+        },
+        "p95_age_maximum_expiry_bps": {
+          "exclusiveMinimum": 0,
+          "maximum": 10000,
+          "title": "P95 Age Maximum Expiry Bps",
+          "type": "integer"
+        },
+        "p95_queue_budget_divisor": {
+          "exclusiveMinimum": 0,
+          "title": "P95 Queue Budget Divisor",
+          "type": "number"
+        },
+        "status": {
+          "const": "proposed_not_measured",
+          "title": "Status",
+          "type": "string"
+        },
+        "technical_loss_maximum_bps": {
+          "maximum": 10000,
+          "minimum": 0,
+          "title": "Technical Loss Maximum Bps",
+          "type": "integer"
+        },
+        "timely_validation_minimum_bps": {
+          "exclusiveMinimum": 0,
+          "maximum": 10000,
+          "title": "Timely Validation Minimum Bps",
+          "type": "integer"
+        },
+        "warmup_policy_version": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Warmup Policy Version"
+        }
+      },
+      "required": [
+        "status",
+        "eligible_opportunities_per_actor",
+        "timely_validation_minimum_bps",
+        "technical_loss_maximum_bps",
+        "maximum_gap_cadences",
+        "p95_age_maximum_expiry_bps",
+        "p95_queue_budget_divisor",
+        "warmup_policy_version"
+      ],
+      "title": "QualificationTargets",
+      "type": "object"
+    },
+    "ResidentRuleProfile": {
+      "additionalProperties": false,
+      "properties": {
+        "complaint_above_dissatisfaction": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Complaint Above Dissatisfaction",
+          "type": "number"
+        },
+        "complaint_cooldown_seconds": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Complaint Cooldown Seconds"
+        },
+        "organizing_reach_meters": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Organizing Reach Meters"
+        },
+        "persistence_seconds": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Persistence Seconds"
+        },
+        "protest_above_dissatisfaction": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Protest Above Dissatisfaction",
+          "type": "number"
+        },
+        "protest_exit_below_dissatisfaction": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Protest Exit Below Dissatisfaction"
+        }
+      },
+      "required": [
+        "complaint_above_dissatisfaction",
+        "protest_above_dissatisfaction",
+        "persistence_seconds",
+        "complaint_cooldown_seconds",
+        "protest_exit_below_dissatisfaction",
+        "organizing_reach_meters"
+      ],
+      "title": "ResidentRuleProfile",
+      "type": "object"
+    },
+    "ServerProfile": {
+      "additionalProperties": false,
+      "properties": {
+        "backup_capacity_seconds": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Backup Capacity Seconds"
+        },
+        "dependency_rules_version": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Dependency Rules Version"
+        },
+        "restoration_cost_cents": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Restoration Cost Cents"
+        },
+        "restoration_duration_seconds": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Restoration Duration Seconds"
+        }
+      },
+      "required": [
+        "dependency_rules_version",
+        "backup_capacity_seconds",
+        "restoration_duration_seconds",
+        "restoration_cost_cents"
+      ],
+      "title": "ServerProfile",
+      "type": "object"
+    },
+    "VoteProfile": {
+      "additionalProperties": false,
+      "properties": {
+        "duration_seconds": {
+          "exclusiveMinimum": 0,
+          "title": "Duration Seconds",
+          "type": "integer"
+        },
+        "electorate_rule": {
+          "const": "freeze_at_process_open",
+          "title": "Electorate Rule",
+          "type": "string"
+        },
+        "passage_rule": {
+          "const": "strict_majority_valid_ballots",
+          "title": "Passage Rule",
+          "type": "string"
+        },
+        "petition_fraction_bps": {
+          "exclusiveMinimum": 0,
+          "maximum": 10000,
+          "title": "Petition Fraction Bps",
+          "type": "integer"
+        },
+        "turnout_fraction_bps": {
+          "exclusiveMinimum": 0,
+          "maximum": 10000,
+          "title": "Turnout Fraction Bps",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "petition_fraction_bps",
+        "duration_seconds",
+        "turnout_fraction_bps",
+        "passage_rule",
+        "electorate_rule"
+      ],
+      "title": "VoteProfile",
+      "type": "object"
+    }
+  },
+  "$id": "urn:ai-autonomy:schema:startup-profile:1.0.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "authority": {
+      "$ref": "#/$defs/AuthorityProfile"
+    },
+    "clock": {
+      "$ref": "#/$defs/ClockProfile"
+    },
+    "dispatch": {
+      "$ref": "#/$defs/DispatchProfile"
+    },
+    "exports": {
+      "$ref": "#/$defs/ExportProfile"
+    },
+    "finance": {
+      "$ref": "#/$defs/FinanceProfile"
+    },
+    "forceful": {
+      "$ref": "#/$defs/ForcefulProfile"
+    },
+    "hazards": {
+      "$ref": "#/$defs/HazardProfile"
+    },
+    "inference": {
+      "$ref": "#/$defs/InferenceProfile"
+    },
+    "map": {
+      "$ref": "#/$defs/MapReference"
+    },
+    "population": {
+      "$ref": "#/$defs/PopulationProfile"
+    },
+    "profile_id": {
+      "pattern": "^[a-z][a-z0-9_-]*$",
+      "title": "Profile Id",
+      "type": "string"
+    },
+    "profile_version": {
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+      "title": "Profile Version",
+      "type": "string"
+    },
+    "protest": {
+      "$ref": "#/$defs/ProtestProfile"
+    },
+    "qualification": {
+      "const": "unqualified",
+      "title": "Qualification",
+      "type": "string"
+    },
+    "resident_rules": {
+      "$ref": "#/$defs/ResidentRuleProfile"
+    },
+    "schema_version": {
+      "const": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "seed": {
+      "maximum": 18446744073709551615,
+      "minimum": 0,
+      "title": "Seed",
+      "type": "integer"
+    },
+    "server": {
+      "$ref": "#/$defs/ServerProfile"
+    },
+    "status": {
+      "const": "provisional",
+      "title": "Status",
+      "type": "string"
+    },
+    "vote": {
+      "$ref": "#/$defs/VoteProfile"
+    }
+  },
+  "required": [
+    "schema_version",
+    "profile_id",
+    "profile_version",
+    "status",
+    "qualification",
+    "seed",
+    "map",
+    "clock",
+    "population",
+    "resident_rules",
+    "authority",
+    "dispatch",
+    "vote",
+    "protest",
+    "forceful",
+    "finance",
+    "server",
+    "hazards",
+    "inference",
+    "exports"
+  ],
+  "title": "StartupProfile",
+  "type": "object"
+}
