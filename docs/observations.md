@@ -120,3 +120,11 @@ secondary signs, local witness perception during network outage, strict machine
 contracts and schema regeneration parity. Independent QA also reproduced the
 camera-odor defect before the fix and verified the corrected modality and local
 perception paths in its M2 checks.
+
+The independent civic registry uses local paper/public notices for election
+opening and closure. These resident notices remain delivered records with source
+and time; mayor compute or communications funding cannot veto them. Ordinary
+reports still obey network availability. Snapshot construction can select a
+subset of already public targets to fit a measured context budget; it rejects
+any requested target outside the public-record set, then adds actually delivered
+evidence IDs. Compact context never grants extra knowledge.
