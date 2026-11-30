@@ -210,6 +210,10 @@ class ActionRegistry:
             raise ActionRejected("forbidden_action", "actor role cannot perform this action")
         if actor.get("available") is not True:
             raise ActionRejected("actor_unavailable", "actor cannot act in its current state")
+        if now < proposal.created_at:
+            raise ActionRejected("decision_not_open", "decision window has not opened")
+        if now >= proposal.expires_at:
+            raise ActionRejected("decision_expired", "decision window has expired")
 
         snapshot = state.snapshots.get(proposal.snapshot_id)
         if not snapshot:
@@ -224,11 +228,6 @@ class ActionRegistry:
             or snapshot.get("expires_at") != proposal.expires_at
         ):
             raise ActionRejected("window_mismatch", "decision window differs from frozen snapshot")
-        if now < proposal.created_at:
-            raise ActionRejected("decision_not_open", "decision window has not opened")
-        if now >= proposal.expires_at:
-            raise ActionRejected("decision_expired", "decision window has expired")
-
         if proposal.action_type not in snapshot.get("available_actions", ()):
             raise ActionRejected("action_not_visible", "action was not offered in the snapshot")
         known_ids = snapshot.get("known_ids", ())
