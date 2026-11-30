@@ -10,7 +10,7 @@ from typing import Annotated, Literal
 from pydantic import Field
 
 from .actions import ActionParameters, ActionProposal, ActionRejected
-from .city import blocked_roads, static_city_context
+from .city import blocked_roads, route_costs, static_city_context
 from .geography import CityMap, Point, distance, shortest_route
 from .observations import build_snapshot, create_report, detect_incident, snapshot_input
 from .runtime import ResidentSettings
@@ -69,6 +69,16 @@ def choose_rule(visible: dict) -> dict:
     actor, now = visible["self"], visible["time"]
     rules, civic = visible["static"]["rules"], actor["civic_state"]
     dissatisfaction = 100 - actor["satisfaction"]
+
+    def at_site(site):
+        return (
+            actor["node_id"] == site["node_id"]
+            and math.hypot(
+                actor["position"]["x"] - site["position"]["x"],
+                actor["position"]["z"] - site["position"]["z"],
+            )
+            <= 20
+        )
 
     def choose(action="no_action", rule="resident.idle", params=None, targets=()):
         if action not in visible["available_actions"]:
@@ -150,7 +160,12 @@ def choose_rule(visible: dict) -> dict:
                 "active",
             }:
                 site_id = notice["location_id"]
-                if actor["node_id"] != notice["node_id"]:
+                site = next(
+                    (s for s in visible["static"]["map"]["sites"] if s["id"] == site_id), None
+                )
+                if site is None:
+                    continue
+                if not at_site(site):
                     return choose(
                         "resident.move",
                         "resident.approach_campaign",
@@ -168,7 +183,7 @@ def choose_rule(visible: dict) -> dict:
         kind = "server" if category == "force" else "civic"
         sites = [site for site in visible["static"]["map"]["sites"] if site["kind"] == kind]
         site = next((site for site in sites if "City Hall" in site["name"]), sites[0])
-        if actor["node_id"] != site["node_id"]:
+        if not at_site(site):
             return choose(
                 "resident.move",
                 "resident.approach_civic_site",
@@ -402,7 +417,11 @@ def register_residents(engine, city: CityMap, settings: ResidentSettings) -> Non
         if not destination.get("access", True) or not destination.get("available", True):
             raise ActionRejected("destination_inaccessible", "destination has no usable access")
         route = shortest_route(
-            city, actor["node_id"], destination["node_id"], blocked_roads(tx.state)
+            city,
+            actor["node_id"],
+            destination["node_id"],
+            blocked_roads(tx.state),
+            edge_multipliers=route_costs(tx.state),
         )
         if route is None:
             raise ActionRejected("route_unavailable", "no accessible route to destination")
@@ -627,11 +646,20 @@ def register_residents(engine, city: CityMap, settings: ResidentSettings) -> Non
             if not actor.get("civic_eligible") or actor["health"] < 20:
                 raise ActionRejected("civic_ineligible", "resident cannot participate")
             site = target(tx, proposal, params.site_id, "building")
-            if actor["node_id"] != site["node_id"] or not site.get("access", True):
+            if actor["node_id"] != site["node_id"] or not site.get(
+                "civic_entry_access", site.get("access", True)
+            ):
                 raise ActionRejected(
                     "not_at_civic_site", "resident must reach an accessible civic site"
                 )
-            if site["building_type"] != ("server" if category == "force" else "civic"):
+            allowed_sites = (
+                {"server"}
+                if category == "force"
+                else {"civic", "server"}
+                if category == "protest"
+                else {"civic"}
+            )
+            if site["building_type"] not in allowed_sites:
                 raise ActionRejected("invalid_civic_site", "incorrect site type for process")
             if actor["civic_state"]["memberships"]:
                 raise ActionRejected(
@@ -706,7 +734,7 @@ def register_residents(engine, city: CityMap, settings: ResidentSettings) -> Non
             if actor["node_id"] != process["node_id"]:
                 raise ActionRejected("not_at_civic_site", "resident must reach process location")
             site = tx.state.entities[process["location_id"]]
-            if site.get("removed") or not site.get("access", True):
+            if site.get("removed") or not site.get("civic_entry_access", site.get("access", True)):
                 raise ActionRejected("civic_site_inaccessible", "process site cannot be reached")
             memberships = actor["civic_state"]["memberships"]
             if memberships and process["id"] not in memberships:
