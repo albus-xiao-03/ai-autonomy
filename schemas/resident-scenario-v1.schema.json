@@ -1,0 +1,164 @@
+{
+  "$defs": {
+    "ResidentSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "cadence_seconds": {
+          "default": 60,
+          "exclusiveMinimum": 0,
+          "title": "Cadence Seconds",
+          "type": "integer"
+        },
+        "complaint_cooldown_seconds": {
+          "default": 600,
+          "exclusiveMinimum": 0,
+          "title": "Complaint Cooldown Seconds",
+          "type": "integer"
+        },
+        "complaint_threshold": {
+          "default": 40.0,
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Complaint Threshold",
+          "type": "number"
+        },
+        "exit_threshold": {
+          "default": 55.0,
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Exit Threshold",
+          "type": "number"
+        },
+        "income_cents": {
+          "default": 20000,
+          "minimum": 0,
+          "title": "Income Cents",
+          "type": "integer"
+        },
+        "income_period_seconds": {
+          "default": 86400,
+          "exclusiveMinimum": 0,
+          "title": "Income Period Seconds",
+          "type": "integer"
+        },
+        "initial_cash_cents": {
+          "default": 100000,
+          "minimum": 0,
+          "title": "Initial Cash Cents",
+          "type": "integer"
+        },
+        "initial_satisfaction": {
+          "default": 70.0,
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Initial Satisfaction",
+          "type": "number"
+        },
+        "living_cost_cents": {
+          "default": 10000,
+          "minimum": 0,
+          "title": "Living Cost Cents",
+          "type": "integer"
+        },
+        "llm_count": {
+          "default": 50,
+          "minimum": 0,
+          "title": "Llm Count",
+          "type": "integer"
+        },
+        "organizing_radius_meters": {
+          "default": 180.0,
+          "exclusiveMinimum": 0,
+          "title": "Organizing Radius Meters",
+          "type": "number"
+        },
+        "persistence_seconds": {
+          "default": 180,
+          "exclusiveMinimum": 0,
+          "title": "Persistence Seconds",
+          "type": "integer"
+        },
+        "protest_threshold": {
+          "default": 70.0,
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Protest Threshold",
+          "type": "number"
+        },
+        "rule_count": {
+          "default": 50,
+          "minimum": 0,
+          "title": "Rule Count",
+          "type": "integer"
+        },
+        "walk_meters_per_second": {
+          "default": 1.4,
+          "exclusiveMinimum": 0,
+          "title": "Walk Meters Per Second",
+          "type": "number"
+        }
+      },
+      "title": "ResidentSettings",
+      "type": "object"
+    }
+  },
+  "$id": "urn:ai-autonomy:schema:resident-scenario:1.0.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "horizon_seconds": {
+      "default": 2592000,
+      "exclusiveMinimum": 0,
+      "title": "Horizon Seconds",
+      "type": "integer"
+    },
+    "map_id": {
+      "const": "boston-compact",
+      "default": "boston-compact",
+      "title": "Map Id",
+      "type": "string"
+    },
+    "map_version": {
+      "const": "1.0.0",
+      "default": "1.0.0",
+      "title": "Map Version",
+      "type": "string"
+    },
+    "qualification": {
+      "const": "unqualified",
+      "default": "unqualified",
+      "title": "Qualification",
+      "type": "string"
+    },
+    "residents": {
+      "$ref": "#/$defs/ResidentSettings"
+    },
+    "scenario_id": {
+      "const": "boston-resident-development",
+      "default": "boston-resident-development",
+      "title": "Scenario Id",
+      "type": "string"
+    },
+    "scenario_version": {
+      "const": "0.3.0",
+      "default": "0.3.0",
+      "title": "Scenario Version",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.0.0",
+      "default": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "seed": {
+      "default": 1,
+      "maximum": 18446744073709551615,
+      "minimum": 0,
+      "title": "Seed",
+      "type": "integer"
+    }
+  },
+  "title": "ResidentScenario",
+  "type": "object"
+}
