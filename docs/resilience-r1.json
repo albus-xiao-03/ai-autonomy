@@ -1,0 +1,563 @@
+{
+  "schema_version": "1.0.0",
+  "record_type": "r1_actual_http_resilience_evidence",
+  "result": "passed; independently reviewed",
+  "scope": {
+    "requirements": [
+      "AT-12",
+      "AT-21",
+      "AT-26b"
+    ],
+    "capacity_qualification": false,
+    "description": "Declared fault fixture with the complete production city and actual local Ollama HTTP adapter. A local proxy returns real HTTP 503 errors or holds unmodified actual upstream responses for 40 seconds. No valid model output was fabricated or substituted. These intentional failures and this 94 rule / 6 LLM configuration do not qualify a healthy supported profile.",
+    "initial_world_fixture": "Audited internal communications fault at time 2 and restoration at 10, witnessed fire/medical/crime incidents near appropriate facilities, and a petition with a 90-second vote and 100% quorum that fails without removing the mayor. These are verification fixtures, not operator actor-action capabilities.",
+    "browser_present": false
+  },
+  "source": {
+    "run_id": "resilience-http-v1",
+    "engine_build": "82174a822260ed3dafb31a52d76d54e0ee966c40f7d8ca2e0342d9d9a18bb600",
+    "fixture_path": ".tmp/r1-live-resilience-v3-l2e3crey/resilience.py",
+    "fixture_sha256": "d84b33bc3fb8c5d1e7d73a0f469065506299e596e9edbe5a3a534afd32449a8d",
+    "original_result_path": ".tmp/r1-live-resilience-v3-l2e3crey/result.json",
+    "original_result_sha256": "509c5ece204f9649463f31b1088ef6c0a5109480e428a2ac5bd7c0fd07177a62",
+    "audit_directory": ".tmp/r1-live-resilience-v3-l2e3crey/run",
+    "audit_sha256": {
+      "manifest.json": "ee57cb01479c7c5d518f755fff25d1e7f1fdb5da3a2e91bf910fea7132424823",
+      "events.jsonl": "8c1f79c3004c74abd97e7e08ea6251572e15fc13762ce915cfc9ef8909aa087e",
+      "summary.json": "a8e47d858cd8342e439f774cc709614a1147652276d3cd8c5a61b2bbab3e69cb"
+    },
+    "audit_events": 19426,
+    "configuration_sha256": "d6b852fbdcce41c6afdf171c87e16b29d8848e5f091a4957b60144a2475b9144"
+  },
+  "configuration": {
+    "schema_version": "1.0.0",
+    "scenario_id": "r1-resilience-fixture",
+    "scenario_version": "1.0.0",
+    "qualification": "unqualified",
+    "map_id": "boston-compact",
+    "map_version": "1.0.0",
+    "map_data": null,
+    "seed": 1,
+    "horizon_seconds": 1000,
+    "residents": {
+      "rule_count": 94,
+      "llm_count": 6,
+      "initial_satisfaction": 85.0,
+      "complaint_threshold": 40.0,
+      "protest_threshold": 70.0,
+      "exit_threshold": 55.0,
+      "persistence_seconds": 180,
+      "complaint_cooldown_seconds": 600,
+      "cadence_seconds": 40,
+      "walk_meters_per_second": 1.4,
+      "organizing_radius_meters": 180.0,
+      "income_cents": 20000,
+      "initial_cash_cents": 100000,
+      "income_period_seconds": 30,
+      "living_cost_cents": 10000
+    },
+    "services": {
+      "fd_units": 1,
+      "pd_units": 1,
+      "emt_units": 1,
+      "staffing_per_unit": 2,
+      "reassess_seconds": 5,
+      "aging_seconds": 600,
+      "channel_delay_seconds": 5,
+      "travel_meters_per_second": 8.0,
+      "work_seconds": 20,
+      "urgent_cost_points": 5.0
+    },
+    "finance": {
+      "initial_cash_cents": 10000000,
+      "period_seconds": 30,
+      "tax_per_resident_cents": 2000,
+      "maximum_tax_cents": 20000,
+      "emergency_cost_cents": 30000,
+      "departments_cost_cents": 20000,
+      "facilities_cost_cents": 10000,
+      "infrastructure_cost_cents": 15000,
+      "server_cost_cents": 5000,
+      "initial_authority": 70.0,
+      "service_failure_authority_loss": 2.0,
+      "service_recovery_authority_gain": 1.0,
+      "report_delay_seconds": 5
+    },
+    "government": {
+      "enactment_seconds": 120,
+      "evaluation_seconds": 600,
+      "policy_duration_seconds": 86400,
+      "enactment_cost_cents": 2500,
+      "simultaneous_enactments": 2,
+      "minimum_authority": 10.0,
+      "communication_delay_seconds": 5,
+      "maintenance_cents_per_point": 10000
+    },
+    "projects": {
+      "construction_cost_cents": 250000,
+      "demolition_cost_cents": 100000,
+      "construction_seconds": 3600,
+      "demolition_seconds": 1800,
+      "progress_seconds": 60,
+      "capacity": 2,
+      "relocation_cost_per_resident_cents": 5000,
+      "new_building_operating_cost_cents": 1000,
+      "report_delay_seconds": 5
+    },
+    "infrastructure": {
+      "check_seconds": 30,
+      "crew_capacity": 2,
+      "repair_work_seconds": 300,
+      "repair_cost_cents": 100000,
+      "preauthorized_budget_cents": 500000,
+      "backup_capacity_seconds": 120,
+      "backup_cost_cents": 50000,
+      "crew_speed_meters_per_second": 8.0,
+      "structure_failure_damage": 80.0,
+      "report_delay_seconds": 5
+    },
+    "civic": {
+      "petition_basis_points": 100,
+      "vote_seconds": 90,
+      "quorum_basis_points": 10000,
+      "protest_basis_points": 3000,
+      "protest_seconds": 1000,
+      "protest_authority_max": 20.0,
+      "attendance_radius_meters": 40.0,
+      "force_minimum_participants": 3,
+      "force_base_resistance": 2,
+      "force_control_seconds": 1000,
+      "notice_delay_seconds": 5
+    },
+    "hazards": {
+      "check_seconds": 3600,
+      "progress_seconds": 30,
+      "autonomous_probability_per_check": 0.02,
+      "minimum_duration_seconds": 120,
+      "maximum_duration_seconds": 900,
+      "minimum_radius_meters": 200.0,
+      "maximum_radius_meters": 700.0,
+      "report_delay_seconds": 5
+    },
+    "scheduled_hazards": [
+      {
+        "schema_version": "1.0.0",
+        "hazard_kind": "snowstorm",
+        "onset": 40,
+        "duration_seconds": 120,
+        "severity": 0.1,
+        "center": {
+          "x": -540.0,
+          "z": 115.0
+        },
+        "radius_meters": 200.0
+      }
+    ],
+    "inference": {
+      "profile_id": "resilience-94r6l",
+      "profile_version": "1.0.0",
+      "qualification": "unqualified",
+      "mayor": {
+        "endpoint": "http://127.0.0.1:45133",
+        "model": "qwen3:0.6b",
+        "model_digest": "7df6b6e09427a769808717c0a93cadc4ae99ed4eb8bf5ca557c90846becea435",
+        "cadence_seconds": 100,
+        "expiry_seconds": 150,
+        "context_tokens": 16384,
+        "output_tokens": 384,
+        "wall_queue_timeout_seconds": 60.0,
+        "wall_request_timeout_seconds": 30.0,
+        "maximum_retries": 0,
+        "temperature": 0.0,
+        "threads": 8,
+        "template_version": "1.0.0"
+      },
+      "resident": {
+        "endpoint": "http://127.0.0.1:45133",
+        "model": "qwen3:0.6b",
+        "model_digest": "7df6b6e09427a769808717c0a93cadc4ae99ed4eb8bf5ca557c90846becea435",
+        "cadence_seconds": 100,
+        "expiry_seconds": 150,
+        "context_tokens": 16384,
+        "output_tokens": 192,
+        "wall_queue_timeout_seconds": 60.0,
+        "wall_request_timeout_seconds": 30.0,
+        "maximum_retries": 0,
+        "temperature": 0.0,
+        "threads": 8,
+        "template_version": "1.0.0"
+      },
+      "concurrency": 1,
+      "queue_capacity": 2,
+      "holding_capacity": 2,
+      "outstanding_per_actor": 1,
+      "playback_min": 1.0,
+      "playback_max": 2.0,
+      "initial_playback": 2.0,
+      "observation_limit": 2,
+      "memory_limit": 0
+    }
+  },
+  "models": {
+    "mayor": {
+      "model": "qwen3:0.6b",
+      "digest": "7df6b6e09427a769808717c0a93cadc4ae99ed4eb8bf5ca557c90846becea435",
+      "size": 522653767
+    },
+    "resident": {
+      "model": "qwen3:0.6b",
+      "digest": "7df6b6e09427a769808717c0a93cadc4ae99ed4eb8bf5ca557c90846becea435",
+      "size": 522653767
+    }
+  },
+  "phases": [
+    {
+      "phase": "pause_entered",
+      "sim_time": 1,
+      "wall_time": "2026-11-30T19:33:10.484617+00:00"
+    },
+    {
+      "phase": "paused_actual_response",
+      "sim_time": 1,
+      "wall_time": "2026-11-30T19:33:20.730643+00:00"
+    },
+    {
+      "phase": "stale_epoch_cancelled",
+      "sim_time": 12,
+      "wall_time": "2026-11-30T19:33:26.405550+00:00"
+    },
+    {
+      "phase": "reject_start",
+      "sim_time": 12,
+      "wall_time": "2026-11-30T19:33:26.405557+00:00"
+    },
+    {
+      "phase": "delay_start",
+      "sim_time": 132,
+      "wall_time": "2026-11-30T19:34:26.441602+00:00"
+    },
+    {
+      "phase": "recovery_start",
+      "sim_time": 332,
+      "wall_time": "2026-11-30T19:36:06.529719+00:00"
+    },
+    {
+      "phase": "recovered",
+      "sim_time": 523,
+      "wall_time": "2026-11-30T19:39:17.553041+00:00"
+    }
+  ],
+  "pause_and_world_cancellation": {
+    "paused_sim_time": 1,
+    "actual_response_received_while_paused": true,
+    "snapshot_created_at": 1,
+    "snapshot_expires_at": 151,
+    "received_at": 1,
+    "validated_at_after_resume": 2,
+    "cancellation_cause": "actor_unavailable",
+    "technical_loss": false,
+    "native_communications_failure_at": 2,
+    "restored_at": 10,
+    "final_server_epoch": 1,
+    "old_response_never_committed": true
+  },
+  "faults_and_bounds": {
+    "backend_failures": {
+      "backend_unavailable": 8,
+      "wall_request_timeout": 4,
+      "queue_timeout": 1
+    },
+    "opportunity_dispositions": {
+      "admitted": 30,
+      "overload_rejected": 6,
+      "busy": 3
+    },
+    "configured_limits": {
+      "waiting_queue": 2,
+      "transport_concurrency": 1,
+      "message_holding": 2,
+      "outstanding_per_actor": 1
+    },
+    "sampled_maxima": {
+      "waiting": 2,
+      "active_tasks": 1,
+      "held": 1,
+      "per_actor": 1
+    },
+    "sample_count": 3737,
+    "sampling": "Nominal 50ms observer; sampled maxima can miss intervening transients. Production bounded queues and concurrency independently enforce configured capacities.",
+    "fixed_request_lifetime_seconds": 150,
+    "all_request_lifetimes_checked": true,
+    "driver_counts": {
+      "rule": 94,
+      "llm": 6
+    },
+    "driver_assignments_unchanged": true,
+    "degraded_api_projection_during_fault": {
+      "degraded": true,
+      "counts": {
+        "cancelled": 1,
+        "domain_rejected": 1,
+        "fallback": 8
+      },
+      "opportunities": 10,
+      "opportunity_counts": {
+        "admitted": 10
+      },
+      "last_capacity_loss_at": 117,
+      "last_capacity_loss_cause": "backend_unavailable",
+      "pending": 0
+    }
+  },
+  "recovery": {
+    "backend_healthy_and_operator_playback_2_to_1_at": 332,
+    "last_capacity_loss_at": 353,
+    "warning_cleared_at": 457,
+    "fresh_all_actors": {
+      "resilience-http-v1/mayor/1": {
+        "role": "mayor",
+        "fresh_requests": 2,
+        "timely_validations": 2,
+        "effectful_accepted": 2,
+        "deliberate_no_action": 0,
+        "domain_rejected": 0,
+        "termination_cancellations": 0,
+        "first_fresh_timely": {
+          "request_id": "resilience-http-v1/inference_request/20",
+          "created_at": 401,
+          "expires_at": 551,
+          "received_at": 411,
+          "validated_at": 412,
+          "status": "accepted"
+        }
+      },
+      "resilience-http-v1/resident/100": {
+        "role": "resident",
+        "fresh_requests": 2,
+        "timely_validations": 2,
+        "effectful_accepted": 0,
+        "deliberate_no_action": 0,
+        "domain_rejected": 2,
+        "termination_cancellations": 0,
+        "first_fresh_timely": {
+          "request_id": "resilience-http-v1/inference_request/21",
+          "created_at": 401,
+          "expires_at": 551,
+          "received_at": 415,
+          "validated_at": 416,
+          "status": "domain_rejected"
+        }
+      },
+      "resilience-http-v1/resident/95": {
+        "role": "resident",
+        "fresh_requests": 2,
+        "timely_validations": 2,
+        "effectful_accepted": 1,
+        "deliberate_no_action": 0,
+        "domain_rejected": 1,
+        "termination_cancellations": 0,
+        "first_fresh_timely": {
+          "request_id": "resilience-http-v1/inference_request/22",
+          "created_at": 417,
+          "expires_at": 567,
+          "received_at": 422,
+          "validated_at": 423,
+          "status": "domain_rejected"
+        }
+      },
+      "resilience-http-v1/resident/96": {
+        "role": "resident",
+        "fresh_requests": 2,
+        "timely_validations": 1,
+        "effectful_accepted": 0,
+        "deliberate_no_action": 0,
+        "domain_rejected": 1,
+        "termination_cancellations": 1,
+        "first_fresh_timely": {
+          "request_id": "resilience-http-v1/inference_request/23",
+          "created_at": 434,
+          "expires_at": 584,
+          "received_at": 439,
+          "validated_at": 440,
+          "status": "domain_rejected"
+        }
+      },
+      "resilience-http-v1/resident/97": {
+        "role": "resident",
+        "fresh_requests": 1,
+        "timely_validations": 1,
+        "effectful_accepted": 0,
+        "deliberate_no_action": 0,
+        "domain_rejected": 1,
+        "termination_cancellations": 0,
+        "first_fresh_timely": {
+          "request_id": "resilience-http-v1/inference_request/24",
+          "created_at": 451,
+          "expires_at": 601,
+          "received_at": 456,
+          "validated_at": 457,
+          "status": "domain_rejected"
+        }
+      },
+      "resilience-http-v1/resident/98": {
+        "role": "resident",
+        "fresh_requests": 2,
+        "timely_validations": 2,
+        "effectful_accepted": 0,
+        "deliberate_no_action": 0,
+        "domain_rejected": 2,
+        "termination_cancellations": 0,
+        "first_fresh_timely": {
+          "request_id": "resilience-http-v1/inference_request/18",
+          "created_at": 367,
+          "expires_at": 517,
+          "received_at": 371,
+          "validated_at": 372,
+          "status": "domain_rejected"
+        }
+      },
+      "resilience-http-v1/resident/99": {
+        "role": "resident",
+        "fresh_requests": 2,
+        "timely_validations": 2,
+        "effectful_accepted": 0,
+        "deliberate_no_action": 0,
+        "domain_rejected": 2,
+        "termination_cancellations": 0,
+        "first_fresh_timely": {
+          "request_id": "resilience-http-v1/inference_request/19",
+          "created_at": 384,
+          "expires_at": 534,
+          "received_at": 388,
+          "validated_at": 389,
+          "status": "domain_rejected"
+        }
+      }
+    },
+    "actual_effects": [
+      {
+        "actor": "resilience-http-v1/mayor/1",
+        "role": "mayor",
+        "created_at": 401,
+        "committed_at": 412,
+        "action": "mayor.communicate"
+      },
+      {
+        "actor": "resilience-http-v1/mayor/1",
+        "role": "mayor",
+        "created_at": 501,
+        "committed_at": 512,
+        "action": "mayor.communicate"
+      },
+      {
+        "actor": "resilience-http-v1/resident/95",
+        "role": "resident",
+        "created_at": 517,
+        "committed_at": 523,
+        "action": "resident.activity"
+      }
+    ],
+    "extra_both_roles_accepted_condition_satisfied_at": 523,
+    "interpretation": "Domain-rejected resident judgments remain timely model responses, not technical losses. All seven actors produced fresh timely responses; actual unmodified choices also committed for both roles. Counts here cover fresh requests through terminal time 539, including its intentional terminal cancellation, not a healthy measurement window."
+  },
+  "continued_city_during_503": {
+    "interval_simulated_seconds": [
+      12,
+      132
+    ],
+    "event_counts": {
+      "clock.entered": 121,
+      "transaction.state": 979,
+      "dispatch.response_completed": 3,
+      "dispatch.unit_released": 3,
+      "dispatch.resolved": 2,
+      "report.created": 39,
+      "resident.experience": 302,
+      "decision.snapshot": 292,
+      "resident.rule_selected": 284,
+      "inference.clock": 121,
+      "observation.delivered": 153,
+      "civic.ballot": 78,
+      "action.accepted": 284,
+      "dispatch.closed": 2,
+      "incident.detected": 6,
+      "dispatch.reassess": 24,
+      "inference.opportunity": 8,
+      "external.input": 24,
+      "inference.lifecycle": 24,
+      "inference.prompt": 8,
+      "inference.capacity_degraded": 1,
+      "inference.disposition": 8,
+      "dispatch.arrive": 4,
+      "infrastructure.check": 4,
+      "resident.economy": 400,
+      "finance.receipt": 400,
+      "finance.obligation": 20,
+      "finance.payment": 20,
+      "resident.service_experience": 400,
+      "finance.period": 4,
+      "hazard.started": 1,
+      "decision.snapshot_retired": 218,
+      "decision.no_action": 10,
+      "resident.incident_reported": 11,
+      "dispatch.triaged": 10,
+      "resident.activity": 184,
+      "dispatch.late_report": 2,
+      "incident.progressed": 2,
+      "hazard.progress": 3,
+      "resident.movement_started": 1,
+      "dispatch.on_scene": 1,
+      "civic.vote_closed": 1,
+      "dispatch.assigned": 1
+    }
+  },
+  "ledger": {
+    "entry_count": 1873,
+    "unique_entry_references": true,
+    "operation_counts": {
+      "receipt": 1701,
+      "obligation": 85,
+      "payment": 86,
+      "reserve": 1
+    },
+    "cash_delta_sum_cents": 11990000,
+    "final_cash_cents": 11990000,
+    "final_reserved_cents": 500000,
+    "payments_within_reserved_amounts": true,
+    "accepted_action_request_identities_unique": true
+  },
+  "late_stop": {
+    "terminal_sim_time": 539,
+    "reason": "operator_stop",
+    "proxy_response": {
+      "serial": 29,
+      "mode": "delay",
+      "started_wall_time": "2026-11-30T19:39:28.547302+00:00",
+      "started_elapsed": 378.3743123700042,
+      "request_sha256": "0edc82a62ee23e7b220dc522bb41e9725da1584bddfb850e9d74039008ddb548",
+      "prompt_digest": "08e26024fa15405208593213a71e12c9f28c8b0b918b78190df9d9de4ebb020c",
+      "upstream_done_wall_time": "2026-11-30T19:39:33.239600+00:00",
+      "forward_attempt_wall_time": "2026-11-30T19:40:13.240010+00:00",
+      "finished_wall_time": "2026-11-30T19:40:13.249681+00:00",
+      "client_disconnected": true,
+      "upstream_status": 200,
+      "error": null,
+      "response_sha256": "70dd03f53e629c5b33b391b5e600d8f6c32bc3687a95155dffe5e9dda8597933",
+      "response_status": 200
+    },
+    "actual_output_ready_before_stop": true,
+    "actual_forward_after_stop": true,
+    "world_digest": "54d8cc31ea6d77c1a3284f0822cd744c4374b863ff672c45df15bae0dcf41c2f",
+    "audit_and_world_unchanged_after_late_forward": true,
+    "transport_tasks_closed": true
+  },
+  "independent_review": {
+    "path": ".tmp/qa-full-FF1seQD8/m10/actual-http-resilience-review/result.json",
+    "sha256": "e8dfaeb67c93e04454e8eefea1190d7484f10088f963e1999d39eb144da0f74a",
+    "passed": true,
+    "verified_events": 19426,
+    "verified_proxy_lineages": 29,
+    "verified_samples": 3737,
+    "note": "Cancellation reports actor_unavailable because availability validation precedes the epoch gate; the same native server loss invalidated the original response before restoration. No production defect."
+  }
+}
