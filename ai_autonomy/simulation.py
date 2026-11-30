@@ -79,3 +79,87 @@ def create_resident_simulation(
     engine.initialize(initialize)
     engine.start()
     return engine
+
+
+def create_simulation(configuration=None, *, city=None, audit_directory=None, run_id=None):
+    """Compose the complete headless city; HTTP and renderer are optional clients.
+
+    The returned inference service is initialized for identical live/replay
+    provenance. Only its live runner opens transport; replay calls ingest.
+    """
+    from .civic import register_civic
+    from .dispatch import initialize_dispatch, register_dispatch
+    from .finance import fiscal_report, initialize_finance, register_finance
+    from .government import register_government
+    from .hazards import initialize_hazards, register_hazards, schedule_hazard, validate_hazard_area
+    from .inference import InferenceService
+    from .infrastructure import initialize_infrastructure, register_infrastructure
+    from .projects import register_projects
+    from .residents import initialize_residents, register_residents
+    from .scenario import RunConfig
+
+    configuration = configuration or RunConfig()
+    configuration = RunConfig.model_validate_json(configuration.model_dump_json())
+    city = city or load_map()
+    if (configuration.map_id, configuration.map_version) != (city.map_id, city.map_version):
+        raise ValueError("configuration and map identities/versions do not match")
+    for command in configuration.scheduled_hazards:
+        validate_hazard_area(command, city)
+    run_id = run_id or uuid.uuid4().hex
+    metadata = {
+        "engine_build": source_build(),
+        "python_version": platform.python_version(),
+        "configuration": configuration.model_dump(mode="json"),
+        "map": city.model_dump(mode="json"),
+        "synthetic": True,
+    }
+    audit = (
+        AuditWriter(run_id, audit_directory, metadata)
+        if audit_directory is not None
+        else MemoryAudit(run_id, metadata)
+    )
+    engine = Engine(
+        seed=configuration.seed, horizon=configuration.horizon_seconds, run_id=run_id, audit=audit
+    )
+    engine.registry.register(
+        "no_action",
+        {"resident", "mayor"},
+        NoActionParameters,
+        lambda tx, proposal, parameters: tx.emit(
+            "decision.no_action",
+            {"deliberate": True},
+            source=proposal.actor_id,
+            correlation_id=proposal.decision_id,
+        ),
+    )
+    register_observations(engine, city)
+    register_residents(engine, city, configuration.residents)
+    register_dispatch(engine, city, configuration.services)
+    register_finance(engine, configuration.finance)
+    register_government(engine, configuration.government, configuration.finance)
+    register_projects(engine, configuration.projects)
+    register_infrastructure(engine, city, configuration.infrastructure)
+    register_hazards(engine, city, configuration.hazards)
+    register_civic(engine, configuration.civic)
+
+    def initialize(tx):
+        populate_city(tx, city)
+        initialize_residents(tx, city, configuration.residents)
+        initialize_dispatch(tx, city, configuration.services)
+        initialize_finance(tx, configuration.finance)
+        initialize_infrastructure(tx, city, configuration.infrastructure)
+        engine.infrastructure_refresh(tx)
+        initialize_hazards(tx, configuration.hazards)
+        for command in configuration.scheduled_hazards:
+            schedule_hazard(tx, command)
+        fiscal_report(tx, configuration.finance, "initial_fiscal_records")
+        tx.state.data["civic_settings"] = configuration.civic.model_dump(mode="json")
+
+    engine.initialize(initialize)
+    service = InferenceService(engine, configuration.inference, city=city)
+    service.initialize()
+    engine.start()
+    engine.inference_service = service
+    engine.city = city
+    engine.configuration = configuration
+    return engine
