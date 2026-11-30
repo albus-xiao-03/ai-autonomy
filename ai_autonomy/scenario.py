@@ -40,8 +40,8 @@ def candidate_inference() -> InferenceSettings:
     )
     return InferenceSettings(
         profile_id="boston-cpu-integrated-98r2l",
-        profile_version="0.10.1",
-        mayor=role,
+        profile_version="0.10.2",
+        mayor=role.model_copy(update={"output_tokens": 384}),
         resident=role,
         concurrency=1,
         queue_capacity=8,
