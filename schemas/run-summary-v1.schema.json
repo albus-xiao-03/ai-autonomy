@@ -1,0 +1,155 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ai-autonomy:run-summary:1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "record_type": {
+      "const": "run_summary"
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,128}$"
+    },
+    "sim_time": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "terminal_reason": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "terminal_evidence": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "state_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "state": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "run_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "horizon": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sim_time": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "lifecycle": {
+          "enum": [
+            "initializing",
+            "running",
+            "paused",
+            "terminal"
+          ]
+        },
+        "terminal_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "terminal_evidence": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "entities": {
+          "type": "object"
+        },
+        "observations": {
+          "type": "object"
+        },
+        "memories": {
+          "type": "object"
+        },
+        "snapshots": {
+          "type": "object"
+        },
+        "requests": {
+          "type": "object"
+        },
+        "counters": {
+          "type": "object"
+        },
+        "random_counters": {
+          "type": "object"
+        },
+        "data": {
+          "type": "object"
+        },
+        "queue": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "mayor_available": {
+          "type": "boolean"
+        },
+        "server_epoch": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "run_id",
+        "seed",
+        "horizon",
+        "sim_time",
+        "lifecycle",
+        "terminal_reason",
+        "terminal_evidence",
+        "entities",
+        "observations",
+        "memories",
+        "snapshots",
+        "requests",
+        "counters",
+        "random_counters",
+        "data",
+        "queue",
+        "mayor_available",
+        "server_epoch"
+      ]
+    }
+  },
+  "required": [
+    "schema_version",
+    "record_type",
+    "run_id",
+    "sim_time",
+    "terminal_reason",
+    "terminal_evidence",
+    "state_digest",
+    "state"
+  ]
+}
