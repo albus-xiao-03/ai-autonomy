@@ -49,8 +49,11 @@ def main():
         from .hazards import validate_hazard_area
 
         config = configuration(args.profile)
+        city = config.map_data or load_map()
+        if (config.map_id, config.map_version) != (city.map_id, city.map_version):
+            parser.error("configuration and map identities/versions do not match")
         for event in config.scheduled_hazards:
-            validate_hazard_area(event, load_map())
+            validate_hazard_area(event, city)
         print(
             canonical(
                 {
