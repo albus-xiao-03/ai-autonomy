@@ -1,0 +1,159 @@
+{
+  "$defs": {
+    "ObservationProvenance": {
+      "additionalProperties": false,
+      "properties": {
+        "digest": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Digest",
+          "type": "string"
+        },
+        "observation_id": {
+          "minLength": 1,
+          "title": "Observation Id",
+          "type": "string"
+        },
+        "received_at": {
+          "minimum": 0,
+          "title": "Received At",
+          "type": "integer"
+        },
+        "report_id": {
+          "minLength": 1,
+          "title": "Report Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "observation_id",
+        "report_id",
+        "received_at",
+        "digest"
+      ],
+      "title": "ObservationProvenance",
+      "type": "object"
+    },
+    "SnapshotLimits": {
+      "additionalProperties": false,
+      "properties": {
+        "memories": {
+          "minimum": 0,
+          "title": "Memories",
+          "type": "integer"
+        },
+        "observations": {
+          "exclusiveMinimum": 0,
+          "title": "Observations",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "observations",
+        "memories"
+      ],
+      "title": "SnapshotLimits",
+      "type": "object"
+    }
+  },
+  "$id": "urn:ai-autonomy:schema:decision-snapshot:1.0.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "actor_id": {
+      "minLength": 1,
+      "title": "Actor Id",
+      "type": "string"
+    },
+    "available_actions": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Available Actions",
+      "type": "array"
+    },
+    "created_at": {
+      "minimum": 0,
+      "title": "Created At",
+      "type": "integer"
+    },
+    "decision_id": {
+      "minLength": 1,
+      "title": "Decision Id",
+      "type": "string"
+    },
+    "expires_at": {
+      "minimum": 0,
+      "title": "Expires At",
+      "type": "integer"
+    },
+    "input_digest": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Input Digest",
+      "type": "string"
+    },
+    "input_json": {
+      "title": "Input Json",
+      "type": "string"
+    },
+    "known_ids": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Known Ids",
+      "type": "array"
+    },
+    "limits": {
+      "$ref": "#/$defs/SnapshotLimits"
+    },
+    "memory_ids": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Memory Ids",
+      "type": "array"
+    },
+    "provenance": {
+      "items": {
+        "$ref": "#/$defs/ObservationProvenance"
+      },
+      "title": "Provenance",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "server_epoch": {
+      "minimum": 0,
+      "title": "Server Epoch",
+      "type": "integer"
+    },
+    "snapshot_id": {
+      "minLength": 1,
+      "title": "Snapshot Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "snapshot_id",
+    "decision_id",
+    "actor_id",
+    "created_at",
+    "expires_at",
+    "server_epoch",
+    "available_actions",
+    "known_ids",
+    "input_json",
+    "input_digest",
+    "provenance",
+    "memory_ids",
+    "limits"
+  ],
+  "title": "DecisionSnapshot",
+  "type": "object"
+}
