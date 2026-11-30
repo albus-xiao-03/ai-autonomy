@@ -85,6 +85,11 @@ def register_projects(engine, settings: ProjectSettings):
             ]
             if any(b.get("construction_site_id") == site["id"] for b in buildings):
                 raise ActionRejected("parcel_occupied", "this site's annex parcel is occupied")
+            occupied = buildings + [
+                {"position": p["construction_position"], "width_meters": 18, "depth_meters": 18}
+                for p in active
+                if p["project_type"] == "construction"
+            ]
             # One annex parcel per anchor. Choose an actually clear footprint,
             # persist that choice, and never stack later completed buildings.
             for dx, dz in ((1, 0), (0, 1), (-1, 0), (0, -1)):
@@ -95,7 +100,7 @@ def register_projects(engine, settings: ProjectSettings):
                 if all(
                     abs(candidate["x"] - b["position"]["x"]) >= 9 + b["width_meters"] / 2 + 2
                     or abs(candidate["z"] - b["position"]["z"]) >= 9 + b["depth_meters"] / 2 + 2
-                    for b in buildings
+                    for b in occupied
                 ):
                     construction_position = candidate
                     break
