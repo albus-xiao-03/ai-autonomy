@@ -1,0 +1,85 @@
+{
+  "$defs": {
+    "Point": {
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "maximum": 100000,
+          "minimum": -100000,
+          "title": "X",
+          "type": "number"
+        },
+        "z": {
+          "maximum": 100000,
+          "minimum": -100000,
+          "title": "Z",
+          "type": "number"
+        }
+      },
+      "required": [
+        "x",
+        "z"
+      ],
+      "title": "Point",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0",
+      "default": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "hazard_kind": {
+      "enum": [
+        "earthquake",
+        "storm",
+        "snowstorm",
+        "heavy_rain",
+        "hurricane",
+        "power_outage",
+        "gas_leak"
+      ],
+      "title": "Hazard Kind",
+      "type": "string"
+    },
+    "onset": {
+      "minimum": 0,
+      "title": "Onset",
+      "type": "integer"
+    },
+    "duration_seconds": {
+      "exclusiveMinimum": 0,
+      "maximum": 2592000,
+      "title": "Duration Seconds",
+      "type": "integer"
+    },
+    "severity": {
+      "exclusiveMinimum": 0,
+      "maximum": 1,
+      "title": "Severity",
+      "type": "number"
+    },
+    "center": {
+      "$ref": "#/$defs/Point"
+    },
+    "radius_meters": {
+      "exclusiveMinimum": 0,
+      "maximum": 10000,
+      "title": "Radius Meters",
+      "type": "number"
+    }
+  },
+  "required": [
+    "hazard_kind",
+    "onset",
+    "duration_seconds",
+    "severity",
+    "center",
+    "radius_meters"
+  ],
+  "title": "HazardCommand",
+  "type": "object"
+}
