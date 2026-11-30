@@ -84,6 +84,13 @@ have positive distance; service-specific speeds and work durations are later
 domain rules. Buildings use their validated access nodes; local approach and
 physical entry restrictions remain domain responsibilities.
 
+M6 adds optional keyword `edge_multipliers={road_id: multiplier}` for current
+physical delays. Multipliers must be finite and at least one. When supplied,
+the returned distance is effective travel distance (road meters times delay),
+and the route minimizes that cost. Without them the return value remains
+physical meters. `city.route_costs(state)` supplies the current runtime values;
+resident, emergency, and infrastructure movement use these same delays.
+
 The algorithm is deterministic Dijkstra on bidirectional roads. Equal-cost alternatives
 break ties by the complete lexicographic node-ID path, independent of input-array
 order. Road lengths are rounded-up straight-line distances, with explicit extra
