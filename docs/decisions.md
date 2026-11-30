@@ -1,140 +1,71 @@
-# R1 M0 decisions and unresolved choices
+# R1 resolved design register
 
-Version: 1.0.0. Date: 2026-11-30. Baseline: the unchanged approved
-[plan](../plans/R1.md) and [requirements](../specs/R1.md).
+Version 1.0.0, 2026-11-30. The approved [plan](../plans/R1.md) and
+[requirements](../specs/R1.md) are unchanged. This register records the choices
+made at their implementation gates. These are synthetic simulation rules, not
+claims about Boston's real economy, emergency protocols or infrastructure.
 
-M0 settles configuration and interface foundations only. The bundled
-[profile](../scenarios/provisional-v1.json) is **provisional and unqualified**,
-not an approved gameplay default or runnable simulation. All R1 capabilities
-and AT-01–AT-26 remain in scope. No domain or performance acceptance passes
-are claimed here. The next dependency gate is M1.
+The executable default is [boston-default-v1.json](../scenarios/boston-default-v1.json),
+scenario `boston-r1@1.0.0`, map `boston-compact@1.0.0`. Its complete strict
+configuration is serialized into every run manifest. The M0 provisional profile
+and M3 resident-development profile remain historical artifacts, with their
+original versions and unresolved/unsupported status. They are not silently
+upgraded into complete-run defaults.
 
-## Selected foundations
+Configuration cannot certify its own performance: `qualification: unqualified`
+is deliberately the only admitted value. A capacity report identifies the exact
+measured build, settings, hardware, browser, window and resulting support scope.
+Changing a fixed setting creates a new configuration and requires a new run.
+Only pause, resume, bounded playback, stop and environmental injections are
+runtime operator controls.
 
-The initial development platform is Debian 13 x86_64, CPython 3.14.10,
-Node 24.22.3/npm 11.21.3, Chromium 156.0.8078.114, and Ollama 0.40.19.
-[Setup and dependency evidence](setup.md) records exact direct and transitive
-pins. This is the selected startup platform; a supported complete workload
-requires M10 qualification. FastAPI, Pydantic, httpx, uvicorn, TypeScript,
-Vite and Three.js are selected for the proposed architecture. No web service
-or renderer is implemented in M0.
+## Resolution of plan Section 5
 
-[Contracts v1](contracts.md) fixes single-owner transactions, separate actor
-and privileged views, identity, snapshot provenance, replay comparison, and
-the approved deadline-first scheduler ordering. These are implementation
-contracts, not claims that an engine already enforces them. Contract versions
-are separate from implementation and profile versions.
-
-Configuration schema v1.0.0 uses strict, frozen Pydantic records, rejects
-unknown keys and duplicate JSON keys, and requires every field explicitly.
-Nullable fields represent unresolved choices; a missing field is an error.
-Nested records and immutable tuples prevent ordinary in-place mutation.
-The engine must receive validated configuration and must not use Pydantic
-unchecked construction/copy operations to admit external data.
-
-The generated [JSON Schema](../schemas/startup-profile-v1.schema.json) is
-Draft 2020-12 with a stable URN. It describes structural constraints. The
-[Python validator](../ai_autonomy/config.py) additionally enforces escalation,
-hysteresis, endpoint and budget/playback relationships. JSON Schema validation
-alone is not runtime admission. Regenerate the schema with:
-
-```sh
-uv run --locked python -m ai_autonomy.config schema > schemas/startup-profile-v1.schema.json
-uv run --locked python -m ai_autonomy.config validate scenarios/provisional-v1.json
-```
-
-Schema v1 is intentionally the **provisional startup** contract. It cannot
-label a profile qualified or a planned map bundled. Later component contracts
-must add semantic readiness validation; a successful M0 validation does not
-permit starting a production run with null tuning or nonexistent map data.
-Schema changes require a documented version and regenerated artifact. Existing
-recorded configurations retain their original version; never silently fill
-unknowns or reinterpret them during replay. M0 does not invent placeholders
-for a nonexistent map's entity IDs, server location, or dependency graph.
-
-## Units and initial bounds
-
-- Time is integer simulated seconds, separate from positive finite wall-second
-  timeout values. Resolution is one second; horizon and all supplied civic,
-  response, restoration and decision durations must be positive.
-- Counts and capacities are integer values, never booleans or numeric strings.
-  Population must be nonempty; all-rule and all-LLM profiles are legal. The
-  bundled proposed default contains 50 of each. Initial FD/PD/EMT counts are
-  each at least one. Operational availability is a later scenario invariant.
-- Scores and dissatisfaction thresholds are finite 0–100 points. Dissatisfaction
-  is interpreted as 100 minus satisfaction in the proposed rule profile.
-  Complaint threshold < protest threshold < 100; supplied protest exit threshold
-  must be below protest entry. A supplied urgent-request cost is strictly positive.
-- Electorate fractions are integer basis points in (0, 10000], avoiding float
-  rounding of percentage boundaries. 2000 means 20%. Vote passage remains a
-  strict integer majority, not a configurable inclusive 50% comparison. Rounding,
-  eligibility, and empty-electorate handling are M8 semantics.
-- Money is nonnegative integer USD cents at startup. Unpaid obligations and
-  commitments are later ledger records; they are not negative startup cash.
-  Periods are positive seconds. A configured zero receipt or zero backup capacity
-  is meaningful; a null amount or capacity is unknown, not zero.
-- Rates are finite and nonnegative per simulated day; supplied travel speeds and
-  organizing reach are positive meters/second and meters. Hazard formulas and
-  type-specific rates await M6. All five hazard categories and both independent
-  failures remain listed regardless of stochastic occurrence settings.
-- Inference concurrency, queue/holding capacity, per-actor outstanding limits,
-  context/output budgets, cadence and expiry are positive when supplied. Retry
-  counts may be zero. Output budget must leave input context space; actual
-  token counting and truncation are M7 work. Ollama endpoints must be HTTP(S)
-  origins without embedded credentials, queries, fragments, or API paths.
-- Playback is simulated seconds per wall second. Candidate bounds are either
-  both unknown or positive and ordered; an initial value must lie within them.
-  No supported playback ceiling is established. Null playback values cannot be
-  replaced by UI defaults. All numerical qualification targets retain the plan's
-  explicitly proposed status, with basis-point rates and positive window/gap
-  bounds. Their measurement and final selection are deferred.
-
-The candidate model tag/digest in each role merely identifies the existing
-readiness model. It is not a suitability decision. Both role configurations
-remain separate, with unknown template/generation versions and budgets.
-The seed of 1 and profile/map labels are reproducible development identifiers,
-not gameplay or capacity findings. No map asset exists yet.
-
-## Resolution register
-
-Every row from plan Section 5 remains represented below. An owner must record
-selected rules/values, units/bounds, version, rationale, evidence, and limitations
-before claiming resolution. Null fields and additional constraints not yet
-expressible in this schema are covered by the same owners. Changing fixed
-configuration requires a new run; playback and other permitted operator controls
-follow the contract, never arbitrary runtime profile editing.
-
-| Topic / fields | M0 status | Later owner and required artifact |
+| Topic | Selected behavior and values | Rationale and evidence |
 | --- | --- | --- |
-| Ownership, schema, ordering | Contract v1 selected; implementation pending | M1 transaction/replay evidence; M8 AT-25a–AT-25f |
-| Runtime/dependencies | Selected pins and startup compatibility verified | M10 clean complete application setup and reference platform report |
-| Startup configuration | Provisional v0.1.0; shape/cross-field validation implemented | Component readiness validators; M10 complete resolved profile |
-| Population/mix | Proposed 50 rule + 50 LLM, fixed within a run | M3 driver assignment checks; M7a capacity report; M10 supported profile |
-| Clock/horizon | Proposed one-second resolution / 30 days | M1 scheduler and horizon evidence; M10 measured run duration |
-| Satisfaction/resident_rules | Proposed initial 70, complaint >40/protest >70 dissatisfaction; variation, weights, persistence/cooldown/exit/reach unknown | M3 rule/experience profile + AT-02; M8 participation evidence |
-| Authority limits/debit | Proposed initial 70, bounded 0–100, min(5, positive balance), zero block | M4 exact score representation/debit identity + AT-06a–c |
-| Authority causes/recovery | outcome_rules_version null; causal strengths unknown | M5 causal outcome rules + AT-06d; M8 independent AT-14a |
-| Dispatch | Proposed one unit/service and equivalent-band preference; staffing, triage, safety, aging, speed/work durations unknown | M4 capability/route/queue rules and AT-04–06c; M5 recovery |
-| Vote | Proposed 20% petition, 24h vote, 50% turnout, strict majority; eligibility/rounding unknown | M8 electorate/ballot rules and AT-13 |
-| Protest | Proposed 30% for 6h at authority ≤20; location/effect/eligibility unknown | M3/M5 organizing/authority inputs; M8 AT-14a/deadline evidence |
-| Forceful removal | Proposed server target; control duration/access/resistance unknown | M6 physical model; M8 citizen causation, control metrics and AT-15 |
-| Treasury/borrowing | Integer USD cents; proposed no borrowing; cash, tax base, receipts, costs, periods unknown | M5 affordability/obligations/shortfall priority, ledger profile + AT-08–09b |
-| Projects/services/policies | Proposed reserve before work/progress payment; capacity, costs, durations, partial funding, cancellation, relocation, enactment/evaluation unknown | M5 lifecycle/finance rules and AT-07–10 |
-| Server/recovery | Dependency rules, backup capacity, funded restoration duration/cost unknown | M6 dependency/exposure/degraded modes + AT-11; M7 stale inference + AT-12 |
-| Hazards/utilities | Seven required kinds; rates/propagation version unknown | M6 formulas, overlap, progression, secondary effects, repair + AT-16–17 |
-| Observation/communication | Contract separates truth/delivered information/memory; detection, channel delays, uncertainty/conflict and memory limits unknown | M2 projection/channel rules + AT-18–19; M3 organizing reach; M7 exact inputs |
-| Boston geography | Proposed compact geography, planned reference only | M2 extent/scale, facilities/counts, connectivity/provenance/licenses and offline evidence; M9/M10 AT-01 |
-| Model roles/prompts | Separate role candidates, readiness digest only; templates, generation, context/output unknown | M7a representative model/digest evidence; M7 versioned prompt/action/fallback rules; M10 supported profile |
-| Cadence/expiry/queues/playback | All actual capacity/timing limits unknown; fairness/retry/holding/warmup unknown; Section 2.4 numerical targets still proposals | M7a measured C/E/timeouts/concurrency/fairness/playback candidate report; M7 integration; M10 fixed justified AT-26a–c profile |
-| Exports/retention | Proposed UTF-8 JSONL + JSON, exact actor inputs; retention unknown | M1 record/finalization schemas; M10 disk sizing, retention, reconstruction and AT-22–23 |
-| UI/platform throughput | Startup platform selected; real-time/30 FPS still proposed | M10 reproducible OS/browser/hardware/memory/throughput/support report |
+| Ownership, schemas, ordering | One Python owner; staged transactions; durable audit before state publication; stable per-domain IDs/RNG; one-second deadline-first phases and immediate checks of already-effective removal | Prevent double spending, duplicate effects and same-timestamp races. [Engine](engine.md), [contracts](contracts.md); independent M1/M8 and AT-25 paired checks |
+| Runtime and dependencies | Debian 13 x86_64, Python 3.14.10, Node 24.22.3/npm 11.21.3, uv 0.13.10, Chromium 156.0.8078.114, Ollama 0.40.19; exact Python/npm direct and transitive locks | Executable compatibility and clean-install verification; other platforms unqualified. [Setup](setup.md) |
+| Startup configuration | Strict frozen complete `RunConfig`, schema 1.0.0; cross-field/map checks before audit creation; no null operational tuning | Historical provisional configuration remains separate. [Runtime](runtime.md), published configuration/map schemas, independent API negative checks |
+| Population and mix | Default 100 residents: 98 rule and 2 LLM; separate LLM mayor. All-rule, all-LLM and mixed new runs supported; nonempty population and fixed assignments | The original 50/50 live candidate exceeded local CPU capacity. Both drivers remain implemented; only the measured mix receives workload qualification. Independent M3 and full API mix checks |
+| Clock and horizon | Integer simulated seconds; event scheduler; default horizon 2,592,000 seconds (30 days) | Deadlines cannot be skipped; wall pacing does not alter domain durations. Reference windows are shorter than the configured horizon and do not establish month-long capacity |
+| Satisfaction and resident rules | Initial 70/100; dissatisfaction strictly above 40 for complaints and 70 for protests; persistence 180s, complaint cooldown 600s, exit threshold 55; default physical/rule cadence 300s; walking 1.4m/s, organizing radius 180m | Experienced factors and filtered local knowledge drive decisions; persistence and hysteresis prevent per-tick spam. [Residents](residents.md); M3 and autonomous AT-14a |
+| Authority bounds and urgency | Initial 70, bounded 0–100; each valid urgency debits `min(5, positive balance)`, blocks at zero; identical retry once, new logical request charged again, no refund | Cost remains independent of money/satisfaction and fulfillment. [Dispatch](dispatch.md); AT-05a–c, AT-06a–c |
+| Authority causes and recovery | Service funding below 75% loses 2 per fiscal period; restoration from below 75% to at least 95% earns 1 once; measured beneficial/harmful policy outcome adds/subtracts 3 | Real service/policy outcomes supply causal loss/recovery; communication alone gives no gain. AT-06d, harmful policy/complaint tests and normal-authority autonomous protest reachability |
+| Dispatch | One FD/PD/EMT unit by default, two staff each; life/urgent/routine safety bands; aging every 600s, reassessment 10s, channel 5s, travel 8m/s, base work 120s; preference only inside a complete safety-equivalent band | Scarcity, physical routes and multi-agency bundles remain real; no mayor/operator unit assignment. [Dispatch](dispatch.md); independent M4 and M6 |
+| Vote | Petition 20% of fixed opening electorate, vote duration 86,400s, turnout at least 50%, strict majority of cast ballots; ceiling percentage counts and empty-electorate failure | One effective eligible ballot, exclusive close boundary and independent public/paper notices. [Civic](civic.md); AT-13 and AT-25 |
+| Protest | At least 30% of opening electorate physically within 40m; available and health at least 20; authority at most 20 continuously for 21,600s | Attendance/authority breaks reset continuity; ordinary protest can survive without removal. Blockades affect public/crew access without erasing their own attendance. AT-14/14a |
+| Forceful removal | Actual accessible surviving server facility; at least 3 citizens, strictly more than base resistance 2 plus operational local PD staffing; continuous control 300s | Citizen physical causation is required; disaster damage/outage alone never removes the mayor. AT-15 and independent M6/M8 |
+| Treasury and borrowing | Synthetic USD integer cents; no borrowing; initial 10,000,000; household tax 2,000 per 86,400s, maximum 20,000; actual household affordability, arrears and oldest-first obligations | Exact reservations/payments/releases prevent invented funds. Recurring base costs total 80,000; dynamic buildings add 1,000 each. [Government](government.md); AT-08/09a/09b |
+| Services, policies and projects | Tax/service/maintenance/relief; authority minimum 10, 2 enactment slots, delay 120s, fee 2,500, evaluation 600s, duration 86,400s. Construction 250,000/3,600s; demolition 100,000/1,800s; 2 work slots, 60s progress, relocation 5,000/person | Reserve full cost; pay actual progress; cancellation releases only unspent funds; physical clearance/access/dependencies and future footprints are enforced. AT-07–10; actual complaint-linked policy response and ledger trace |
+| Server and funded recovery | Structure below 80 damage plus power/communications; access-only loss degrades servicing. Backup 120s costs 50,000. Recovery reserve up to 500,000, 2 crews, repair 100,000/300 working seconds plus travel at 8m/s, checks 30s | Finite purchased backup, independent funded repair and source-specific damage prevent free or accidental recovery. Epoch invalidation permanently rejects obsolete mayor decisions. [Infrastructure](infrastructure.md); AT-11/12 |
+| Hazards and utilities | Five required natural kinds plus independent outage/gas leak. Progress 30s; default hourly autonomous probability .02, duration 120–900s, radius 200–700m; bounded distinct exposure formulas | Same propagation for admitted scheduled/operator events; union blockages, maximum road multiplier, retained damage by source. Symptoms require actual detection; inspection may establish cause. [Hazards](hazards.md); AT-16/17/25b |
+| Observations and communication | Delivered observations retain source, observed/received times, uncertainty, location, known IDs and provenance; local/network/inspection channels; cameras cannot smell gas; unknown crime remains hidden | Exact frozen decision input is distinct from privileged presentation. Selected memory must cite delivered evidence. [Observations](observations.md); AT-18/19 and independent live-input checks |
+| Boston geography | Original MIT-licensed synthetic map: 4 named neighborhoods, Charles River/Harbor, 21 nodes, 37 roads, 40 buildings, 5 cameras, 115 dependency edges | Offline, connected initial routes, alternate tunnels and an uncovered site support visibility/access cases. No imported geodata or surveyed-city claim. [Geography](geography.md); independent M2 |
+| Model roles and prompts | Local `qwen3:0.6b` Q4_K_M, digest `7df6b6e09427a769808717c0a93cadc4ae99ed4eb8bf5ca557c90846becea435`; separate role settings, template 1.0.0, temperature 0, context 16,384, output 192, eight CPU threads | Actual responses checked at M7a and full-context retuning. Visible-target applicability omits impossible target-dependent offers without consulting hidden status. [Inference](inference.md); live response validity is separate from good judgment |
+| Cadence, expiry, queues and playback | Candidate `boston-cpu-integrated-98r2l@0.10.1`: both roles cadence 120s/expiry 360s; concurrency 1, queue/holding 8, one outstanding per actor, queue timeout 120 wall seconds, request timeout 60, no retries, observations 2/memory 0; playback 1–2× | Full 6–8× workload failed despite passing the smaller M7a fixture. Revised full-profile qualification is in progress; do not describe these candidate bounds as supported before M10 results |
+| Exports and retention | UTF-8 JSONL events plus JSON manifest/summary; durable hash-chained batches; all exact actor inputs retained on disk; live writer retains no prior event list and one commit marker; old snapshots retire at expiry | Full analysis includes separately labeled later outcomes and entity histories. Prompt omission explicitly loses exact-input reconstruction. [Audit](audit.md), [exports](exports.md); actual complaint-to-effect export and schema/reference checks |
+| UI throughput and platform | Three.js observer; coalesced full snapshots at most 4Hz; two-second client-send timeout; software WebGL at declared 1280×800/DPR1 reference viewport | Functional desktop/mobile checks pass. Full-run median 30FPS and p5 15FPS candidates plus engine ≥90% of requested rate remain subject to the fixed M10 measurement; no unsupported hardware/FPS promise |
 
-## Validation boundary and evidence
+## Evidence interpretation
 
-[Acceptance design](acceptance-design.md) owns headless fixture and recorded
-response design, including map references/connectivity, civic deadline races,
-permissions, and invalid configuration cases. Map graph validation requires M2
-assets; actor eligibility and physical removals require their domain milestones.
-M0 neither fakes those checks nor marks them passed. Temporary negative checks
-exercise the implemented configuration rules. Their exact evidence and milestone
-status are recorded in [implementation progress](implementation.md).
+The independent normal-authority protest scenario starts at 70, uses the selected
+2-point service-loss rule and default 30%/six-hour protest condition, and reaches
+removal at simulated second 44,100 through complaints, awareness, physical travel
+and attendance. Its five-rule-resident, zero-funds/zero-tax, 900-second fiscal
+fixture deliberately makes prolonged service failure observable without urgent
+spending, a vote, seizure or runtime authority edits. It establishes causal
+reachability, not the default city's expected political outcome.
+
+The actual complaint-linked mayor policy case constrains a focused live prompt
+to the policy action and a complaint-linked output grammar. Ollama chooses a
+500,000-cent relief proposal; production validation, reserve/payment, enactment,
+100 household receipts and a later measured beneficial evaluation follow. The
+constraint is explicit functional evidence, separate from unrestricted sustained
+model participation and from controlled recorded-valid-action companions.
+
+All formulas, values and operational limits are resolved above or in the linked
+component rule documents and complete JSON configuration. Full capacity and final
+acceptance remain open until the M10 evidence is complete. Raw verification
+artifacts are preserved in ignored `.tmp/`; no permanent package-wide harness was
+created. [Implementation evidence](implementation.md) records defects found by
+independent QA and their verified fixes.
