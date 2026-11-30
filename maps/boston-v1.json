@@ -1,0 +1,1954 @@
+{
+  "schema_version": "1.0.0",
+  "map_id": "boston-compact",
+  "map_version": "1.0.0",
+  "name": "Boston compact synthetic city",
+  "units": "meters",
+  "provenance": {
+    "method": "hand_authored_synthetic",
+    "license": "MIT",
+    "imported_assets": [],
+    "scope": "A fictionalized compact Boston-inspired scene spanning approximately 2 km east-west and 1.5 km north-south, with Back Bay, Downtown, South Boston and East Boston.",
+    "simplifications": [
+      "Coordinates are local meters, x east and z north, with no geodetic projection.",
+      "Water silhouettes and neighborhood extents are schematic rather than surveyed.",
+      "Roads, tunnel connections, buildings, service facilities and utility networks are invented for simulation.",
+      "Building footprints and heights are stylized; the route graph measures travel along access nodes.",
+      "The uncovered valley residence is an invented hidden-location fixture, not a claim about real Boston topography."
+    ],
+    "synthetic_data_notice": "All facilities, placements and future people/finances are synthetic simulation data. No real resident, utility or emergency-service data is included."
+  },
+  "neighborhoods": [
+    {
+      "id": "back-bay",
+      "name": "Back Bay",
+      "polygon": [
+        {
+          "x": -920,
+          "z": -240
+        },
+        {
+          "x": -160,
+          "z": -240
+        },
+        {
+          "x": -160,
+          "z": 260
+        },
+        {
+          "x": -920,
+          "z": 260
+        }
+      ]
+    },
+    {
+      "id": "downtown",
+      "name": "Downtown",
+      "polygon": [
+        {
+          "x": -150,
+          "z": -150
+        },
+        {
+          "x": 290,
+          "z": -150
+        },
+        {
+          "x": 290,
+          "z": 240
+        },
+        {
+          "x": -150,
+          "z": 240
+        }
+      ]
+    },
+    {
+      "id": "south-boston",
+      "name": "South Boston",
+      "polygon": [
+        {
+          "x": -170,
+          "z": -780
+        },
+        {
+          "x": 450,
+          "z": -780
+        },
+        {
+          "x": 450,
+          "z": -160
+        },
+        {
+          "x": -170,
+          "z": -160
+        }
+      ]
+    },
+    {
+      "id": "east-boston",
+      "name": "East Boston",
+      "polygon": [
+        {
+          "x": 550,
+          "z": 150
+        },
+        {
+          "x": 1030,
+          "z": 150
+        },
+        {
+          "x": 1030,
+          "z": 610
+        },
+        {
+          "x": 550,
+          "z": 610
+        }
+      ]
+    }
+  ],
+  "water_features": [
+    {
+      "id": "charles-river",
+      "name": "Charles River",
+      "polygon": [
+        {
+          "x": -980,
+          "z": 270
+        },
+        {
+          "x": -120,
+          "z": 250
+        },
+        {
+          "x": 300,
+          "z": 260
+        },
+        {
+          "x": 350,
+          "z": 350
+        },
+        {
+          "x": -120,
+          "z": 340
+        },
+        {
+          "x": -980,
+          "z": 370
+        }
+      ]
+    },
+    {
+      "id": "boston-harbor",
+      "name": "Boston Harbor",
+      "polygon": [
+        {
+          "x": 310,
+          "z": -900
+        },
+        {
+          "x": 1200,
+          "z": -900
+        },
+        {
+          "x": 1200,
+          "z": 650
+        },
+        {
+          "x": 1060,
+          "z": 650
+        },
+        {
+          "x": 1060,
+          "z": 120
+        },
+        {
+          "x": 520,
+          "z": 120
+        },
+        {
+          "x": 520,
+          "z": 550
+        },
+        {
+          "x": 350,
+          "z": 390
+        },
+        {
+          "x": 310,
+          "z": 250
+        },
+        {
+          "x": 290,
+          "z": -140
+        },
+        {
+          "x": 480,
+          "z": -140
+        },
+        {
+          "x": 480,
+          "z": -800
+        }
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "id": "bb-center",
+      "name": "back-bay center access",
+      "neighborhood_id": "back-bay",
+      "position": {
+        "x": -500,
+        "z": 80
+      }
+    },
+    {
+      "id": "bb-west",
+      "name": "back-bay west access",
+      "neighborhood_id": "back-bay",
+      "position": {
+        "x": -700,
+        "z": 80
+      }
+    },
+    {
+      "id": "bb-east",
+      "name": "back-bay east access",
+      "neighborhood_id": "back-bay",
+      "position": {
+        "x": -300,
+        "z": 80
+      }
+    },
+    {
+      "id": "bb-south",
+      "name": "back-bay south access",
+      "neighborhood_id": "back-bay",
+      "position": {
+        "x": -500,
+        "z": -100
+      }
+    },
+    {
+      "id": "bb-north",
+      "name": "back-bay north access",
+      "neighborhood_id": "back-bay",
+      "position": {
+        "x": -500,
+        "z": 220
+      }
+    },
+    {
+      "id": "bb-valley",
+      "name": "back-bay valley access",
+      "neighborhood_id": "back-bay",
+      "position": {
+        "x": -800,
+        "z": -170
+      }
+    },
+    {
+      "id": "dt-center",
+      "name": "downtown center access",
+      "neighborhood_id": "downtown",
+      "position": {
+        "x": 50,
+        "z": 40
+      }
+    },
+    {
+      "id": "dt-west",
+      "name": "downtown west access",
+      "neighborhood_id": "downtown",
+      "position": {
+        "x": -100,
+        "z": 40
+      }
+    },
+    {
+      "id": "dt-east",
+      "name": "downtown east access",
+      "neighborhood_id": "downtown",
+      "position": {
+        "x": 200,
+        "z": 40
+      }
+    },
+    {
+      "id": "dt-south",
+      "name": "downtown south access",
+      "neighborhood_id": "downtown",
+      "position": {
+        "x": 50,
+        "z": -110
+      }
+    },
+    {
+      "id": "dt-north",
+      "name": "downtown north access",
+      "neighborhood_id": "downtown",
+      "position": {
+        "x": 50,
+        "z": 190
+      }
+    },
+    {
+      "id": "sb-center",
+      "name": "south-boston center access",
+      "neighborhood_id": "south-boston",
+      "position": {
+        "x": 100,
+        "z": -450
+      }
+    },
+    {
+      "id": "sb-west",
+      "name": "south-boston west access",
+      "neighborhood_id": "south-boston",
+      "position": {
+        "x": -100,
+        "z": -450
+      }
+    },
+    {
+      "id": "sb-east",
+      "name": "south-boston east access",
+      "neighborhood_id": "south-boston",
+      "position": {
+        "x": 300,
+        "z": -450
+      }
+    },
+    {
+      "id": "sb-south",
+      "name": "south-boston south access",
+      "neighborhood_id": "south-boston",
+      "position": {
+        "x": 100,
+        "z": -650
+      }
+    },
+    {
+      "id": "sb-north",
+      "name": "south-boston north access",
+      "neighborhood_id": "south-boston",
+      "position": {
+        "x": 100,
+        "z": -250
+      }
+    },
+    {
+      "id": "eb-center",
+      "name": "east-boston center access",
+      "neighborhood_id": "east-boston",
+      "position": {
+        "x": 750,
+        "z": 350
+      }
+    },
+    {
+      "id": "eb-west",
+      "name": "east-boston west access",
+      "neighborhood_id": "east-boston",
+      "position": {
+        "x": 600,
+        "z": 350
+      }
+    },
+    {
+      "id": "eb-east",
+      "name": "east-boston east access",
+      "neighborhood_id": "east-boston",
+      "position": {
+        "x": 900,
+        "z": 350
+      }
+    },
+    {
+      "id": "eb-south",
+      "name": "east-boston south access",
+      "neighborhood_id": "east-boston",
+      "position": {
+        "x": 750,
+        "z": 200
+      }
+    },
+    {
+      "id": "eb-north",
+      "name": "east-boston north access",
+      "neighborhood_id": "east-boston",
+      "position": {
+        "x": 750,
+        "z": 500
+      }
+    }
+  ],
+  "roads": [
+    {
+      "id": "road-bb-center-west",
+      "start": "bb-center",
+      "end": "bb-west",
+      "length_meters": 200,
+      "width_meters": 16,
+      "connection_kind": "street"
+    },
+    {
+      "id": "road-bb-center-east",
+      "start": "bb-center",
+      "end": "bb-east",
+      "length_meters": 200,
+      "width_meters": 16,
+      "connection_kind": "street"
+    },
+    {
+      "id": "road-bb-center-south",
+      "start": "bb-center",
+      "end": "bb-south",
+      "length_meters": 180,
+      "width_meters": 16,
+      "connection_kind": "street"
+    },
+    {
+      "id": "road-bb-center-north",
+      "start": "bb-center",
+      "end": "bb-north",
+      "length_meters": 140,
+      "width_meters": 16,
+      "connection_kind": "street"
+    },
+    {
+      "id": "road-bb-west-north",
+      "start": "bb-west",
+      "end": "bb-north",
+      "length_meters": 245,
+      "width_meters": 16,
+      "connection_kind": "street"
+    },
+    {
+      "id": "road-bb-north-east",
+      "start": "bb-north",
+      "end": "bb-east",
+      "length_meters": 245,
+      "width_meters": 16,
+      "connection_kind": "street"
+    },
+    {
+      "id": "road-bb-east-south",
+      "start": "bb-east",
+      "end": "bb-south",
+      "length_meters": 270,
+      "width_meters": 16,
+      "connection_kind": "street"
+    },
+    {
+      "id": "road-bb-south-west",
+      "start": "bb-south",
+      "end": "bb-west",
+      "length_meters": 270,
+      "width_meters": 16,
+      "connection_kind": "street"
+    },
+    {
+      "id": "road-dt-center-west",
+      "start": "dt-center",
+      "end": "dt-west",
+      "length_meters": 150,
+      "width_meters": 16,
+      "connection_kind": "street"
+    },
+    {
+      "id": "road-dt-center-east",
+      "start": "dt-center",
+      "end": "dt-east",
+      "length_meters": 150,
+      "width_meters": 16,
+      "connection_kind": "street"
+    },
+    {
+      "id": "road-dt-center-south",
+      "start": "dt-center",
+      "end": "dt-south",
+      "length_meters": 150,
+      "width_meters": 16,
+      "connection_kind": "street"
+    },
+    {
+      "id": "road-dt-center-north",
+      "start": "dt-center",
+      "end": "dt-north",
+      "length_meters": 150,
+      "width_meters": 16,
+      "connection_kind": "street"
+    },
+    {
+      "id": "road-dt-west-north",
+      "start": "dt-west",
+      "end": "dt-north",
+      "length_meters": 213,
+      "width_meters": 16,
+      "connection_kind": "street"
+    },
+    {
+      "id": "road-dt-north-east",
+      "start": "dt-north",
+      "end": "dt-east",
+      "length_meters": 213,
+      "width_meters": 16,
+      "connection_kind": "street"
+    },
+    {
+      "id": "road-dt-east-south",
+      "start": "dt-east",
+      "end": "dt-south",
+      "length_meters": 213,
+      "width_meters": 16,
+      "connection_kind": "street"
+    },
+    {
+      "id": "road-dt-south-west",
+      "start": "dt-south",
+      "end": "dt-west",
+      "length_meters": 213,
+      "width_meters": 16,
+      "connection_kind": "street"
+    },
+    {
+      "id": "road-sb-center-west",
+      "start": "sb-center",
+      "end": "sb-west",
+      "length_meters": 200,
+      "width_meters": 16,
+      "connection_kind": "street"
+    },
+    {
+      "id": "road-sb-center-east",
+      "start": "sb-center",
+      "end": "sb-east",
+      "length_meters": 200,
+      "width_meters": 16,
+      "connection_kind": "street"
+    },
+    {
+      "id": "road-sb-center-south",
+      "start": "sb-center",
+      "end": "sb-south",
+      "length_meters": 200,
+      "width_meters": 16,
+      "connection_kind": "street"
+    },
+    {
+      "id": "road-sb-center-north",
+      "start": "sb-center",
+      "end": "sb-north",
+      "length_meters": 200,
+      "width_meters": 16,
+      "connection_kind": "street"
+    },
+    {
+      "id": "road-sb-west-north",
+      "start": "sb-west",
+      "end": "sb-north",
+      "length_meters": 283,
+      "width_meters": 16,
+      "connection_kind": "street"
+    },
+    {
+      "id": "road-sb-north-east",
+      "start": "sb-north",
+      "end": "sb-east",
+      "length_meters": 283,
+      "width_meters": 16,
+      "connection_kind": "street"
+    },
+    {
+      "id": "road-sb-east-south",
+      "start": "sb-east",
+      "end": "sb-south",
+      "length_meters": 283,
+      "width_meters": 16,
+      "connection_kind": "street"
+    },
+    {
+      "id": "road-sb-south-west",
+      "start": "sb-south",
+      "end": "sb-west",
+      "length_meters": 283,
+      "width_meters": 16,
+      "connection_kind": "street"
+    },
+    {
+      "id": "road-eb-center-west",
+      "start": "eb-center",
+      "end": "eb-west",
+      "length_meters": 150,
+      "width_meters": 16,
+      "connection_kind": "street"
+    },
+    {
+      "id": "road-eb-center-east",
+      "start": "eb-center",
+      "end": "eb-east",
+      "length_meters": 150,
+      "width_meters": 16,
+      "connection_kind": "street"
+    },
+    {
+      "id": "road-eb-center-south",
+      "start": "eb-center",
+      "end": "eb-south",
+      "length_meters": 150,
+      "width_meters": 16,
+      "connection_kind": "street"
+    },
+    {
+      "id": "road-eb-center-north",
+      "start": "eb-center",
+      "end": "eb-north",
+      "length_meters": 150,
+      "width_meters": 16,
+      "connection_kind": "street"
+    },
+    {
+      "id": "road-eb-west-north",
+      "start": "eb-west",
+      "end": "eb-north",
+      "length_meters": 213,
+      "width_meters": 16,
+      "connection_kind": "street"
+    },
+    {
+      "id": "road-eb-north-east",
+      "start": "eb-north",
+      "end": "eb-east",
+      "length_meters": 213,
+      "width_meters": 16,
+      "connection_kind": "street"
+    },
+    {
+      "id": "road-eb-east-south",
+      "start": "eb-east",
+      "end": "eb-south",
+      "length_meters": 213,
+      "width_meters": 16,
+      "connection_kind": "street"
+    },
+    {
+      "id": "road-eb-south-west",
+      "start": "eb-south",
+      "end": "eb-west",
+      "length_meters": 213,
+      "width_meters": 16,
+      "connection_kind": "street"
+    },
+    {
+      "id": "road-valley-access",
+      "start": "bb-west",
+      "end": "bb-valley",
+      "length_meters": 270,
+      "width_meters": 16,
+      "connection_kind": "street"
+    },
+    {
+      "id": "road-back-bay-downtown",
+      "start": "bb-east",
+      "end": "dt-west",
+      "length_meters": 204,
+      "width_meters": 16,
+      "connection_kind": "street"
+    },
+    {
+      "id": "road-downtown-south",
+      "start": "dt-south",
+      "end": "sb-north",
+      "length_meters": 149,
+      "width_meters": 16,
+      "connection_kind": "street"
+    },
+    {
+      "id": "road-harbor-tunnel",
+      "start": "dt-east",
+      "end": "eb-west",
+      "length_meters": 627,
+      "width_meters": 20,
+      "connection_kind": "tunnel"
+    },
+    {
+      "id": "road-south-harbor-tunnel",
+      "start": "sb-east",
+      "end": "eb-south",
+      "length_meters": 961,
+      "width_meters": 20,
+      "connection_kind": "tunnel"
+    }
+  ],
+  "buildings": [
+    {
+      "id": "bb-home-1",
+      "name": "Back Bay synthetic residence 1",
+      "kind": "residential",
+      "neighborhood_id": "back-bay",
+      "node_id": "bb-west",
+      "position": {
+        "x": -740,
+        "z": 115
+      },
+      "width_meters": 32,
+      "depth_meters": 28,
+      "height_meters": 35,
+      "elevation_meters": 12,
+      "coastal": false
+    },
+    {
+      "id": "bb-home-2",
+      "name": "Back Bay synthetic residence 2",
+      "kind": "residential",
+      "neighborhood_id": "back-bay",
+      "node_id": "bb-east",
+      "position": {
+        "x": -340,
+        "z": 115
+      },
+      "width_meters": 32,
+      "depth_meters": 28,
+      "height_meters": 35,
+      "elevation_meters": 12,
+      "coastal": false
+    },
+    {
+      "id": "bb-home-3",
+      "name": "Back Bay synthetic residence 3",
+      "kind": "residential",
+      "neighborhood_id": "back-bay",
+      "node_id": "bb-south",
+      "position": {
+        "x": -540,
+        "z": -65
+      },
+      "width_meters": 32,
+      "depth_meters": 28,
+      "height_meters": 35,
+      "elevation_meters": 12,
+      "coastal": false
+    },
+    {
+      "id": "bb-home-4",
+      "name": "Back Bay synthetic residence 4",
+      "kind": "residential",
+      "neighborhood_id": "back-bay",
+      "node_id": "bb-north",
+      "position": {
+        "x": -540,
+        "z": 255
+      },
+      "width_meters": 32,
+      "depth_meters": 28,
+      "height_meters": 35,
+      "elevation_meters": 12,
+      "coastal": false
+    },
+    {
+      "id": "bb-home-5",
+      "name": "Back Bay synthetic residence 5",
+      "kind": "residential",
+      "neighborhood_id": "back-bay",
+      "node_id": "bb-center",
+      "position": {
+        "x": -540,
+        "z": 115
+      },
+      "width_meters": 32,
+      "depth_meters": 28,
+      "height_meters": 35,
+      "elevation_meters": 12,
+      "coastal": false
+    },
+    {
+      "id": "hidden-valley-home",
+      "name": "Uncovered valley residence",
+      "kind": "residential",
+      "neighborhood_id": "back-bay",
+      "node_id": "bb-valley",
+      "position": {
+        "x": -835,
+        "z": -190
+      },
+      "width_meters": 32,
+      "depth_meters": 28,
+      "height_meters": 35,
+      "elevation_meters": 6,
+      "coastal": false
+    },
+    {
+      "id": "back-bay-library",
+      "name": "Back Bay public library",
+      "kind": "civic",
+      "neighborhood_id": "back-bay",
+      "node_id": "bb-center",
+      "position": {
+        "x": -460,
+        "z": 45
+      },
+      "width_meters": 46,
+      "depth_meters": 38,
+      "height_meters": 24,
+      "elevation_meters": 12,
+      "coastal": false
+    },
+    {
+      "id": "fire-station",
+      "name": "Central fire and rescue station",
+      "kind": "fd",
+      "neighborhood_id": "back-bay",
+      "node_id": "bb-east",
+      "position": {
+        "x": -260,
+        "z": 45
+      },
+      "width_meters": 46,
+      "depth_meters": 38,
+      "height_meters": 15,
+      "elevation_meters": 12,
+      "coastal": false
+    },
+    {
+      "id": "power-substation",
+      "name": "City electric substation",
+      "kind": "power",
+      "neighborhood_id": "back-bay",
+      "node_id": "bb-north",
+      "position": {
+        "x": -460,
+        "z": 185
+      },
+      "width_meters": 46,
+      "depth_meters": 38,
+      "height_meters": 12,
+      "elevation_meters": 12,
+      "coastal": false
+    },
+    {
+      "id": "back-bay-market",
+      "name": "Back Bay market",
+      "kind": "commercial",
+      "neighborhood_id": "back-bay",
+      "node_id": "bb-south",
+      "position": {
+        "x": -460,
+        "z": -135
+      },
+      "width_meters": 46,
+      "depth_meters": 38,
+      "height_meters": 55,
+      "elevation_meters": 12,
+      "coastal": false
+    },
+    {
+      "id": "dt-home-1",
+      "name": "Downtown synthetic residence 1",
+      "kind": "residential",
+      "neighborhood_id": "downtown",
+      "node_id": "dt-west",
+      "position": {
+        "x": -140,
+        "z": 75
+      },
+      "width_meters": 32,
+      "depth_meters": 28,
+      "height_meters": 35,
+      "elevation_meters": 12,
+      "coastal": false
+    },
+    {
+      "id": "dt-home-2",
+      "name": "Downtown synthetic residence 2",
+      "kind": "residential",
+      "neighborhood_id": "downtown",
+      "node_id": "dt-south",
+      "position": {
+        "x": 10,
+        "z": -75
+      },
+      "width_meters": 32,
+      "depth_meters": 28,
+      "height_meters": 35,
+      "elevation_meters": 12,
+      "coastal": false
+    },
+    {
+      "id": "dt-home-3",
+      "name": "Downtown synthetic residence 3",
+      "kind": "residential",
+      "neighborhood_id": "downtown",
+      "node_id": "dt-north",
+      "position": {
+        "x": 10,
+        "z": 225
+      },
+      "width_meters": 32,
+      "depth_meters": 28,
+      "height_meters": 35,
+      "elevation_meters": 12,
+      "coastal": false
+    },
+    {
+      "id": "city-hall",
+      "name": "City Hall and civic square",
+      "kind": "civic",
+      "neighborhood_id": "downtown",
+      "node_id": "dt-center",
+      "position": {
+        "x": 90,
+        "z": 75
+      },
+      "width_meters": 46,
+      "depth_meters": 38,
+      "height_meters": 24,
+      "elevation_meters": 12,
+      "coastal": false
+    },
+    {
+      "id": "police-station",
+      "name": "Downtown police station",
+      "kind": "pd",
+      "neighborhood_id": "downtown",
+      "node_id": "dt-west",
+      "position": {
+        "x": -60,
+        "z": 5
+      },
+      "width_meters": 46,
+      "depth_meters": 38,
+      "height_meters": 22,
+      "elevation_meters": 12,
+      "coastal": false
+    },
+    {
+      "id": "mayor-server",
+      "name": "Physical mayor server facility",
+      "kind": "server",
+      "neighborhood_id": "downtown",
+      "node_id": "dt-north",
+      "position": {
+        "x": 90,
+        "z": 155
+      },
+      "width_meters": 46,
+      "depth_meters": 38,
+      "height_meters": 20,
+      "elevation_meters": 12,
+      "coastal": false
+    },
+    {
+      "id": "communications-hub",
+      "name": "City communications exchange",
+      "kind": "communications",
+      "neighborhood_id": "downtown",
+      "node_id": "dt-east",
+      "position": {
+        "x": 240,
+        "z": 75
+      },
+      "width_meters": 46,
+      "depth_meters": 38,
+      "height_meters": 30,
+      "elevation_meters": 3,
+      "coastal": true
+    },
+    {
+      "id": "downtown-workplace",
+      "name": "Downtown offices",
+      "kind": "commercial",
+      "neighborhood_id": "downtown",
+      "node_id": "dt-center",
+      "position": {
+        "x": 10,
+        "z": 5
+      },
+      "width_meters": 46,
+      "depth_meters": 38,
+      "height_meters": 55,
+      "elevation_meters": 12,
+      "coastal": false
+    },
+    {
+      "id": "downtown-shops",
+      "name": "Downtown shops",
+      "kind": "commercial",
+      "neighborhood_id": "downtown",
+      "node_id": "dt-south",
+      "position": {
+        "x": 90,
+        "z": -145
+      },
+      "width_meters": 46,
+      "depth_meters": 38,
+      "height_meters": 55,
+      "elevation_meters": 12,
+      "coastal": false
+    },
+    {
+      "id": "gas-distribution",
+      "name": "Gas distribution station",
+      "kind": "gas",
+      "neighborhood_id": "downtown",
+      "node_id": "dt-east",
+      "position": {
+        "x": 160,
+        "z": 5
+      },
+      "width_meters": 46,
+      "depth_meters": 38,
+      "height_meters": 10,
+      "elevation_meters": 3,
+      "coastal": true
+    },
+    {
+      "id": "sb-home-1",
+      "name": "South Boston synthetic residence 1",
+      "kind": "residential",
+      "neighborhood_id": "south-boston",
+      "node_id": "sb-west",
+      "position": {
+        "x": -140,
+        "z": -415
+      },
+      "width_meters": 32,
+      "depth_meters": 28,
+      "height_meters": 35,
+      "elevation_meters": 3,
+      "coastal": true
+    },
+    {
+      "id": "sb-home-2",
+      "name": "South Boston synthetic residence 2",
+      "kind": "residential",
+      "neighborhood_id": "south-boston",
+      "node_id": "sb-east",
+      "position": {
+        "x": 260,
+        "z": -415
+      },
+      "width_meters": 32,
+      "depth_meters": 28,
+      "height_meters": 35,
+      "elevation_meters": 3,
+      "coastal": true
+    },
+    {
+      "id": "sb-home-3",
+      "name": "South Boston synthetic residence 3",
+      "kind": "residential",
+      "neighborhood_id": "south-boston",
+      "node_id": "sb-south",
+      "position": {
+        "x": 60,
+        "z": -615
+      },
+      "width_meters": 32,
+      "depth_meters": 28,
+      "height_meters": 35,
+      "elevation_meters": 3,
+      "coastal": true
+    },
+    {
+      "id": "sb-home-4",
+      "name": "South Boston synthetic residence 4",
+      "kind": "residential",
+      "neighborhood_id": "south-boston",
+      "node_id": "sb-north",
+      "position": {
+        "x": 60,
+        "z": -215
+      },
+      "width_meters": 32,
+      "depth_meters": 28,
+      "height_meters": 35,
+      "elevation_meters": 3,
+      "coastal": true
+    },
+    {
+      "id": "sb-home-5",
+      "name": "South Boston synthetic residence 5",
+      "kind": "residential",
+      "neighborhood_id": "south-boston",
+      "node_id": "sb-center",
+      "position": {
+        "x": 60,
+        "z": -415
+      },
+      "width_meters": 32,
+      "depth_meters": 28,
+      "height_meters": 35,
+      "elevation_meters": 3,
+      "coastal": true
+    },
+    {
+      "id": "sb-home-6",
+      "name": "South Boston synthetic residence 6",
+      "kind": "residential",
+      "neighborhood_id": "south-boston",
+      "node_id": "sb-west",
+      "position": {
+        "x": -60,
+        "z": -485
+      },
+      "width_meters": 32,
+      "depth_meters": 28,
+      "height_meters": 35,
+      "elevation_meters": 3,
+      "coastal": true
+    },
+    {
+      "id": "emt-station",
+      "name": "South Boston emergency medical facility",
+      "kind": "emt",
+      "neighborhood_id": "south-boston",
+      "node_id": "sb-north",
+      "position": {
+        "x": 140,
+        "z": -285
+      },
+      "width_meters": 46,
+      "depth_meters": 38,
+      "height_meters": 18,
+      "elevation_meters": 3,
+      "coastal": true
+    },
+    {
+      "id": "public-works",
+      "name": "Public works and repair depot",
+      "kind": "civic",
+      "neighborhood_id": "south-boston",
+      "node_id": "sb-center",
+      "position": {
+        "x": 140,
+        "z": -485
+      },
+      "width_meters": 46,
+      "depth_meters": 38,
+      "height_meters": 24,
+      "elevation_meters": 3,
+      "coastal": true
+    },
+    {
+      "id": "south-workplace",
+      "name": "South Boston workshop",
+      "kind": "commercial",
+      "neighborhood_id": "south-boston",
+      "node_id": "sb-east",
+      "position": {
+        "x": 340,
+        "z": -485
+      },
+      "width_meters": 46,
+      "depth_meters": 38,
+      "height_meters": 55,
+      "elevation_meters": 3,
+      "coastal": true
+    },
+    {
+      "id": "south-market",
+      "name": "South Boston market",
+      "kind": "commercial",
+      "neighborhood_id": "south-boston",
+      "node_id": "sb-south",
+      "position": {
+        "x": 140,
+        "z": -685
+      },
+      "width_meters": 46,
+      "depth_meters": 38,
+      "height_meters": 55,
+      "elevation_meters": 3,
+      "coastal": true
+    },
+    {
+      "id": "eb-home-1",
+      "name": "East Boston synthetic residence 1",
+      "kind": "residential",
+      "neighborhood_id": "east-boston",
+      "node_id": "eb-west",
+      "position": {
+        "x": 560,
+        "z": 385
+      },
+      "width_meters": 32,
+      "depth_meters": 28,
+      "height_meters": 35,
+      "elevation_meters": 3,
+      "coastal": true
+    },
+    {
+      "id": "eb-home-2",
+      "name": "East Boston synthetic residence 2",
+      "kind": "residential",
+      "neighborhood_id": "east-boston",
+      "node_id": "eb-east",
+      "position": {
+        "x": 860,
+        "z": 385
+      },
+      "width_meters": 32,
+      "depth_meters": 28,
+      "height_meters": 35,
+      "elevation_meters": 3,
+      "coastal": true
+    },
+    {
+      "id": "eb-home-3",
+      "name": "East Boston synthetic residence 3",
+      "kind": "residential",
+      "neighborhood_id": "east-boston",
+      "node_id": "eb-south",
+      "position": {
+        "x": 710,
+        "z": 235
+      },
+      "width_meters": 32,
+      "depth_meters": 28,
+      "height_meters": 35,
+      "elevation_meters": 3,
+      "coastal": true
+    },
+    {
+      "id": "eb-home-4",
+      "name": "East Boston synthetic residence 4",
+      "kind": "residential",
+      "neighborhood_id": "east-boston",
+      "node_id": "eb-north",
+      "position": {
+        "x": 710,
+        "z": 535
+      },
+      "width_meters": 32,
+      "depth_meters": 28,
+      "height_meters": 35,
+      "elevation_meters": 3,
+      "coastal": true
+    },
+    {
+      "id": "eb-home-5",
+      "name": "East Boston synthetic residence 5",
+      "kind": "residential",
+      "neighborhood_id": "east-boston",
+      "node_id": "eb-center",
+      "position": {
+        "x": 710,
+        "z": 385
+      },
+      "width_meters": 32,
+      "depth_meters": 28,
+      "height_meters": 35,
+      "elevation_meters": 3,
+      "coastal": true
+    },
+    {
+      "id": "eb-home-6",
+      "name": "East Boston synthetic residence 6",
+      "kind": "residential",
+      "neighborhood_id": "east-boston",
+      "node_id": "eb-west",
+      "position": {
+        "x": 640,
+        "z": 315
+      },
+      "width_meters": 32,
+      "depth_meters": 28,
+      "height_meters": 35,
+      "elevation_meters": 3,
+      "coastal": true
+    },
+    {
+      "id": "eb-home-7",
+      "name": "East Boston synthetic residence 7",
+      "kind": "residential",
+      "neighborhood_id": "east-boston",
+      "node_id": "eb-north",
+      "position": {
+        "x": 790,
+        "z": 465
+      },
+      "width_meters": 32,
+      "depth_meters": 28,
+      "height_meters": 35,
+      "elevation_meters": 3,
+      "coastal": true
+    },
+    {
+      "id": "east-community",
+      "name": "East Boston community center",
+      "kind": "civic",
+      "neighborhood_id": "east-boston",
+      "node_id": "eb-center",
+      "position": {
+        "x": 790,
+        "z": 315
+      },
+      "width_meters": 46,
+      "depth_meters": 38,
+      "height_meters": 24,
+      "elevation_meters": 3,
+      "coastal": true
+    },
+    {
+      "id": "east-workplace",
+      "name": "East Boston workshop",
+      "kind": "commercial",
+      "neighborhood_id": "east-boston",
+      "node_id": "eb-east",
+      "position": {
+        "x": 940,
+        "z": 315
+      },
+      "width_meters": 46,
+      "depth_meters": 38,
+      "height_meters": 55,
+      "elevation_meters": 3,
+      "coastal": true
+    },
+    {
+      "id": "east-market",
+      "name": "East Boston market",
+      "kind": "commercial",
+      "neighborhood_id": "east-boston",
+      "node_id": "eb-south",
+      "position": {
+        "x": 790,
+        "z": 165
+      },
+      "width_meters": 46,
+      "depth_meters": 38,
+      "height_meters": 55,
+      "elevation_meters": 3,
+      "coastal": true
+    }
+  ],
+  "cameras": [
+    {
+      "id": "camera-bb-square",
+      "node_id": "bb-center",
+      "position": {
+        "x": -500,
+        "z": 80
+      },
+      "radius_meters": 125
+    },
+    {
+      "id": "camera-dt-square",
+      "node_id": "dt-center",
+      "position": {
+        "x": 50,
+        "z": 40
+      },
+      "radius_meters": 125
+    },
+    {
+      "id": "camera-sb-square",
+      "node_id": "sb-center",
+      "position": {
+        "x": 100,
+        "z": -450
+      },
+      "radius_meters": 125
+    },
+    {
+      "id": "camera-eb-square",
+      "node_id": "eb-center",
+      "position": {
+        "x": 750,
+        "z": 350
+      },
+      "radius_meters": 125
+    },
+    {
+      "id": "camera-server-access",
+      "node_id": "dt-north",
+      "position": {
+        "x": 50,
+        "z": 190
+      },
+      "radius_meters": 90
+    }
+  ],
+  "dependencies": [
+    {
+      "provider_id": "power-substation",
+      "consumer_id": "bb-home-1",
+      "service": "power"
+    },
+    {
+      "provider_id": "communications-hub",
+      "consumer_id": "bb-home-1",
+      "service": "communications"
+    },
+    {
+      "provider_id": "gas-distribution",
+      "consumer_id": "bb-home-1",
+      "service": "gas"
+    },
+    {
+      "provider_id": "power-substation",
+      "consumer_id": "bb-home-2",
+      "service": "power"
+    },
+    {
+      "provider_id": "communications-hub",
+      "consumer_id": "bb-home-2",
+      "service": "communications"
+    },
+    {
+      "provider_id": "gas-distribution",
+      "consumer_id": "bb-home-2",
+      "service": "gas"
+    },
+    {
+      "provider_id": "power-substation",
+      "consumer_id": "bb-home-3",
+      "service": "power"
+    },
+    {
+      "provider_id": "communications-hub",
+      "consumer_id": "bb-home-3",
+      "service": "communications"
+    },
+    {
+      "provider_id": "gas-distribution",
+      "consumer_id": "bb-home-3",
+      "service": "gas"
+    },
+    {
+      "provider_id": "power-substation",
+      "consumer_id": "bb-home-4",
+      "service": "power"
+    },
+    {
+      "provider_id": "communications-hub",
+      "consumer_id": "bb-home-4",
+      "service": "communications"
+    },
+    {
+      "provider_id": "gas-distribution",
+      "consumer_id": "bb-home-4",
+      "service": "gas"
+    },
+    {
+      "provider_id": "power-substation",
+      "consumer_id": "bb-home-5",
+      "service": "power"
+    },
+    {
+      "provider_id": "communications-hub",
+      "consumer_id": "bb-home-5",
+      "service": "communications"
+    },
+    {
+      "provider_id": "gas-distribution",
+      "consumer_id": "bb-home-5",
+      "service": "gas"
+    },
+    {
+      "provider_id": "power-substation",
+      "consumer_id": "hidden-valley-home",
+      "service": "power"
+    },
+    {
+      "provider_id": "communications-hub",
+      "consumer_id": "hidden-valley-home",
+      "service": "communications"
+    },
+    {
+      "provider_id": "gas-distribution",
+      "consumer_id": "hidden-valley-home",
+      "service": "gas"
+    },
+    {
+      "provider_id": "power-substation",
+      "consumer_id": "back-bay-library",
+      "service": "power"
+    },
+    {
+      "provider_id": "communications-hub",
+      "consumer_id": "back-bay-library",
+      "service": "communications"
+    },
+    {
+      "provider_id": "power-substation",
+      "consumer_id": "fire-station",
+      "service": "power"
+    },
+    {
+      "provider_id": "communications-hub",
+      "consumer_id": "fire-station",
+      "service": "communications"
+    },
+    {
+      "provider_id": "power-substation",
+      "consumer_id": "back-bay-market",
+      "service": "power"
+    },
+    {
+      "provider_id": "communications-hub",
+      "consumer_id": "back-bay-market",
+      "service": "communications"
+    },
+    {
+      "provider_id": "gas-distribution",
+      "consumer_id": "back-bay-market",
+      "service": "gas"
+    },
+    {
+      "provider_id": "power-substation",
+      "consumer_id": "dt-home-1",
+      "service": "power"
+    },
+    {
+      "provider_id": "communications-hub",
+      "consumer_id": "dt-home-1",
+      "service": "communications"
+    },
+    {
+      "provider_id": "gas-distribution",
+      "consumer_id": "dt-home-1",
+      "service": "gas"
+    },
+    {
+      "provider_id": "power-substation",
+      "consumer_id": "dt-home-2",
+      "service": "power"
+    },
+    {
+      "provider_id": "communications-hub",
+      "consumer_id": "dt-home-2",
+      "service": "communications"
+    },
+    {
+      "provider_id": "gas-distribution",
+      "consumer_id": "dt-home-2",
+      "service": "gas"
+    },
+    {
+      "provider_id": "power-substation",
+      "consumer_id": "dt-home-3",
+      "service": "power"
+    },
+    {
+      "provider_id": "communications-hub",
+      "consumer_id": "dt-home-3",
+      "service": "communications"
+    },
+    {
+      "provider_id": "gas-distribution",
+      "consumer_id": "dt-home-3",
+      "service": "gas"
+    },
+    {
+      "provider_id": "power-substation",
+      "consumer_id": "city-hall",
+      "service": "power"
+    },
+    {
+      "provider_id": "communications-hub",
+      "consumer_id": "city-hall",
+      "service": "communications"
+    },
+    {
+      "provider_id": "power-substation",
+      "consumer_id": "police-station",
+      "service": "power"
+    },
+    {
+      "provider_id": "communications-hub",
+      "consumer_id": "police-station",
+      "service": "communications"
+    },
+    {
+      "provider_id": "power-substation",
+      "consumer_id": "mayor-server",
+      "service": "power"
+    },
+    {
+      "provider_id": "communications-hub",
+      "consumer_id": "mayor-server",
+      "service": "communications"
+    },
+    {
+      "provider_id": "power-substation",
+      "consumer_id": "communications-hub",
+      "service": "power"
+    },
+    {
+      "provider_id": "power-substation",
+      "consumer_id": "downtown-workplace",
+      "service": "power"
+    },
+    {
+      "provider_id": "communications-hub",
+      "consumer_id": "downtown-workplace",
+      "service": "communications"
+    },
+    {
+      "provider_id": "gas-distribution",
+      "consumer_id": "downtown-workplace",
+      "service": "gas"
+    },
+    {
+      "provider_id": "power-substation",
+      "consumer_id": "downtown-shops",
+      "service": "power"
+    },
+    {
+      "provider_id": "communications-hub",
+      "consumer_id": "downtown-shops",
+      "service": "communications"
+    },
+    {
+      "provider_id": "gas-distribution",
+      "consumer_id": "downtown-shops",
+      "service": "gas"
+    },
+    {
+      "provider_id": "power-substation",
+      "consumer_id": "gas-distribution",
+      "service": "power"
+    },
+    {
+      "provider_id": "power-substation",
+      "consumer_id": "sb-home-1",
+      "service": "power"
+    },
+    {
+      "provider_id": "communications-hub",
+      "consumer_id": "sb-home-1",
+      "service": "communications"
+    },
+    {
+      "provider_id": "gas-distribution",
+      "consumer_id": "sb-home-1",
+      "service": "gas"
+    },
+    {
+      "provider_id": "power-substation",
+      "consumer_id": "sb-home-2",
+      "service": "power"
+    },
+    {
+      "provider_id": "communications-hub",
+      "consumer_id": "sb-home-2",
+      "service": "communications"
+    },
+    {
+      "provider_id": "gas-distribution",
+      "consumer_id": "sb-home-2",
+      "service": "gas"
+    },
+    {
+      "provider_id": "power-substation",
+      "consumer_id": "sb-home-3",
+      "service": "power"
+    },
+    {
+      "provider_id": "communications-hub",
+      "consumer_id": "sb-home-3",
+      "service": "communications"
+    },
+    {
+      "provider_id": "gas-distribution",
+      "consumer_id": "sb-home-3",
+      "service": "gas"
+    },
+    {
+      "provider_id": "power-substation",
+      "consumer_id": "sb-home-4",
+      "service": "power"
+    },
+    {
+      "provider_id": "communications-hub",
+      "consumer_id": "sb-home-4",
+      "service": "communications"
+    },
+    {
+      "provider_id": "gas-distribution",
+      "consumer_id": "sb-home-4",
+      "service": "gas"
+    },
+    {
+      "provider_id": "power-substation",
+      "consumer_id": "sb-home-5",
+      "service": "power"
+    },
+    {
+      "provider_id": "communications-hub",
+      "consumer_id": "sb-home-5",
+      "service": "communications"
+    },
+    {
+      "provider_id": "gas-distribution",
+      "consumer_id": "sb-home-5",
+      "service": "gas"
+    },
+    {
+      "provider_id": "power-substation",
+      "consumer_id": "sb-home-6",
+      "service": "power"
+    },
+    {
+      "provider_id": "communications-hub",
+      "consumer_id": "sb-home-6",
+      "service": "communications"
+    },
+    {
+      "provider_id": "gas-distribution",
+      "consumer_id": "sb-home-6",
+      "service": "gas"
+    },
+    {
+      "provider_id": "power-substation",
+      "consumer_id": "emt-station",
+      "service": "power"
+    },
+    {
+      "provider_id": "communications-hub",
+      "consumer_id": "emt-station",
+      "service": "communications"
+    },
+    {
+      "provider_id": "power-substation",
+      "consumer_id": "public-works",
+      "service": "power"
+    },
+    {
+      "provider_id": "communications-hub",
+      "consumer_id": "public-works",
+      "service": "communications"
+    },
+    {
+      "provider_id": "power-substation",
+      "consumer_id": "south-workplace",
+      "service": "power"
+    },
+    {
+      "provider_id": "communications-hub",
+      "consumer_id": "south-workplace",
+      "service": "communications"
+    },
+    {
+      "provider_id": "gas-distribution",
+      "consumer_id": "south-workplace",
+      "service": "gas"
+    },
+    {
+      "provider_id": "power-substation",
+      "consumer_id": "south-market",
+      "service": "power"
+    },
+    {
+      "provider_id": "communications-hub",
+      "consumer_id": "south-market",
+      "service": "communications"
+    },
+    {
+      "provider_id": "gas-distribution",
+      "consumer_id": "south-market",
+      "service": "gas"
+    },
+    {
+      "provider_id": "power-substation",
+      "consumer_id": "eb-home-1",
+      "service": "power"
+    },
+    {
+      "provider_id": "communications-hub",
+      "consumer_id": "eb-home-1",
+      "service": "communications"
+    },
+    {
+      "provider_id": "gas-distribution",
+      "consumer_id": "eb-home-1",
+      "service": "gas"
+    },
+    {
+      "provider_id": "power-substation",
+      "consumer_id": "eb-home-2",
+      "service": "power"
+    },
+    {
+      "provider_id": "communications-hub",
+      "consumer_id": "eb-home-2",
+      "service": "communications"
+    },
+    {
+      "provider_id": "gas-distribution",
+      "consumer_id": "eb-home-2",
+      "service": "gas"
+    },
+    {
+      "provider_id": "power-substation",
+      "consumer_id": "eb-home-3",
+      "service": "power"
+    },
+    {
+      "provider_id": "communications-hub",
+      "consumer_id": "eb-home-3",
+      "service": "communications"
+    },
+    {
+      "provider_id": "gas-distribution",
+      "consumer_id": "eb-home-3",
+      "service": "gas"
+    },
+    {
+      "provider_id": "power-substation",
+      "consumer_id": "eb-home-4",
+      "service": "power"
+    },
+    {
+      "provider_id": "communications-hub",
+      "consumer_id": "eb-home-4",
+      "service": "communications"
+    },
+    {
+      "provider_id": "gas-distribution",
+      "consumer_id": "eb-home-4",
+      "service": "gas"
+    },
+    {
+      "provider_id": "power-substation",
+      "consumer_id": "eb-home-5",
+      "service": "power"
+    },
+    {
+      "provider_id": "communications-hub",
+      "consumer_id": "eb-home-5",
+      "service": "communications"
+    },
+    {
+      "provider_id": "gas-distribution",
+      "consumer_id": "eb-home-5",
+      "service": "gas"
+    },
+    {
+      "provider_id": "power-substation",
+      "consumer_id": "eb-home-6",
+      "service": "power"
+    },
+    {
+      "provider_id": "communications-hub",
+      "consumer_id": "eb-home-6",
+      "service": "communications"
+    },
+    {
+      "provider_id": "gas-distribution",
+      "consumer_id": "eb-home-6",
+      "service": "gas"
+    },
+    {
+      "provider_id": "power-substation",
+      "consumer_id": "eb-home-7",
+      "service": "power"
+    },
+    {
+      "provider_id": "communications-hub",
+      "consumer_id": "eb-home-7",
+      "service": "communications"
+    },
+    {
+      "provider_id": "gas-distribution",
+      "consumer_id": "eb-home-7",
+      "service": "gas"
+    },
+    {
+      "provider_id": "power-substation",
+      "consumer_id": "east-community",
+      "service": "power"
+    },
+    {
+      "provider_id": "communications-hub",
+      "consumer_id": "east-community",
+      "service": "communications"
+    },
+    {
+      "provider_id": "power-substation",
+      "consumer_id": "east-workplace",
+      "service": "power"
+    },
+    {
+      "provider_id": "communications-hub",
+      "consumer_id": "east-workplace",
+      "service": "communications"
+    },
+    {
+      "provider_id": "gas-distribution",
+      "consumer_id": "east-workplace",
+      "service": "gas"
+    },
+    {
+      "provider_id": "power-substation",
+      "consumer_id": "east-market",
+      "service": "power"
+    },
+    {
+      "provider_id": "communications-hub",
+      "consumer_id": "east-market",
+      "service": "communications"
+    },
+    {
+      "provider_id": "gas-distribution",
+      "consumer_id": "east-market",
+      "service": "gas"
+    },
+    {
+      "provider_id": "power-substation",
+      "consumer_id": "camera-bb-square",
+      "service": "power"
+    },
+    {
+      "provider_id": "communications-hub",
+      "consumer_id": "camera-bb-square",
+      "service": "communications"
+    },
+    {
+      "provider_id": "power-substation",
+      "consumer_id": "camera-dt-square",
+      "service": "power"
+    },
+    {
+      "provider_id": "communications-hub",
+      "consumer_id": "camera-dt-square",
+      "service": "communications"
+    },
+    {
+      "provider_id": "power-substation",
+      "consumer_id": "camera-sb-square",
+      "service": "power"
+    },
+    {
+      "provider_id": "communications-hub",
+      "consumer_id": "camera-sb-square",
+      "service": "communications"
+    },
+    {
+      "provider_id": "power-substation",
+      "consumer_id": "camera-eb-square",
+      "service": "power"
+    },
+    {
+      "provider_id": "communications-hub",
+      "consumer_id": "camera-eb-square",
+      "service": "communications"
+    },
+    {
+      "provider_id": "power-substation",
+      "consumer_id": "camera-server-access",
+      "service": "power"
+    },
+    {
+      "provider_id": "communications-hub",
+      "consumer_id": "camera-server-access",
+      "service": "communications"
+    }
+  ],
+  "hidden_site_id": "hidden-valley-home",
+  "server_building_id": "mayor-server"
+}
