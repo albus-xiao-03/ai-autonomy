@@ -59,14 +59,15 @@ The CLI accepts the same inline map in a profile, and the browser can load a loc
 map JSON file before starting. Runtime map edits are not an operator command.
 
 The full integrated measurement candidate is
-`boston-cpu-integrated-98r2l@0.10.1`: 98 rule plus two LLM residents, rule/physical
+`boston-cpu-integrated-98r2l@0.10.2`: 98 rule plus two LLM residents, rule/physical
 cadence 300 seconds, and initial satisfaction/authority 70. Population remains
 one hundred and assignments remain fixed. The earlier 50/50 development profile
 is preserved as historical, unsupported workload evidence. The default and
 qualification workload contain both resident types; new runs may select all-rule, all-LLM or mixed populations, with at least one resident overall.
 
 Each LLM role has cadence 120 seconds, expiry 360 seconds, context 16,384 tokens,
-output budget 192 tokens, eight CPU threads, temperature zero, no retries, wall
+output budgets 384 tokens for the mayor and 192 for residents, eight CPU threads,
+temperature zero, no retries, wall
 queue timeout 120 seconds and wall request timeout sixty seconds. Shared limits
 are concurrency one, eight queue slots, eight held responses, one outstanding
 decision per actor, two selected delivered observations and no selected memory.
@@ -74,6 +75,16 @@ Self history and static actionable sites remain in the exact frozen input.
 Candidate playback spans 1–2 simulated seconds per wall second, initially one.
 These fields do not self-certify performance: measured evidence establishes the
 supported envelope, and new/modified configurations remain unqualified.
+
+Version 0.10.1 failed its completed maximum-speed window: three of 25 mayor
+responses ended as incomplete JSON at the 192-token cap, producing 12% technical
+loss against the fixed 10% limit. Both residents reached timely validation for
+all 25 opportunities. Independent QA confirmed the truncation. Repeating those
+three exact inputs with a 384-token mayor budget produced complete, schema-valid
+responses using 195–207 tokens. The larger budget is a new candidate, not a
+retroactive pass; all three playback windows must be measured again. Failed-run
+evidence remains in `.tmp/integrated-m10-XtIAVmTi/attempt3/`, and the separate
+diagnostic screen is `.tmp/m10-budget-screen-MXnxdoZj/`.
 
 All remaining domain numbers are explicit in their settings and documented in
 [resident rules](residents.md), [dispatch](dispatch.md), [government](government.md),
