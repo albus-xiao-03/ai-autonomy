@@ -120,3 +120,29 @@ AT-18–AT-19 pass at the M2 component level; integrated domain/live-context
 acceptance remains later. The bundled map is version 1.0.0. The M0 provisional
 map reference 0.1.0 remains historical and is not silently treated as compatible.
 M3 now introduces a new map-compatible resident development scenario.
+
+## M3 — complete (2026-11-30)
+
+Resident initialization, fixed driver assignment, physical daily life, movement,
+needs, household finances, factor-based satisfaction, pure filtered-input rules,
+complaints/report histories, local organizing and shared civic action interfaces
+are implemented. See [resident rules](residents.md) and [runtime settings](runtime.md).
+The map-compatible development scenario is explicitly unqualified; LLM residents
+retain their driver while M7a/M7 adds their live decisions.
+
+Independent M3 QA passed 36 checks; the broader regression passed 164. Evidence:
+`.tmp/qa-full-FF1seQD8/M3-verdict.json` and
+`.tmp/qa-full-FF1seQD8/regression-m3/result.txt`. Owner checks passed 30 cases in
+`.tmp/residents-m3-17Seo7I4/final-results.json`. QA fixes prevent remote unobserved
+home damage changing known displacement/satisfaction, shopping at unavailable
+sites, forwarding evidence newer than the frozen decision input, and unrelated
+protest-leave actions canceling travel.
+
+An engine-only 100-resident mixed probe advanced 600 simulated seconds in
+24.31 wall seconds with approximately 55 MiB peak RSS and 50 active snapshots.
+`.tmp/r1-full-wZrjLaVN/m3-engine-probe.json` is development evidence only, with no
+live inference, UI, integrated domains or support-envelope claim.
+
+M7a representative inference measurements now proceed alongside M4 dispatch and
+M5 finance/government/projects, as specified by the approved dependency sequence.
+Civic initiation exists; successful removal predicates remain M8 work.
