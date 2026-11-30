@@ -185,10 +185,20 @@ class CityMap(GeoRecord):
                 raise ValueError(f"building {building.id} and access node disagree on neighborhood")
             if distance(building.position, nodes[building.node_id].position) > 250:
                 raise ValueError(f"building {building.id} is over 250 meters from its access node")
-        if not {"residential", "civic", "fd", "pd", "emt", "power", "communications", "gas"} <= {
-            item.kind for item in self.buildings
-        }:
-            raise ValueError("map lacks a required residential, civic, service or utility facility")
+        if not {
+            "residential",
+            "commercial",
+            "civic",
+            "fd",
+            "pd",
+            "emt",
+            "power",
+            "communications",
+            "gas",
+        } <= {item.kind for item in self.buildings}:
+            raise ValueError(
+                "map lacks a required residential, commercial, civic, service or utility facility"
+            )
         server = buildings.get(self.server_building_id)
         if server is None or server.kind != "server":
             raise ValueError("designated server building must reference a server facility")
