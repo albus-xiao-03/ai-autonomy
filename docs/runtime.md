@@ -38,3 +38,45 @@ range; output must leave room for input; bounded response holding must accommoda
 every in-flight request. The first implementation explicitly supports one
 outstanding decision per actor. These settings cannot self-declare qualification.
 M7a measures candidates, M7 integrates them, and M10 establishes supported profiles.
+
+## Complete R1 configuration
+
+`scenario.RunConfig` composes residents, emergency services, treasury, government,
+projects, infrastructure, civic rules, all hazards and both inference roles.
+`scenarios/boston-default-v1.json` and `schemas/run-configuration-v1.schema.json`
+provide its complete values and shape. `create_simulation` registers every domain,
+initializes geography/households/funding/recovery, records an initial fiscal
+report, configures inference and starts the headless owner. HTTP and rendering
+consume this same engine. Scheduled hazards are validated against map bounds and
+must begin after zero and no later than the horizon, before audit creation.
+
+A run may select the bundled map or supply a complete `map_data` object conforming
+to `CityMap`. Its ID/version must match `map_id`/`map_version`; all references,
+connectivity, required facilities and hidden coverage are validated. Omitting
+`map_data` selects the bundled asset and still requires its exact identity. The
+resolved immutable geometry is saved with the configuration and in audit metadata.
+The CLI accepts the same inline map in a profile, and the browser can load a local
+map JSON file before starting. Runtime map edits are not an operator command.
+
+The full integrated measurement candidate is
+`boston-cpu-integrated-98r2l@0.10.1`: 98 rule plus two LLM residents, rule/physical
+cadence 300 seconds, and initial satisfaction/authority 70. Population remains
+one hundred and assignments remain fixed. The earlier 50/50 development profile
+is preserved as historical, unsupported workload evidence. The default and
+qualification workload contain both resident types; new runs may select all-rule, all-LLM or mixed populations, with at least one resident overall.
+
+Each LLM role has cadence 120 seconds, expiry 360 seconds, context 16,384 tokens,
+output budget 192 tokens, eight CPU threads, temperature zero, no retries, wall
+queue timeout 120 seconds and wall request timeout sixty seconds. Shared limits
+are concurrency one, eight queue slots, eight held responses, one outstanding
+decision per actor, two selected delivered observations and no selected memory.
+Self history and static actionable sites remain in the exact frozen input.
+Candidate playback spans 1–2 simulated seconds per wall second, initially one.
+These fields do not self-certify performance: measured evidence establishes the
+supported envelope, and new/modified configurations remain unqualified.
+
+All remaining domain numbers are explicit in their settings and documented in
+[resident rules](residents.md), [dispatch](dispatch.md), [government](government.md),
+[infrastructure](infrastructure.md), [hazards](hazards.md) and [civic rules](civic.md).
+No runtime actor/action endpoint can amend them. Pre-run model or behavior changes
+produce a new resolved manifest, never an implicit adaptation during a run.
