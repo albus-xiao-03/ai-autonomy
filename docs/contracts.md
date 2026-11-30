@@ -1,8 +1,8 @@
 # R1 foundational contracts
 
-Contract version: `1.0.0`. Status: **M0 foundation selected; runtime implementation pending**.
+Contract version: `1.0.0`. Status: implemented by the authoritative engine and domain modules.
 
-This document settles foundational interfaces under [the approved plan](../plans/R1.md), particularly Sections 2.1–2.4. It does not claim implemented engine behavior or qualify a model, workload, gameplay value or playback range. The provisional startup profile remains unqualified. Later milestones implement and verify these contracts; domain choices retain their resolution owners in plan Section 5.
+This document defines foundational interfaces under [the approved plan](../plans/R1.md), particularly Sections 2.1–2.4. Component behavior and independent verification are recorded in [implementation evidence](implementation.md). Workload qualification is separate from structural validation. The original provisional startup profile remains a historical artifact; complete runs use [RunConfig](runtime.md).
 
 ## Serialization and contract inventory
 
@@ -10,7 +10,9 @@ Use UTF-8 JSON at boundaries, JSON Lines for append-only run events, and JSON fo
 
 Fields declared required must be present. A nullable field uses JSON `null` for an unavailable value and an adjacent reason/status where the distinction matters (`unknown`, `not_observed`, `not_applicable`, `not_yet_received`). Empty lists mean no known members, not knowledge of an empty world. Never encode missing knowledge as zero, false or an invented entity. Finite numbers only; no NaN or infinity. Monetary values are integer minor units with explicit currency. Simulation times are nonnegative integers in the profile's declared time unit; wall times are UTC RFC 3339 strings and measured durations use explicit units. JSON booleans are not integer configuration values.
 
-The M0 configuration validator is `ai_autonomy/config.py`; its structural JSON Schema is `schemas/startup-profile-v1.schema.json`, and `scenarios/provisional-v1.json` is the candidate profile. Python validation additionally enforces cross-field constraints. Validate it with `python -m ai_autonomy.config validate scenarios/provisional-v1.json`. Unresolved tuning is explicitly nullable with its decision owner recorded in [the decision register](decisions.md); `null` does not mean unlimited or qualified. Scores use the profile's 0–100 scale, electoral fractions use integer basis points, time is integer seconds and money is integer cents. The inventory below defines the remaining contracts for their owning milestones; it is not a claim that all machine schemas already exist.
+The historical M0 configuration validator is `ai_autonomy/config.py`; its structural JSON Schema is `schemas/startup-profile-v1.schema.json`, and `scenarios/provisional-v1.json` preserves the initial unresolved proposal. Complete runs use `ai_autonomy/scenario.py`, `schemas/run-configuration-v1.schema.json` and `scenarios/boston-default-v1.json`. Validate them with `python -m ai_autonomy validate scenarios/boston-default-v1.json`. Python admission additionally enforces cross-field and map constraints; JSON Schema alone never grants domain permission. Scores use the profile's 0–100 scale, electoral fractions use integer basis points, time is integer seconds and money is integer cents.
+
+Public schemas under `schemas/` cover configuration/scenarios, geography, observations, exact decision input/snapshots, actor action envelopes and their 21 typed action parameter variants, action validation payloads, engine events, durable batch commits, run manifests/summaries, operator/environmental commands, privileged presentation and analysis exports. Validation payloads inherit version, actor/time and decision correlation from their enclosing engine event. Entity/domain payloads retain extensible JSON fields whose meanings are fixed by the recorded engine build and domain rules; closed envelope schemas and runtime validators enforce the relevant boundaries. Audit hash-chain, identity/reference, chronology and resource checks are semantic checks beyond JSON Schema.
 
 | Contract family | Required content and separation | Schema owner |
 | --- | --- | --- |
