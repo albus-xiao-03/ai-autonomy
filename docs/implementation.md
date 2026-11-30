@@ -1,0 +1,79 @@
+# R1 implementation progress
+
+Updated 2026-11-30. The project owner instructed: “Start implementation of `R1`
+under the exact approved `plans/R1.md`.” This supplies the separate start
+instruction required by M0. The approved plan and requirements remain unchanged;
+this record tracks execution without rewriting their approval history.
+
+## M0 — complete
+
+The first implementation increment delivers M0's foundations:
+
+- Exact Python and browser dependency manifests and transitive locks, with a
+  rechecked Debian/x86_64 startup platform and executable compatibility evidence.
+- [Foundational contracts](contracts.md) for identity, ownership, capability
+  boundaries, atomic audit/state publication, deadline-first ordering, snapshot
+  provenance, replay, and per-actor/per-role inference telemetry.
+- A [strict configuration validator](../ai_autonomy/config.py), generated
+  [JSON Schema](../schemas/startup-profile-v1.schema.json), and a versioned
+  [provisional startup profile](../scenarios/provisional-v1.json).
+- An [unresolved-decision register](decisions.md) covering every plan Section 5
+  topic, its owning gate and required artifact. Performance and unknown domain
+  settings remain explicitly unresolved; no qualified model or playback range
+  is claimed.
+- [Acceptance/recorded-response fixture design](acceptance-design.md), including
+  invalid thresholds, rates, durations, resource bounds, map references,
+  connectivity and removal conditions. Map/domain checks remain assigned to
+  their later owners, not marked passed in M0.
+
+The profile validator can be used now:
+
+```sh
+uv sync --locked
+uv run --locked python -m ai_autonomy.config validate scenarios/provisional-v1.json
+```
+
+See [setup](setup.md) for the complete pinned tool/dependency instructions.
+The validator reports provisional/unqualified status; it does not start a city.
+Nullable tuning fields are intentionally unsuitable for a production run until
+component readiness and qualification gates resolve them.
+
+## Verification evidence
+
+All checks below were executed on the selected development environment. Scratch
+artifacts are local and ignored by Git, preserved according to repository rules.
+There is no permanent package-wide test harness.
+
+| Evidence | Result | Preserved artifact |
+| --- | --- | --- |
+| Clean locked Python install, dependency consistency, lock consistency | Passed; 24 installed packages, 26 lock entries including platform alternatives/project | `.tmp/m0-dependencies-NYslAR/compatibility-report.json` |
+| npm locked install, strict TypeScript compilation, Vite production build | Passed | `.tmp/m0-dependencies-NYslAR/` |
+| FastAPI/Pydantic/httpx boundary compatibility and WebSocket transport import | Valid request accepted; extra field rejected with HTTP 422; sansio import passed | Same dependency evidence directory |
+| Chromium/Three.js WebGL2 compatibility | One rendered draw call in software WebGL2; no FPS qualification | Same dependency evidence directory |
+| Profile validation and serialization | 243 checks passed: valid mixes, bounds, cross-field relationships, missing/extra keys throughout, duplicate keys, immutability, CLI and schema regeneration parity | `.tmp/r1-m0-FvI4bqEI/config-results.json` |
+| Independent Draft 2020-12 schema verification | 14 checks passed using jsonschema 4.26.0: schema validity, valid profile and negative structural cases | `.tmp/r1-m0-FvI4bqEI/schema-results.json` |
+| Source style and installed dependencies | Ruff lint/format, `uv lock --check`, `uv pip check` passed | Commands reproducible from checkout |
+| Independent M0 review | No remaining material findings after strict integer/boolean literal validation fix | Reviewed source and documents in this increment |
+
+The dependency probe emitted a temporary bundle-size warning and a deprecated
+legacy WebSocket implementation warning; setup documents the tested sansio
+transport and limits. Neither warning is hidden as application acceptance.
+The code/profile/schema/lock hashes and baseline revision are preserved in
+`.tmp/r1-m0-FvI4bqEI/provenance.json` to identify this increment's verification
+inputs without pretending a production engine build exists.
+
+## Next gate and remaining scope
+
+M1 is next: authoritative engine lifecycle, deterministic scheduling, entity
+registry/tombstones, action validation and atomic commits, append-only audit,
+terminal latch, and headless replay. No M1 runtime behavior is implemented or
+claimed by this increment.
+
+M2–M3 then supply geography, observation and resident contracts. The early
+M7a inference workload gate remains after M1–M3 and before full integrated
+qualification; it is not postponed behind M4–M6. Dispatch, finances, hazards,
+civic removal, live inference, the complete Three.js client and exports retain
+the exact dependency sequence and scope in the approved plan.
+
+No AT-01–AT-26 functional scenario or R1 performance envelope is marked passed.
+Full R1 remains incomplete until the plan's Section 7 release gate is satisfied.
