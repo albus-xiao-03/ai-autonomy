@@ -9,6 +9,10 @@ renderer-free deterministic replay.
 
 From the repository root, with the pinned Python/Node/Ollama environment:
 
+The CPU reference profile requires `LLAMA_ARG_CACHE_RAM=2048` in the Ollama
+daemon's environment. [Setup instructions](docs/setup.md) explain how to apply
+and verify that limit before starting the application.
+
 ```sh
 uv sync --locked
 npm ci --prefix web --ignore-scripts --no-audit --no-fund
