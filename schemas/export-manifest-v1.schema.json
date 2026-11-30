@@ -1,0 +1,110 @@
+{
+  "$defs": {
+    "ExportFile": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "bytes": {
+          "minimum": 0,
+          "title": "Bytes",
+          "type": "integer"
+        },
+        "sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "bytes",
+        "sha256"
+      ],
+      "title": "ExportFile",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "record_type": {
+      "const": "analysis_export_manifest",
+      "title": "Record Type",
+      "type": "string"
+    },
+    "run_id": {
+      "title": "Run Id",
+      "type": "string"
+    },
+    "complete": {
+      "title": "Complete",
+      "type": "boolean"
+    },
+    "source_last_commit_digest": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Source Last Commit Digest",
+      "type": "string"
+    },
+    "source_summary_digest": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Source Summary Digest",
+      "type": "string"
+    },
+    "includes_raw_prompts": {
+      "title": "Includes Raw Prompts",
+      "type": "boolean"
+    },
+    "exact_decision_reconstruction_available": {
+      "title": "Exact Decision Reconstruction Available",
+      "type": "boolean"
+    },
+    "complete_replay_records_available": {
+      "title": "Complete Replay Records Available",
+      "type": "boolean"
+    },
+    "reconstruction_limitations": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Reconstruction Limitations",
+      "type": "array"
+    },
+    "files": {
+      "items": {
+        "$ref": "#/$defs/ExportFile"
+      },
+      "title": "Files",
+      "type": "array"
+    },
+    "counts": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "title": "Counts",
+      "type": "object"
+    }
+  },
+  "required": [
+    "schema_version",
+    "record_type",
+    "run_id",
+    "complete",
+    "source_last_commit_digest",
+    "source_summary_digest",
+    "includes_raw_prompts",
+    "exact_decision_reconstruction_available",
+    "complete_replay_records_available",
+    "reconstruction_limitations",
+    "files",
+    "counts"
+  ],
+  "title": "ExportManifest",
+  "type": "object"
+}
