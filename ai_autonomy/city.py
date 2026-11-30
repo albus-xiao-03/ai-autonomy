@@ -97,3 +97,25 @@ def building_at(state, node_id: str) -> list[dict]:
         for e in state.entities.values()
         if e["kind"] == "building" and e.get("node_id") == node_id and not e["removed"]
     ]
+
+
+def static_city_context(city: CityMap, state) -> dict:
+    """Permitted initial geography only: never current damage or hidden occupants."""
+    bindings = state.data["map_bindings"]
+    return {
+        "city": city.name,
+        "map": {
+            "map_id": city.map_id,
+            "map_version": city.map_version,
+            "sites": [
+                {
+                    "id": bindings[site.id],
+                    "name": site.name,
+                    "kind": site.kind,
+                    "node_id": site.node_id,
+                    "position": site.position.model_dump(),
+                }
+                for site in city.buildings
+            ],
+        },
+    }
