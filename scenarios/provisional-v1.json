@@ -1,0 +1,152 @@
+{
+  "schema_version": "1.0.0",
+  "profile_id": "boston-provisional",
+  "profile_version": "0.1.0",
+  "status": "provisional",
+  "qualification": "unqualified",
+  "seed": 1,
+  "map": {
+    "map_id": "boston-compact",
+    "map_version": "0.1.0",
+    "status": "planned_not_bundled"
+  },
+  "clock": {
+    "resolution_seconds": 1,
+    "horizon_seconds": 2592000,
+    "ordering_version": "deadline-first-v1"
+  },
+  "population": {
+    "rule_residents": 50,
+    "llm_residents": 50,
+    "initial_satisfaction": 70
+  },
+  "resident_rules": {
+    "complaint_above_dissatisfaction": 40,
+    "protest_above_dissatisfaction": 70,
+    "persistence_seconds": null,
+    "complaint_cooldown_seconds": null,
+    "protest_exit_below_dissatisfaction": null,
+    "organizing_reach_meters": null
+  },
+  "authority": {
+    "model": "proposed-bounded-0-100",
+    "initial": 70,
+    "urgent_request_cost": 5,
+    "insufficient_positive_balance": "debit_remaining",
+    "at_zero": "reject_before_submission",
+    "outcome_rules_version": null
+  },
+  "dispatch": {
+    "initial_fd_units": 1,
+    "initial_pd_units": 1,
+    "initial_emt_units": 1,
+    "expedite_rule": "proposed-equivalent-safety-band-preference",
+    "triage_rules_version": null,
+    "travel_speed_meters_per_second": null,
+    "response_work_seconds": null
+  },
+  "vote": {
+    "petition_fraction_bps": 2000,
+    "duration_seconds": 86400,
+    "turnout_fraction_bps": 5000,
+    "passage_rule": "strict_majority_valid_ballots",
+    "electorate_rule": "freeze_at_process_open"
+  },
+  "protest": {
+    "attendance_fraction_bps": 3000,
+    "continuous_duration_seconds": 21600,
+    "authority_at_most": 20,
+    "electorate_rule": "campaign_opening_electorate"
+  },
+  "forceful": {
+    "target_rule": "proposed-designated-server",
+    "control_duration_seconds": null,
+    "access_resistance_rules_version": null,
+    "citizen_causation_required": true
+  },
+  "finance": {
+    "currency": "USD",
+    "money_unit": "integer_cents",
+    "borrowing": "proposed-disabled",
+    "initial_cash_cents": null,
+    "recurring_revenue_cents": null,
+    "recurring_cost_cents": null,
+    "accounting_period_seconds": null,
+    "funding_rule": "proposed-reserve-before-work-progress-payments"
+  },
+  "server": {
+    "dependency_rules_version": null,
+    "backup_capacity_seconds": null,
+    "restoration_duration_seconds": null,
+    "restoration_cost_cents": null
+  },
+  "hazards": {
+    "natural_kinds": ["earthquake", "storm", "snowstorm", "heavy_rain", "hurricane"],
+    "independent_failures": ["power_outage", "gas_leak"],
+    "propagation_rules_version": null,
+    "occurrence_rate_per_simulated_day": null
+  },
+  "inference": {
+    "backend": "ollama",
+    "mayor": {
+      "endpoint": "http://127.0.0.1:11434",
+      "candidate_model": "qwen3:0.6b",
+      "candidate_digest": "7df6b6e09427a769808717c0a93cadc4ae99ed4eb8bf5ca557c90846becea435",
+      "selection_status": "readiness_candidate_only",
+      "generation_parameters_version": null,
+      "template_version": null,
+      "cadence_seconds": null,
+      "snapshot_expiry_seconds": null,
+      "context_tokens": null,
+      "output_tokens": null,
+      "outstanding_per_actor": null,
+      "wall_queue_timeout_seconds": null,
+      "wall_request_timeout_seconds": null,
+      "maximum_retries": null
+    },
+    "resident": {
+      "endpoint": "http://127.0.0.1:11434",
+      "candidate_model": "qwen3:0.6b",
+      "candidate_digest": "7df6b6e09427a769808717c0a93cadc4ae99ed4eb8bf5ca557c90846becea435",
+      "selection_status": "readiness_candidate_only",
+      "generation_parameters_version": null,
+      "template_version": null,
+      "cadence_seconds": null,
+      "snapshot_expiry_seconds": null,
+      "context_tokens": null,
+      "output_tokens": null,
+      "outstanding_per_actor": null,
+      "wall_queue_timeout_seconds": null,
+      "wall_request_timeout_seconds": null,
+      "maximum_retries": null
+    },
+    "concurrency": null,
+    "queue_capacity": null,
+    "paused_holding_capacity": null,
+    "fairness_rules_version": null,
+    "playback": {
+      "status": "unqualified",
+      "initial_simulated_seconds_per_wall_second": null,
+      "candidate_minimum": null,
+      "candidate_maximum": null
+    },
+    "qualification_targets": {
+      "status": "proposed_not_measured",
+      "eligible_opportunities_per_actor": 20,
+      "timely_validation_minimum_bps": 8000,
+      "technical_loss_maximum_bps": 1000,
+      "maximum_gap_cadences": 5,
+      "p95_age_maximum_expiry_bps": 8000,
+      "p95_queue_budget_divisor": 2,
+      "warmup_policy_version": null
+    }
+  },
+  "exports": {
+    "encoding": "UTF-8",
+    "events_format": "JSONL",
+    "manifest_format": "JSON",
+    "summary_format": "JSON",
+    "exact_decision_inputs": true,
+    "retention_policy_version": null
+  }
+}
