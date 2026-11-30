@@ -271,7 +271,7 @@ OOM kill occurred during the minimum-speed run after the maximum and intermediat
 windows had individually passed. Those historical results do not qualify the
 complete environment.
 
-The revised CPU candidate starts the same Ollama binary with a bounded prompt
+The revised CPU reference starts the same Ollama binary with a bounded prompt
 cache:
 
 ```sh
@@ -287,9 +287,14 @@ completion was added. A running daemon must be restarted to inherit a changed
 environment; setting another shell alone is insufficient.
 
 The temporary activation and varied-input evidence is under
-`.tmp/ollama-cache-screen-amcnoi11/`. Full reference windows must be rerun without
-resetting the warm backend between them, with no new OOM kill or unexpected
-runner death. See [setup](docs/setup.md), [runtime profile](docs/runtime.md) and
-[implementation evidence](docs/implementation.md) for the current qualification
-status and limits. The original readiness settings and measurements above remain
-historical evidence, not current workload guarantees.
+`.tmp/ollama-cache-screen-amcnoi11/`. All three full reference windows were then
+repeated without resetting the warm backend between them. Independent review
+confirmed the same model process, cache activation, unchanged source identity
+and no new OOM kill or unexpected runner death. The completed
+[capacity report](docs/capacity-r1.md) records the exact 56-simulated-minute
+workload, 1×/1.5×/2× measurements and their limits. At requested 2×, steady pace
+passed its predefined gate at 1.8289×; whole-run pace was 1.7861×.
+See [setup](docs/setup.md), [runtime profile](docs/runtime.md) and
+[implementation evidence](docs/implementation.md). The original readiness
+settings and measurements above remain historical evidence, not current
+workload guarantees.
