@@ -8,6 +8,11 @@
     "npm": "11.21.3"
   },
   "packageManager": "npm@11.21.3",
+  "scripts": {
+    "dev": "vite",
+    "check": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build"
+  },
   "dependencies": {
     "three": "0.187.0"
   },
