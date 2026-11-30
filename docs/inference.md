@@ -1,0 +1,179 @@
+# Inference lifecycle and qualification
+
+Implementation status: M7a adapter and telemetry implemented after the M3 gate.
+Independent component QA and sustained representative live measurements pass.
+This document does not claim a qualified complete-workload playback envelope.
+The approved plan's full M7/M10 gates remain required.
+
+## Ownership and input contract
+
+The engine creates a decision opportunity at every eligible actor cadence,
+including opportunities blocked by a busy request or an overloaded queue. Rule
+residents never enter this service. Mayor and LLM-resident role settings separately
+identify endpoint, model/digest, generation/template version, cadence, expiry,
+context/output budget and wall timeouts. Actor assignments remain fixed for the
+run. A configured backend outage never changes an LLM actor into a rule actor.
+
+Each admitted request owns one frozen actor snapshot, decision and logical request
+identity. Snapshot creation defines simulated expiry; queueing, retrying and
+starting HTTP never reset it. Model input is the exact recorded role instruction
+plus serialized permitted snapshot and action schemas. Reports are untrusted
+observation data. Model output is a closed JSON object with `action_type`,
+`targets` and `parameters`; the engine supplies actor/decision/snapshot/request
+identity and decision window from its own record. The model cannot grant itself
+permissions or choose another actor's envelope.
+
+The asynchronous Ollama adapter emits immutable transport messages into a bounded
+holding queue. It does not receive mutable world state. An owner-thread pump
+records these messages as ordered `inference_lifecycle` external inputs and
+schedules possible decisions for a future phase 4. While paused, arrival
+bookkeeping continues at the frozen simulation timestamp; no action or deadline
+executes until resume. Transport callbacks after terminal completion produce only
+process diagnostics and cannot append to the finalized run.
+
+Deterministic opportunity handlers never read a wall clock into world state.
+Actual wall admission, attempt start, arrival, timeout and retry timing comes
+from recorded pump ingress. Replay consumes those recorded lifecycle messages
+without live HTTP or newly generated wall timers. Only explicitly declared
+inference wall telemetry is excluded from logical replay comparison; arbitrary
+report-content fields are not erased by name.
+
+## Bounded scheduling and dispositions
+
+Admission uses explicit concurrency, queue/holding capacity and per-actor
+outstanding limits. Fair selection reserves service for both roles and rotates
+eligible residents; existing valid pending work is retained under overload.
+Every non-admission links its opportunity to `busy` or `overload_rejected` rather
+than dropping it from the denominator. In-world unavailability is separate from
+technical losses. Queue waiting starts at adapter admission and ends at attempt
+start; actual simulation age includes any preceding delay from snapshot creation.
+
+Wall queue/request timeout and simulated expiry are independent. Bounded retries
+reuse the original request and snapshot with a distinct attempt identity.
+Malformed output, transport failure, technical expiry, domain-invalid judgment,
+deliberate model no-action and accepted effectful action have separate records.
+A timely syntactically valid proposal reaching domain validation counts as a
+completed response even if its judgment is rejected. It is not a fabricated
+no-action or transport fallback. No technical fallback mutates world state or
+cancels existing funded policies/services.
+
+Action-outcome hooks correlate validation and commit back to the request. Terminal
+hooks cancel pending decisions inside the terminal transaction before finalization.
+Server-loss epochs and actor availability are rechecked before validation/commit;
+restoration never revives a decision invalidated by a prior server loss.
+
+## Evidence and qualification gate
+
+Per-actor and per-role exports retain opportunity/admission/start/completion counts,
+timely validation, accepted effectful actions, accepted no-actions, domain rejections,
+technical expiry, cancellation/fallback by cause, and wall/simulation age samples.
+Every rate records its numerator and denominator; all eligible opportunities remain
+in primary participation/loss denominators. Technical-loss unions deduplicate
+opportunity IDs across retries. Cold/warm windows and unfinished/censored windows
+are explicit. Count, median, nearest-rank p95 and maximum accompany each duration
+series. Fairness includes leading and trailing gaps without timely responses.
+
+The first measurement must exercise the proposed 50 LLM residents plus mayor
+against representative M3 snapshots and action schemas, alongside the rule mix,
+with realistic logging. That proposal may be unsupported; a smaller measured
+candidate is allowed only with explicit population/profile version and rationale,
+never a silent default change. A healthy candidate needs the declared sustained
+window for every eligible actor and multiple playback settings. The plan's
+proposed 20 opportunities, 80% timely validation, 10% technical loss, five-cadence
+maximum gap and age/queue margins remain proposals until measured resolution.
+
+No live political choice or beneficial governance result is required. If live
+responses contain no effectful executable actions, measured lifecycle timings
+must additionally carry controlled valid action proposals through the same loaded
+scheduler for both roles and every actor slot. This companion evidence supplements,
+and cannot replace, actual live model timing and participation.
+
+## Implemented service API
+
+`InferenceService(engine, settings, snapshot_factory=None, city=None)` registers
+opportunity, expiry and clock handlers plus action-outcome and terminal hooks.
+`initialize()` selects the mayor and fixed LLM residents, schedules staggered
+cadences, and records the explicit profile. Supply the run's immutable `CityMap`
+when using a map other than the bundled Boston map. A `snapshot_factory` is an
+internal component/fixture hook and is never an operator capability.
+
+`verify_backends()` checks both configured model digests against Ollama tags
+before timed execution. `pump()` drains transport messages on the owner thread,
+records lifecycle inputs, checks world availability/queue timeouts, and launches
+bounded HTTP tasks with alternating role preference. `ingest(payload)` is the
+same lifecycle entry used by replay. It internally schedules parsed actions for
+phase 4; it never calls the public action submission path, so replay does not
+record both a raw response and a duplicate externally supplied actor action.
+
+`run_live(engine, service)` advances a one-second logical clock heartbeat according
+to explicit playback pacing, whether inference is pending, failed or idle.
+The heartbeat does not scan residents. It prevents a long gap between domain
+events from making an arriving response appear artificially young. Engine cost
+and clock lag are included in workload measurements. No overload condition
+silently extends expiry or pauses the city. Stop/system failure closes transport;
+late callbacks only create process diagnostics.
+
+Ollama `/api/chat` uses a closed per-action JSON output grammar, disabled thinking,
+explicit context/output budgets, temperature, seed and optional measured CPU
+thread count. Both the whole HTTP exchange and individual I/O waits are bounded.
+The response byte limit is enforced while reading. Prompt admission conservatively
+bounds UTF-8 input bytes plus chat framing against the input token budget; it
+never silently truncates exact input. Schema title/description/example annotations
+are omitted from the compact prompt, while actual parameter constraints remain.
+The output grammar bounds target lists to four references; the shared engine
+validator still enforces knowledge, permissions and domain rules.
+
+Public context selection includes resident movement nodes and named commercial,
+home, civic and server sites, and mayor building/camera targets. Static site
+records retain name, kind, access node and position, using immutable initial
+geography rather than current hidden damage or occupants. A selection must be a
+subset of permitted public records. Delivered observations retain their known
+references regardless of that static selection. A resident without a delivered
+incident reference is not offered incident reporting; a traveling resident is
+offered no-action until movement completes. Civic initiation categories remain
+available through their normal knowledge/physical constraints.
+
+## Accounting API and current evidence
+
+`telemetry.summarize_inference(state, records=None)` reports both actor and role
+statistics. Optional audit records provide actual receipt-to-disposition wall
+samples; missing samples remain null. Export-time scanning is separate from the
+live pump. Optional `window_start`/`window_end` selects opportunity creation times,
+while later observed outcomes for those exact requests remain counted. The full
+run report is retained alongside a selected healthy window so warm-up, pending
+work and overload cannot disappear from analysis.
+
+`assess_candidate` checks each actor's declared sustained window, completed
+request dispositions, participation/loss rates, gap and age/queue margins. This
+is M7a candidate assessment, not a method for declaring M10 support.
+
+Independent temporary component QA currently covers malformed outputs, invalid
+model judgments, deliberate no-action, effectful proposals for both roles, busy
+and overload denominators, retry identity, expiration including queue time,
+pause/resume, server epochs, terminal callbacks, exact lifecycle replay without
+HTTP, total HTTP timeout despite dripping bytes, bounded concurrency/holding,
+wall-paced simulated age, contextual visibility, and window accounting. Owner
+fixtures are in `.tmp/m7a-inference-8o4DkXGE/`; independent evidence is under
+`.tmp/qa-full-FF1seQD8/m7a/`. No permanent harness was added.
+
+The initial proposed 50-LLM/50-rule screen at requested 10x, context 32768 and
+backend-selected CPU threads was unsupported: no completed responses in its
+short 600-second simulated window, one request timeout, and 50 resident requests
+still pending. This was reported as a failed short screen, never qualification.
+A separate same-prompt CPU/context experiment measured 13.30 seconds cold for
+the mayor and 8.97 seconds warm for a resident with explicit four threads and
+8192 context; raw prompts/responses and model-reported counts are retained.
+
+The explicit v0.7.2 candidate keeps 100 residents and changes the driver mix to
+98 rule/2 LLM, with a 300-second rule cadence. Both LLM roles use 120-second
+cadence, 360-second expiry, context 16384/output 192, four CPU threads, concurrency
+one and queues of eight. Playback 6/7/8 passed the measured candidate gates. The first cadence
+is warm-up; the healthy opportunity window `[121, 2521)` contains 20 opportunities
+per actor, with continuing load through 2640 to observe final dispositions.
+Source and map are frozen under `.tmp/m7a-inference-8o4DkXGE/frozen-v072/` so
+parallel domain implementation cannot invalidate build provenance. At each speed,
+the mayor completed 20/20 timely decisions and each resident completed 19/20,
+with one busy opportunity each and no technical losses. Live resident judgment
+included domain rejections; those are retained in the denominator and labels.
+Exact original replay and controlled effectful companions separately exercise
+the commit path. The candidate remains unqualified for full M7/M10 integration.
