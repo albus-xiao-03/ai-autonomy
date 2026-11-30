@@ -93,6 +93,8 @@ class Engine:
         self.registry = registry or ActionRegistry()
         self.handlers: dict[str, Callable[[Transaction, dict], None]] = {}
         self.removal_evaluators: list[Callable[[WorldState, int, str], list[dict]]] = []
+        self.terminal_hooks: list[Callable[[Transaction, str], None]] = []
+        self.action_outcome_hooks: list[Callable[[Transaction, ActionProposal, dict], None]] = []
         self._owner = threading.get_ident()
         self._phase = 0
         self._stepping = False
@@ -202,6 +204,8 @@ class Engine:
         return sorted(causes, key=canonical)
 
     def _latch(self, tx: Transaction, reason: str, evidence: list[dict]):
+        for hook in self.terminal_hooks:
+            hook(tx, reason)
         tx.state.lifecycle = "terminal"
         tx.state.terminal_reason = reason
         tx.state.terminal_evidence = evidence
@@ -299,6 +303,24 @@ class Engine:
                 tx.emit("clock.entered", {"at": next_time})
                 if causes:
                     self._latch(tx, "mayor_removal", causes)
+                else:
+                    retired = sorted(
+                        key
+                        for key, value in tx.state.snapshots.items()
+                        if value["expires_at"] <= next_time
+                    )
+                    for key in retired:
+                        snapshot = tx.state.snapshots.pop(key)
+                        tx.emit(
+                            "decision.snapshot_retired",
+                            {
+                                "snapshot_id": key,
+                                "input_digest": snapshot.get("input_digest"),
+                                "reason": "expired; exact input retained in audit",
+                            },
+                            correlation_id=snapshot["decision_id"],
+                            classification="analysis",
+                        )
 
             self.transact("clock.entered", enter, check_removal=False)
             for phase in (1, 2, 3, 4):
@@ -428,3 +450,5 @@ class Engine:
             source=proposal.actor_id,
             correlation_id=proposal.decision_id,
         )
+        for hook in self.action_outcome_hooks:
+            hook(tx, proposal, copy.deepcopy(disposition))
