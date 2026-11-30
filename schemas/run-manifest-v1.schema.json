@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ai-autonomy:run-manifest:1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "record_type": {
+      "const": "run_manifest"
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,128}$"
+    },
+    "started_wall_time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "complete": {
+      "type": "boolean"
+    },
+    "metadata": {
+      "type": "object"
+    },
+    "event_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "batch_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "last_commit_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "last_state_digest": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "summary_digest": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "finished_wall_time": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "schema_version",
+    "record_type",
+    "run_id",
+    "started_wall_time",
+    "complete",
+    "metadata",
+    "event_count",
+    "batch_count",
+    "last_commit_digest",
+    "last_state_digest",
+    "summary_digest"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "complete": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "finished_wall_time"
+        ],
+        "properties": {
+          "summary_digest": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        }
+      },
+      "else": {
+        "not": {
+          "required": [
+            "finished_wall_time"
+          ]
+        },
+        "properties": {
+          "summary_digest": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  ]
+}
