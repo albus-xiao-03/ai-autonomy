@@ -369,6 +369,8 @@ def register_observations(engine, map_data: CityMap) -> None:
                 entity_refs=(report_id, actor_id),
                 correlation_id=observation_id,
             )
+            for hook in engine.observation_delivery_hooks:
+                hook(tx, actor_id, copy.deepcopy(observation))
 
     engine.register("observation.deliver", deliver)
 
@@ -423,6 +425,7 @@ def build_snapshot(
     *,
     observation_limit: int = 64,
     memory_limit: int = 32,
+    public_ids: list[str] | None = None,
 ) -> dict:
     """Freeze only a permitted view; callers receive a detached snapshot record."""
     actor = tx.state.entities.get(actor_id)
@@ -457,7 +460,12 @@ def build_snapshot(
     ]
     evidence = {obs["observation_id"] for obs in observations}
     evidence.update(ref for memory in memories for ref in memory["evidence_ids"])
-    known = {actor_id, *tx.state.data.get("public_ids", [])}
+    public = tx.state.data.get("public_ids", [])
+    if public_ids is not None:
+        if not set(public_ids) <= set(public):
+            raise ValueError("selected public targets exceed the permitted public records")
+        public = public_ids
+    known = {actor_id, *public}
     for observation_id in sorted(evidence):
         known.update(by_id[observation_id]["known_ids"])
     snapshot_id = tx.state.allocate("snapshot")
