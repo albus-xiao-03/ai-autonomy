@@ -90,6 +90,15 @@ def blocked_roads(state) -> set[str]:
     }
 
 
+def route_costs(state) -> dict[str, float]:
+    """Current physical road delays, for internal movement and service routing."""
+    return {
+        entity["map_id"]: entity.get("travel_multiplier", 1.0)
+        for entity in state.entities.values()
+        if entity["kind"] == "road" and not entity.get("removed")
+    }
+
+
 def building_at(state, node_id: str) -> list[dict]:
     """Internal physical lookup; never an actor knowledge query."""
     return [
