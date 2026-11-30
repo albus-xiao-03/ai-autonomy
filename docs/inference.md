@@ -48,6 +48,17 @@ than dropping it from the denominator. In-world unavailability is separate from
 technical losses. Queue waiting starts at adapter admission and ends at attempt
 start; actual simulation age includes any preceding delay from snapshot creation.
 
+Any busy suppression, queue rejection, technical fallback or expiry raises a
+visible capacity warning and records `last_capacity_loss_at` and its cause.
+Busy remains distinct from technical loss; a transient warning alone does not
+declare a profile unqualified. Recovery requires a full maximum eligible-actor
+cadence without a new loss and a timely validation for every currently eligible
+actor from a snapshot created strictly after the latest loss timestamp. Earlier
+or same-timestamp results cannot clear the warning. Actors unavailable in the
+world are excluded; no eligible actors cannot produce a false recovery. This
+rule keeps repeated responses slower than cadence visibly degraded even when
+they arrive before expiry. Degradation and recovery transitions are audited.
+
 Wall queue/request timeout and simulated expiry are independent. Bounded retries
 reuse the original request and snapshot with a distinct attempt identity.
 Malformed output, transport failure, technical expiry, domain-invalid judgment,
