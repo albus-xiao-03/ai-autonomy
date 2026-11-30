@@ -143,9 +143,40 @@ class InferenceService:
             return self.snapshot_factory(tx, actor_id, actions, settings.expiry_seconds)
         actor = tx.state.entities[actor_id]
         delivered = tx.state.observations.get(actor_id, [])
-        known = {ref for observation in delivered for ref in observation["known_ids"]}
-        if role == "resident" and not any("/incident/" in ref for ref in known):
+        by_id = {observation["observation_id"]: observation for observation in delivered}
+        evidence_ids = {
+            observation["observation_id"]
+            for observation in delivered[-self.settings.observation_limit :]
+        }
+        memories = tx.state.memories.get(actor_id, [])
+        for memory in memories[-self.settings.memory_limit :] if self.settings.memory_limit else []:
+            if all(ref in by_id for ref in memory["evidence_ids"]):
+                evidence_ids.update(memory["evidence_ids"])
+        selected_evidence = [by_id[key] for key in sorted(evidence_ids)]
+        known = {ref for observation in selected_evidence for ref in observation["known_ids"]}
+        known_kinds = {ref.split("/")[-2] for ref in known if ref.count("/") == 2}
+        if role == "resident" and "incident" not in known_kinds:
             actions = [action for action in actions if action != "resident.report"]
+        if role == "mayor":
+            unavailable = set()
+            if "policy" not in known_kinds:
+                unavailable.update({"mayor.amend_policy", "mayor.repeal_policy"})
+            if "project" not in known_kinds:
+                unavailable.add("mayor.cancel_project")
+            emergency_report = any(
+                observation["topic"]
+                in {
+                    "incident_report",
+                    "infrastructure_symptom",
+                    "scene_inspection",
+                    "dispatch_status",
+                }
+                and observation["report_id"] in known
+                for observation in selected_evidence
+            )
+            if not ({"incident", "dispatch_case"} & known_kinds) and not emergency_report:
+                unavailable.add("mayor.urgent_response")
+            actions = [action for action in actions if action not in unavailable]
         if role == "resident" and actor.get("activity", {}).get("type") == "travel":
             actions = [action for action in actions if action == "no_action"]
         schemas = {
