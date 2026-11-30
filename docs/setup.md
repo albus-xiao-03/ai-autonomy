@@ -144,6 +144,14 @@ controlled restart and a real request, verify that the runner log reports a
 `--cache-ram` and `LLAMA_ARG_CACHE_RAM`; checking only the parent environment is
 insufficient evidence that a child applied the setting.
 
+The pinned sources document [Ollama's environment inheritance](https://github.com/ollama/ollama/blob/v0.40.19/llm/llama_server.go#L509-L539)
+and the bundled [cache limit option and environment variable](https://github.com/ggml-org/llama.cpp/blob/52f6e0247a5a7b0aecaa8e70ac128f6942899c4c/common/arg.cpp#L1698-L1706).
+The activation screen verified real cache eviction, a fresh runner lifetime RSS
+high-water mark of 4,609,016 KiB and unchanged OOM counters. Its original temporary
+process-discovery monitor missed the runner; that invalid zero-RSS result remains
+preserved alongside the corrected direct-PID samples and kernel high-water mark.
+Those diagnostic checks do not replace the full workload qualification.
+
 The default 8,192 MiB prompt cache caused a kernel-confirmed global OOM kill in
 the reference sandbox after earlier windows had passed. That failed environment
 remains recorded and is not supported. The revised 0.10.3 candidate keeps all
