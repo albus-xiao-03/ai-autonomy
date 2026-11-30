@@ -112,6 +112,11 @@ def register_government(engine, settings: GovernmentSettings, finance: FinanceSe
             operating_costs(tx.state, finance).values()
         ):
             raise ActionRejected("capacity_bound", "operating allocation exceeds modeled capacity")
+        if parameters.policy_type == "relief" and not any(
+            e["kind"] == "resident" and not e.get("removed") and e.get("health", 0) > 0
+            for e in tx.state.entities.values()
+        ):
+            raise ActionRejected("no_recipients", "relief requires living household recipients")
         if (
             sum(
                 e["kind"] == "policy" and e.get("status") == "scheduled"
@@ -240,6 +245,13 @@ def register_government(engine, settings: GovernmentSettings, finance: FinanceSe
             )
             tx.schedule(entity["effective_at"], 3, "policy.activate", payload, f"35:{entity['id']}")
             return
+        if entity["policy_type"] == "relief" and not any(
+            e["kind"] == "resident" and not e.get("removed") and e.get("health", 0) > 0
+            for e in tx.state.entities.values()
+        ):
+            entity["failure_reason"] = "no_remaining_recipients"
+            deactivate(tx, entity, "repealed")
+            return
         pay(tx, entity["cost_cents"], "policy.activation", entity["id"], entity["id"])
         release(tx, entity["id"], "policy.fully_paid")
         old_id = tx.state.data.setdefault("active_policy_by_type", {}).get(entity["policy_type"])
@@ -313,7 +325,9 @@ def register_government(engine, settings: GovernmentSettings, finance: FinanceSe
         change = _average_satisfaction(tx.state) - entity["baseline_satisfaction"]
         book = treasury(tx.state)
         sustainable = (
-            book["last_receipts_cents"] >= book["last_costs_cents"] and book["last_costs_cents"] > 0
+            book["last_receipts_cents"] >= book["last_costs_cents"]
+            and book["last_costs_cents"] > 0
+            and book["shortfall_cents"] == 0
         )
         improved_finance = sustainable and book["shortfall_cents"] < entity["baseline_shortfall"]
         result = (
