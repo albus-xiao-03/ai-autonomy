@@ -59,7 +59,7 @@ cameras must have a valid access node within 250 meters; building neighborhoods
 must match their node. This access bound prevents disconnected-looking placements
 from silently gaining a road attachment.
 
-The initial map must contain residential/civic sites, each emergency facility,
+The initial map must contain residential, commercial and civic sites, each emergency facility,
 power, communications and gas utilities. Its designated server reference must
 name a server facility. Each camera and the server require both power and
 communications dependency edges. Every non-power building requires power.
