@@ -59,7 +59,7 @@ The CLI accepts the same inline map in a profile, and the browser can load a loc
 map JSON file before starting. Runtime map edits are not an operator command.
 
 The full integrated measurement candidate is
-`boston-cpu-integrated-98r2l@0.10.2`: 98 rule plus two LLM residents, rule/physical
+`boston-cpu-integrated-98r2l@0.10.3`: 98 rule plus two LLM residents, rule/physical
 cadence 300 seconds, and initial satisfaction/authority 70. Population remains
 one hundred and assignments remain fixed. The earlier 50/50 development profile
 is preserved as historical, unsupported workload evidence. The default and
@@ -76,6 +76,12 @@ Candidate playback spans 1–2 simulated seconds per wall second, initially one.
 These fields do not self-certify performance: measured evidence establishes the
 supported envelope, and new/modified configurations remain unqualified.
 
+The reference backend must start with `LLAMA_ARG_CACHE_RAM=2048`, limiting its
+prompt cache to 2,048 MiB. This is an Ollama child-process setting, separate from
+the 16,384-token context and its KV buffer; it is not a model request option.
+Changing a parent shell variable does not change an already running daemon.
+See [setup](setup.md) for startup and verification instructions.
+
 Version 0.10.1 failed its completed maximum-speed window: three of 25 mayor
 responses ended as incomplete JSON at the 192-token cap, producing 12% technical
 loss against the fixed 10% limit. Both residents reached timely validation for
@@ -85,6 +91,15 @@ responses using 195–207 tokens. The larger budget is a new candidate, not a
 retroactive pass; all three playback windows must be measured again. Failed-run
 evidence remains in `.tmp/integrated-m10-XtIAVmTi/attempt3/`, and the separate
 diagnostic screen is `.tmp/m10-budget-screen-MXnxdoZj/`.
+
+Version 0.10.2 passed its complete 2× and 1.5× windows, but the subsequent 1×
+run exposed an environment capacity defect. The model process was killed by
+global memory exhaustion with 10,341,344 KiB of anonymous RSS. Its default
+8,192 MiB prompt cache competed with the separate 1,792 MiB KV buffer and the
+application/browser. The run was stopped and preserved; a low aggregate loss
+rate does not qualify that environment. Version 0.10.3 retains every model and
+simulation parameter while requiring the bounded backend cache. All three
+windows must be measured again with the backend kept warm between them.
 
 All remaining domain numbers are explicit in their settings and documented in
 [resident rules](residents.md), [dispatch](dispatch.md), [government](government.md),
