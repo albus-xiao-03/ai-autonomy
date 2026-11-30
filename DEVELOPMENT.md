@@ -1,10 +1,13 @@
 # Development environment and evaluation
 
 Evaluated on 2026-11-30 against `CONSTRICTION.md` and `specs/R1.md`.
-This document records working constraints, project objectives, environment
-configuration, and verified readiness. This task does not authorize implementation
-or project planning. No application, architecture, scenario, or permanent test
-suite was created.
+This document records the initial working constraints, project objectives,
+environment configuration and readiness evaluation. That earlier task did not
+authorize implementation or project planning, and created no application,
+architecture, scenario or permanent test suite. The owner subsequently authorized
+the full R1 implementation; current results are in
+[implementation evidence](docs/implementation.md). The backend memory correction
+below updates the operating assumptions for that work.
 
 ## Working constraints
 
@@ -35,9 +38,9 @@ suite was created.
 - Stop a prohibited operation and explain the conflict while continuing
   independent work. Plan approval does not override reserved permissions.
 
-Additional session constraints: environment evaluation and setup only; no
-implementation or planning. All temporary work from this evaluation is preserved
-under `.tmp/environment-20261130-HQ7fOM/`.
+Additional constraints during the original evaluation were environment setup only,
+with no implementation or planning. All temporary work from that evaluation is
+preserved under `.tmp/environment-20261130-HQ7fOM/`.
 
 The sandbox is in **clone mode**, initially clean on `main`. Local commits remain
 inside this clone and do not automatically update the host checkout. No branch
@@ -251,9 +254,42 @@ temporary data remained under `.tmp/`, including XDG configuration and caches.
 Browser processes and the probe HTTP
 server were closed; Ollama remains available.
 
-Application startup, default city loading, actual actor inference integration,
-deterministic replay, all acceptance scenarios, and the reference performance
-profile remain unverified because implementation has not started. Hardware
-adequacy for 50 LLM residents plus the mayor is unknown; no production model,
+At the end of the original evaluation, application startup, default city loading,
+actual actor inference integration, deterministic replay, all acceptance
+scenarios, and the reference performance
+profile remained unverified because implementation had not started. Hardware
+adequacy for 50 LLM residents plus the mayor was unknown; no production model,
 inference cadence, performance guarantee, or release acceptance is implied by
 these environment checks.
+
+## R1 backend memory correction
+
+Full application testing subsequently exposed a capacity failure that the small
+readiness probe could not reveal. The model runner's default 8,192 MiB prompt
+cache grew alongside its 1,792 MiB KV buffer and the browser/application. A global
+OOM kill occurred during the minimum-speed run after the maximum and intermediate
+windows had individually passed. Those historical results do not qualify the
+complete environment.
+
+The revised CPU candidate starts the same Ollama binary with a bounded prompt
+cache:
+
+```sh
+LLAMA_ARG_CACHE_RAM=2048 ollama serve
+```
+
+The bundled llama.cpp server documents this setting in MiB. Actual activation was
+verified in the child log as a 2,048 MiB cache limit; context 16,384, KV buffer
+1,792 MiB and eight CPU threads remained unchanged. The daemon's existing
+environment was otherwise preserved. `LLAMA_ARG_CACHE_RAM=2048` is also exported
+in `/etc/sandbox-persistent.sh`, and a fresh login shell was checked. No shell
+completion was added. A running daemon must be restarted to inherit a changed
+environment; setting another shell alone is insufficient.
+
+The temporary activation and varied-input evidence is under
+`.tmp/ollama-cache-screen-amcnoi11/`. Full reference windows must be rerun without
+resetting the warm backend between them, with no new OOM kill or unexpected
+runner death. See [setup](docs/setup.md), [runtime profile](docs/runtime.md) and
+[implementation evidence](docs/implementation.md) for the current qualification
+status and limits. The original readiness settings and measurements above remain
+historical evidence, not current workload guarantees.
