@@ -571,10 +571,22 @@ class InferenceService:
         }
 
     async def verify_backends(self) -> dict:
-        """Pre-run identity check; call before wall-paced execution, never inside pump."""
+        """Verify configured actors' models before live execution, never inside pump."""
         evidence = {}
+        configured = self.engine._state.data.get("inference", {}).get("actors")
+        if configured is None:
+            configured = {
+                role: [
+                    actor["id"]
+                    for actor in self.engine._state.entities.values()
+                    if actor.get("kind") == role and actor.get("driver") == "llm"
+                ]
+                for role in ("mayor", "resident")
+            }
         async with httpx.AsyncClient(timeout=15) as client:
             for role in ("mayor", "resident"):
+                if not configured[role]:
+                    continue
                 settings = getattr(self.settings, role)
                 response = await client.get(settings.endpoint.rstrip("/") + "/api/tags")
                 response.raise_for_status()
