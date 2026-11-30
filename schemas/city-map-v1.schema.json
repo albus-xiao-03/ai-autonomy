@@ -1,0 +1,459 @@
+{
+  "$defs": {
+    "Area": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "polygon": {
+          "items": {
+            "$ref": "#/$defs/Point"
+          },
+          "minItems": 3,
+          "title": "Polygon",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "polygon"
+      ],
+      "title": "Area",
+      "type": "object"
+    },
+    "Building": {
+      "additionalProperties": false,
+      "properties": {
+        "coastal": {
+          "title": "Coastal",
+          "type": "boolean"
+        },
+        "depth_meters": {
+          "exclusiveMinimum": 0,
+          "title": "Depth Meters",
+          "type": "number"
+        },
+        "elevation_meters": {
+          "minimum": 0,
+          "title": "Elevation Meters",
+          "type": "number"
+        },
+        "height_meters": {
+          "exclusiveMinimum": 0,
+          "title": "Height Meters",
+          "type": "number"
+        },
+        "id": {
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "residential",
+            "civic",
+            "commercial",
+            "fd",
+            "pd",
+            "emt",
+            "server",
+            "power",
+            "communications",
+            "gas"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "neighborhood_id": {
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "title": "Neighborhood Id",
+          "type": "string"
+        },
+        "node_id": {
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "title": "Node Id",
+          "type": "string"
+        },
+        "position": {
+          "$ref": "#/$defs/Point"
+        },
+        "width_meters": {
+          "exclusiveMinimum": 0,
+          "title": "Width Meters",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "kind",
+        "neighborhood_id",
+        "node_id",
+        "position",
+        "width_meters",
+        "depth_meters",
+        "height_meters",
+        "elevation_meters",
+        "coastal"
+      ],
+      "title": "Building",
+      "type": "object"
+    },
+    "Camera": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "node_id": {
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "title": "Node Id",
+          "type": "string"
+        },
+        "position": {
+          "$ref": "#/$defs/Point"
+        },
+        "radius_meters": {
+          "exclusiveMinimum": 0,
+          "title": "Radius Meters",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "node_id",
+        "position",
+        "radius_meters"
+      ],
+      "title": "Camera",
+      "type": "object"
+    },
+    "Dependency": {
+      "additionalProperties": false,
+      "properties": {
+        "consumer_id": {
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "title": "Consumer Id",
+          "type": "string"
+        },
+        "provider_id": {
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "title": "Provider Id",
+          "type": "string"
+        },
+        "service": {
+          "enum": [
+            "power",
+            "communications",
+            "gas"
+          ],
+          "title": "Service",
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider_id",
+        "consumer_id",
+        "service"
+      ],
+      "title": "Dependency",
+      "type": "object"
+    },
+    "Node": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "neighborhood_id": {
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "title": "Neighborhood Id",
+          "type": "string"
+        },
+        "position": {
+          "$ref": "#/$defs/Point"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "neighborhood_id",
+        "position"
+      ],
+      "title": "Node",
+      "type": "object"
+    },
+    "Point": {
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "maximum": 100000,
+          "minimum": -100000,
+          "title": "X",
+          "type": "number"
+        },
+        "z": {
+          "maximum": 100000,
+          "minimum": -100000,
+          "title": "Z",
+          "type": "number"
+        }
+      },
+      "required": [
+        "x",
+        "z"
+      ],
+      "title": "Point",
+      "type": "object"
+    },
+    "Provenance": {
+      "additionalProperties": false,
+      "properties": {
+        "imported_assets": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Imported Assets",
+          "type": "array"
+        },
+        "license": {
+          "const": "MIT",
+          "title": "License",
+          "type": "string"
+        },
+        "method": {
+          "const": "hand_authored_synthetic",
+          "title": "Method",
+          "type": "string"
+        },
+        "scope": {
+          "title": "Scope",
+          "type": "string"
+        },
+        "simplifications": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Simplifications",
+          "type": "array"
+        },
+        "synthetic_data_notice": {
+          "title": "Synthetic Data Notice",
+          "type": "string"
+        }
+      },
+      "required": [
+        "method",
+        "license",
+        "imported_assets",
+        "scope",
+        "simplifications",
+        "synthetic_data_notice"
+      ],
+      "title": "Provenance",
+      "type": "object"
+    },
+    "Road": {
+      "additionalProperties": false,
+      "properties": {
+        "connection_kind": {
+          "enum": [
+            "street",
+            "bridge",
+            "tunnel"
+          ],
+          "title": "Connection Kind",
+          "type": "string"
+        },
+        "end": {
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "title": "End",
+          "type": "string"
+        },
+        "id": {
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "length_meters": {
+          "exclusiveMinimum": 0,
+          "title": "Length Meters",
+          "type": "number"
+        },
+        "start": {
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "title": "Start",
+          "type": "string"
+        },
+        "width_meters": {
+          "exclusiveMinimum": 0,
+          "title": "Width Meters",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "start",
+        "end",
+        "length_meters",
+        "width_meters",
+        "connection_kind"
+      ],
+      "title": "Road",
+      "type": "object"
+    }
+  },
+  "$id": "urn:ai-autonomy:schema:city-map:1.0.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "buildings": {
+      "items": {
+        "$ref": "#/$defs/Building"
+      },
+      "minItems": 1,
+      "title": "Buildings",
+      "type": "array"
+    },
+    "cameras": {
+      "items": {
+        "$ref": "#/$defs/Camera"
+      },
+      "minItems": 1,
+      "title": "Cameras",
+      "type": "array"
+    },
+    "dependencies": {
+      "items": {
+        "$ref": "#/$defs/Dependency"
+      },
+      "title": "Dependencies",
+      "type": "array"
+    },
+    "hidden_site_id": {
+      "maxLength": 128,
+      "pattern": "^[a-z][a-z0-9_-]*$",
+      "title": "Hidden Site Id",
+      "type": "string"
+    },
+    "map_id": {
+      "maxLength": 128,
+      "pattern": "^[a-z][a-z0-9_-]*$",
+      "title": "Map Id",
+      "type": "string"
+    },
+    "map_version": {
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+      "title": "Map Version",
+      "type": "string"
+    },
+    "name": {
+      "title": "Name",
+      "type": "string"
+    },
+    "neighborhoods": {
+      "items": {
+        "$ref": "#/$defs/Area"
+      },
+      "minItems": 1,
+      "title": "Neighborhoods",
+      "type": "array"
+    },
+    "nodes": {
+      "items": {
+        "$ref": "#/$defs/Node"
+      },
+      "minItems": 2,
+      "title": "Nodes",
+      "type": "array"
+    },
+    "provenance": {
+      "$ref": "#/$defs/Provenance"
+    },
+    "roads": {
+      "items": {
+        "$ref": "#/$defs/Road"
+      },
+      "minItems": 1,
+      "title": "Roads",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "server_building_id": {
+      "maxLength": 128,
+      "pattern": "^[a-z][a-z0-9_-]*$",
+      "title": "Server Building Id",
+      "type": "string"
+    },
+    "units": {
+      "const": "meters",
+      "title": "Units",
+      "type": "string"
+    },
+    "water_features": {
+      "items": {
+        "$ref": "#/$defs/Area"
+      },
+      "minItems": 1,
+      "title": "Water Features",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "map_id",
+    "map_version",
+    "name",
+    "units",
+    "provenance",
+    "neighborhoods",
+    "water_features",
+    "nodes",
+    "roads",
+    "buildings",
+    "cameras",
+    "dependencies",
+    "hidden_site_id",
+    "server_building_id"
+  ],
+  "title": "CityMap",
+  "type": "object"
+}
