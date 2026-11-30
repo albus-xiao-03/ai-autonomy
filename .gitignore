@@ -225,3 +225,4 @@ __marimo__/
 # Preserved agent scratch work and local development dependencies
 /.tmp/
 node_modules/
+/runs/
