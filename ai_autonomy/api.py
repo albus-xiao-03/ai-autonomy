@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Annotated, Literal
 
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import Field, ValidationError
@@ -52,6 +53,10 @@ def presentation(engine) -> dict:
     for request in requests:
         status = request.get("status", "unknown")
         counts[status] = counts.get(status, 0) + 1
+    opportunity_counts = {}
+    for opportunity in inference.get("opportunities", []):
+        disposition = opportunity["disposition"]
+        opportunity_counts[disposition] = opportunity_counts.get(disposition, 0) + 1
     panels = {}
     for kind in ("dispatch_case", "policy", "project", "complaint", "civic_process", "repair"):
         items = [e for e in state.entities.values() if e["kind"] == kind]
@@ -87,6 +92,9 @@ def presentation(engine) -> dict:
             "degraded": inference.get("degraded", False),
             "counts": counts,
             "opportunities": len(inference.get("opportunities", [])),
+            "opportunity_counts": opportunity_counts,
+            "last_capacity_loss_at": inference.get("last_capacity_loss_at"),
+            "last_capacity_loss_cause": inference.get("last_capacity_loss_cause"),
             "pending": sum(
                 r.get("status")
                 not in {"accepted", "domain_rejected", "fallback", "expired", "cancelled"}
@@ -200,6 +208,17 @@ def create_app(output_directory: str | Path = "runs", *, manager=None) -> FastAP
     app = FastAPI(title="AI Autonomy R1", version="1.0.0", lifespan=lifespan)
     app.state.manager = manager
 
+    @app.exception_handler(RequestValidationError)
+    async def invalid_request(request, exc):
+        # Never reflect invalid/nonfinite input or exception context. Besides
+        # disclosing arbitrary text, NaN in FastAPI's default error payload can
+        # turn an ordinary validation rejection into a serialization failure.
+        details = [
+            {key: error[key] for key in ("type", "loc", "msg") if key in error}
+            for error in exc.errors()
+        ]
+        return JSONResponse(status_code=422, content={"detail": details})
+
     @app.get("/api/v1/setup")
     async def setup():
         return {
@@ -248,6 +267,11 @@ def create_app(output_directory: str | Path = "runs", *, manager=None) -> FastAP
             return result
         except (ValueError, EngineError) as exc:
             raise HTTPException(409, str(exc)) from exc
+
+    @app.get("/api/v1/runs/{run_id}/map")
+    async def run_map(run_id: str):
+        engine = manager.require(run_id)
+        return engine.city.model_dump(mode="json")
 
     @app.get("/api/v1/runs/{run_id}/entities/{entity_path:path}")
     async def inspect_entity(run_id: str, entity_path: str):
