@@ -10,7 +10,7 @@ from typing import Annotated
 from pydantic import Field
 
 from .actions import ActionParameters, ActionRejected
-from .city import blocked_roads
+from .city import blocked_roads, route_costs
 from .geography import CityMap, Point, distance, shortest_route
 from .observations import create_report
 from .runtime import Settings
@@ -404,7 +404,13 @@ def register_dispatch(engine, city: CityMap, settings: ServiceSettings) -> None:
                 for field in ("available", "power", "communications", "access")
             ):
                 continue
-            route = shortest_route(city, unit["node_id"], case["node_id"], blocked_roads(tx.state))
+            route = shortest_route(
+                city,
+                unit["node_id"],
+                case["node_id"],
+                blocked_roads(tx.state),
+                edge_multipliers=route_costs(tx.state),
+            )
             if route is not None:
                 options.append((route[1], uid, route[0]))
         return sorted(options)
@@ -923,6 +929,7 @@ def register_dispatch(engine, city: CityMap, settings: ServiceSettings) -> None:
             set_disposition(tx, request, "no_change", "ordering_unchanged")
 
     def incident_progress(tx, payload):
+        infrastructure_damage = False
         for incident in list(tx.state.entities.values()):
             if (
                 incident["kind"] != "incident"
@@ -956,9 +963,15 @@ def register_dispatch(engine, city: CityMap, settings: ServiceSettings) -> None:
                         and not building.get("removed")
                     ):
                         before = building.get("damage", 0)
-                        building["damage"] = min(100, before + severity * 2)
-                        if building["damage"] >= 100:
-                            building["available"] = False
+                        if "infrastructure" in tx.state.data:
+                            from .infrastructure import add_damage
+
+                            add_damage(tx, building["id"], severity * 2, incident["id"])
+                            infrastructure_damage = True
+                        else:
+                            building["damage"] = min(100, before + severity * 2)
+                            if building["damage"] >= 100:
+                                building["available"] = False
                         effects.append(
                             {
                                 "entity_id": building["id"],
@@ -974,6 +987,8 @@ def register_dispatch(engine, city: CityMap, settings: ServiceSettings) -> None:
                     {"incident_id": incident["id"], "effects": effects},
                     entity_refs=(incident["id"],),
                 )
+        if infrastructure_damage:
+            engine.infrastructure_refresh(tx)
         tx.schedule(tx.state.sim_time + 60, 2, "dispatch.incident_progress", {}, "60:incidents")
 
     for name, handler in (
