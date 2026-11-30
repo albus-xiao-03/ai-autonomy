@@ -98,3 +98,25 @@ These are M1 synthetic/component checks for initial portions of AT-12 and
 AT-22–AT-26, not claims of completed city scenarios. M2 map, routing, dependency
 and observation implementation is now in progress. Earlier “next gate” text
 records the M0 checkpoint; this entry supersedes that checkpoint's status.
+
+## M2 — complete (2026-11-30)
+
+The offline Boston map, deterministic routing/dependency queries, run-scoped
+physical city, valid witness/camera detection, delayed/local delivery, hypotheses
+and frozen actor contexts are implemented. Map and observation/input/snapshot
+schemas are delivered. See [geography](geography.md), [city binding](city.md),
+and [observations](observations.md).
+
+Independent QA passed 51 tests plus four schema parity checks; evidence is
+`.tmp/qa-full-FF1seQD8/M2-verdict.json`. It verifies route costs against an
+independent algorithm, references/connectivity, hidden-event isolation, local
+perception during communications failure, delayed/conflicting evidence, immutable
+snapshot provenance and negative tampering cases. QA corrections prevent cameras
+from smelling gas and preserve witnesses' local knowledge when remote reporting
+fails. Owner evidence includes 974 map assertions and 13 observation checks in
+`.tmp/geography-m2-ct5hf7QC/` and `.tmp/m2-observations-k9lC1oxo/`.
+
+AT-18–AT-19 pass at the M2 component level; integrated domain/live-context
+acceptance remains later. The bundled map is version 1.0.0. The M0 provisional
+map reference 0.1.0 remains historical and is not silently treated as compatible.
+M3 now introduces a new map-compatible resident development scenario.
