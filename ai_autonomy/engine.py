@@ -95,6 +95,8 @@ class Engine:
         self.removal_evaluators: list[Callable[[WorldState, int, str], list[dict]]] = []
         self.terminal_hooks: list[Callable[[Transaction, str], None]] = []
         self.action_outcome_hooks: list[Callable[[Transaction, ActionProposal, dict], None]] = []
+        self.observation_delivery_hooks: list[Callable[[Transaction, str, dict], None]] = []
+        self.state_change_hooks: list[Callable[[Transaction], None]] = []
         self._owner = threading.get_ident()
         self._phase = 0
         self._stepping = False
@@ -175,12 +177,16 @@ class Engine:
             ):
                 raise EngineError("immutable run identity/configuration changed")
             if check_removal and self._phase in {2, 3, 4}:
+                for hook in self.state_change_hooks:
+                    hook(tx)
                 causes = self._causes(candidate, "immediate")
                 if causes:
                     self._latch(tx, "mayor_removal", causes)
             if not tx.events:
                 tx.emit(event_type)
-            state_digest = digest(candidate.to_dict())
+            # Canonical serialization is read-only. Avoid asdict's redundant
+            # recursive clone between the two ownership-isolating deep copies.
+            state_digest = digest(vars(candidate))
             tx.emit("transaction.state", {"state_digest": state_digest}, classification="analysis")
             self.audit.append_batch(candidate.sim_time, self._phase, tx.events, state_digest)
             # Domain callbacks may retain references to their isolated proposal;
@@ -239,7 +245,7 @@ class Engine:
             "sim_time": self.now,
             "terminal_reason": self._state.terminal_reason,
             "terminal_evidence": copy.deepcopy(self._state.terminal_evidence),
-            "state_digest": digest(self._state.to_dict()),
+            "state_digest": digest(vars(self._state)),
             "state": self.state.to_dict(),
         }
 
