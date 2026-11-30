@@ -146,3 +146,161 @@ live inference, UI, integrated domains or support-envelope claim.
 M7a representative inference measurements now proceed alongside M4 dispatch and
 M5 finance/government/projects, as specified by the approved dependency sequence.
 Civic initiation exists; successful removal predicates remain M8 work.
+
+## M4–M6 — complete domain implementation
+
+Independent dispatch, treasury, policies, projects, all five natural hazards,
+independent gas/power failures, physical dependencies and funded recovery are
+implemented. [Dispatch](dispatch.md), [government](government.md),
+[infrastructure](infrastructure.md) and [hazards](hazards.md) record the selected
+rules and units. The current resolved choices supersede historical M0–M3
+“remaining” statements above; the approved plan itself is unchanged.
+
+Independent M4 checks pass 20 cases, including actual equivalent-case expedition,
+safety refusal, retained scarcity preference, failed delivery, positive authority
+cost across outcomes and duplicate identity. Owner checks add 42 cases.
+Independent M5 checks pass 30 cases plus two later harmful-policy/complaint tests.
+They cover recoverable/persistent insolvency, exact reservation/payment/release,
+current-period service capacity, real delayed policy effects, relocation and
+physical project lifecycle. Independent M6 checks pass 26 cases; owner evidence
+includes 61 hazard/infrastructure checks and routing/dispatch regressions.
+
+QA fixes include preserving prior unpaid obligations, avoiding old-debt payments
+buying current service capacity, consuming prepayment once, keeping partly
+cleared demolition sites closed, reserving future construction footprints,
+handling empty relief recipient sets, and requiring zero arrears for sustainable
+fiscal recovery. Infrastructure fixes preserve later damage during repair,
+apply physical travel multipliers, retain project/civic closures and separate
+access-only degradation from compute failure.
+
+Evidence is preserved in `.tmp/qa-full-FF1seQD8/M4-verdict.json`,
+`M5-verdict.json`, `M6-verdict.json`, `m5/complaint-policy-result.txt`,
+`.tmp/dispatch-m4-FZzZIQ8l/` and `.tmp/hazards-m6-mxqB7gJA/`.
+
+## M7a and M7 — live inference implementation
+
+The bounded asynchronous Ollama adapter, role fairness, exact request/snapshot
+provenance, model-digest verification, distinct valid/no-action/domain-invalid/
+technical dispositions, expiry, cancellation, pause holding and recorded lifecycle
+replay are implemented. Both resident drivers use the shared action registry.
+Model strings cannot invoke code or grant permissions. Mayor server loss changes
+the epoch and permanently invalidates obsolete work. All-rule configurations do
+not contact an unused resident backend.
+
+The first 50-LLM-resident candidate failed on this CPU environment. The revised
+98-rule/2-LLM M7a fixture at 6/7/8× passed the declared 20-opportunity per-actor
+window: mayor 20/20 timely, each resident 19/20 with one busy opportunity, no
+technical loss. Independent QA reconstructed these counts from raw audits.
+This is early representative evidence, explicitly not full-domain qualification.
+The complete workload subsequently exposed longer prompts and overload at 6×;
+that candidate is unsupported for the integrated application.
+
+A focused actual Ollama mayor response selected complaint-linked relief of
+500,000 cents. Production validation reserved and paid 502,500 cents including
+the enactment fee; activation distributed 500,000 cents to 100 households, and
+later evaluation measured a five-point satisfaction improvement, beneficial
+outcome and complaint resolution. The policy-only, complaint-linked response
+grammar is an explicit fixture constraint. It establishes a real model-to-effect
+flow, not an unrestricted workload or good-governance guarantee. Independent
+verification traced all 5,293 audit events and the raw response/input digests.
+
+Evidence: `.tmp/m7a-inference-8o4DkXGE/`,
+`.tmp/qa-full-FF1seQD8/m7a/independent-candidate-review.json`,
+`.tmp/m7-at07-live-required-hmSv7By1/result.json`, and
+`.tmp/qa-full-FF1seQD8/m7a/independent-live-at07-review.json`.
+The focused four/eight-thread full-context screen is preserved separately at
+`.tmp/m10-filtered-screen-8ZqfHKdi/`: all six responses reached validation;
+two accepted actions and one domain rejection per three-actor cycle; zero
+truncation. Eight threads reduced that cycle from 52.72 to 32.36 wall seconds.
+
+## M8 — complete civic implementation
+
+Vote, sustained protest and physical server control terminate independently,
+with fixed opening electorates, physical attendance, continuous qualification,
+strict vote closure, correct resistance and the shared terminal barrier.
+Simultaneous due causes produce one removal at the horizon before later effects.
+Independent tests cover earlier interruption, authority change at the deadline,
+hazard-origin equivalence, unrelated transactions, local civic access and
+immediate already-effective checks. No disaster-only outage creates removal.
+
+The autonomous normal-authority fixture starts at 70 and reaches protest removal
+at second 44,100 with no externally supplied actions, urgency debit, vote,
+seizure or runtime score change. It records 355 complaints, real trips/arrivals,
+one protest and five attendees. Service failure lowers authority to twenty at
+22,500; the selected 21,600-second continuous interval then qualifies. Five rule
+residents and a 900-second fiscal period make this focused causal test tractable;
+the loss strength, opening authority and protest thresholds remain the defaults.
+
+Evidence: `.tmp/qa-full-FF1seQD8/M8-verdict.json`,
+`m8/hazard-integrated-result.txt`, `m8/normal70-result.json` and its complete audit.
+The broad integrated component regression passed 307 pytest cases, with later
+focused regressions recorded separately rather than falsely added to that run.
+
+## M9 — complete local API and browser implementation
+
+The CLI supports validation, live headless execution, serving, exact replay and
+full/prompt-omitted exports. The HTTP API permits only fixed new-run configuration,
+lifecycle/playback and spatial environmental controls. Read-only WebSocket
+snapshots coalesce at four per second and close slow or inbound-writing clients.
+The Three.js observer displays the offline city, physical residents/units, projects,
+hazards, six panels, five overlays and terminal/export status. Actor-visible
+reports and privileged world inspection are labeled separately.
+
+Independent API checks cover disallowed controls, content-conflicting command
+IDs, startup validation and active nonfinite inputs. Real Uvicorn tests cover
+quiet paused/terminal WebSockets with disconnected and connected clients; all
+four shut down cleanly. Browser checks cover startup, pause/resume, environmental
+injection, panels/layers, reconnect, stop, export links and a 390-pixel layout,
+with no JavaScript errors. These use a declared synthetic HTTP inference fixture
+and do not qualify real model throughput.
+
+QA found and verified fixes for strict Python tuple admission rejecting ordinary
+JSON arrays, mobile header overflow, invisible indoor resident markers, quiet
+WebSocket disconnect leaks, out-of-map startup errors returning 500, nonfinite
+validation errors returning 500, and all-rule/all-LLM configuration rejection.
+The requirement cross-check also added actual pre-run map selection: validated
+local map JSON, exact immutable saved geometry, custom-map replay, read-only map
+retrieval and browser reconnect/default reselection. Maps must include commercial
+facilities so normal shopping rules cannot encounter an empty site set.
+
+Evidence: `.tmp/qa-full-FF1seQD8/m9-receive-final/result.txt`,
+`m9-disconnect/captured-results.json`, `api-map-boundary/fixed-result.txt`,
+`api-nonfinite/result.txt`, `api-active-finite-fixed/result.txt`,
+`driver-mixes/result-initial.txt`, `map-selection/result-initial.txt`,
+`.tmp/r1-browser-sIeyRfsg/browser-result-attempt8.json` and
+`.tmp/r1-map-browser-axUXCpAt/result.json`. Custom-map browser evidence includes
+translated geometry, eleven functional checks and desktop/mobile captures.
+
+## M10 — exports implemented; final qualification in progress
+
+Analysis bundles retain exact actor inputs, attempts, validated choices, rule
+traces, separately labeled subsequent outcomes, causal links and entity histories.
+The redacted variant declares unavailable exact prompt reconstruction. Independent
+export checks pass, including the actual complaint-to-policy case: 251 decision
+rows, 222 entity histories and 2,356 links with schema/reference closure and no
+raw-audit mutation. Evidence: `.tmp/qa-full-FF1seQD8/at22-live-chain/result.json`.
+
+Independent review now covers 356 distinct pytest cases across the preserved
+runs (repeated regressions are not double-counted), plus separate actual-audit,
+browser, clean-install, schema, process-shutdown and long autonomous scripts.
+The latest six capacity-warning tests prove busy-only suppression remains visible
+and recovery requires fresh results for all currently eligible actors. Final
+custom-map browser verification adds active hazard text and capacity counters,
+for thirteen checks with no JavaScript errors.
+
+Twenty-one public JSON schemas cover the complete configuration and all planned
+boundary families. Independent validation checked actual engine events, batches,
+action envelopes/typed parameters, dispositions, manifests, summary, presentation
+and exports; 26 structural negative cases were rejected. Cross-field, chronology,
+hash-chain, knowledge and resource constraints remain authoritative runtime checks.
+
+Full workload measurement is still required before completion. Candidate
+`boston-cpu-integrated-98r2l@0.10.1` uses eight CPU threads and 1–2× playback,
+retaining cadence 120s/expiry 360s and all 100 residents. The declared primary
+window is `[121,3121)` after one cadence of warm-up, with outcomes observed through
+3,360 seconds, at minimum/intermediate/maximum playback. It includes active
+hazards, all three services, logging, actual mayor/resident inference, all panels
+and all overlays at 1280×800/DPR1. Interrupted screens remain preserved and cannot
+substitute for completed qualification. Final live participation, renderer/engine
+throughput, resilience, controlled companions, exact full replay, clean setup and
+the independent AT-01–AT-26 acceptance verdict remain to be aggregated here.
