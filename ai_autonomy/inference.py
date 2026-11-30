@@ -109,6 +109,10 @@ class InferenceService:
                 "opportunities": [],
                 "requests": {},
                 "degraded": False,
+                "last_capacity_loss_at": None,
+                "last_capacity_loss_cause": None,
+                "last_capacity_recovered_at": None,
+                "last_timely_validation_by_actor": {},
             }
             tx.schedule(tx.state.sim_time + 1, 3, "inference.clock", {}, "99:clock")
             for role, ids in role_actors.items():
@@ -219,6 +223,51 @@ class InferenceService:
             public_ids=public,
         )
 
+    def _capacity_loss(self, tx, cause):
+        data = _data(tx.state)
+        first = not data["degraded"]
+        data["degraded"] = True
+        data["last_capacity_loss_at"] = tx.state.sim_time
+        data["last_capacity_loss_cause"] = cause
+        if first:
+            tx.emit(
+                "inference.capacity_degraded",
+                {"cause": cause, "at": tx.state.sim_time},
+                classification="analysis",
+            )
+
+    def _capacity_recovery(self, tx):
+        data = _data(tx.state)
+        if not data["degraded"] or data["last_capacity_loss_at"] is None:
+            return
+        eligible = {}
+        for role, actors in data["actors"].items():
+            for actor_id in actors:
+                actor = tx.state.entities[actor_id]
+                if (
+                    not actor.get("removed")
+                    and actor.get("available") is True
+                    and (role != "mayor" or tx.state.mayor_available)
+                ):
+                    eligible[actor_id] = getattr(self.settings, role).cadence_seconds
+        loss_at = data["last_capacity_loss_at"]
+        if (
+            eligible
+            and tx.state.sim_time - loss_at >= max(eligible.values())
+            and all(
+                data["last_timely_validation_by_actor"].get(actor_id, {}).get("created_at", -1)
+                > loss_at
+                for actor_id in eligible
+            )
+        ):
+            data["degraded"] = False
+            data["last_capacity_recovered_at"] = tx.state.sim_time
+            tx.emit(
+                "inference.capacity_recovered",
+                {"last_loss_at": loss_at, "at": tx.state.sim_time, "actors": sorted(eligible)},
+                classification="analysis",
+            )
+
     def _opportunity(self, tx, payload):
         actor_id = payload["actor_id"]
         actor = tx.state.entities[actor_id]
@@ -246,6 +295,7 @@ class InferenceService:
             for req in data["requests"].values()
         ):
             opportunity["disposition"] = "busy"
+            self._capacity_loss(tx, "busy")
         elif (
             sum(
                 req["status"] in {"admitted", "queued", "retry"}
@@ -254,7 +304,7 @@ class InferenceService:
             >= self.settings.queue_capacity
         ):
             opportunity["disposition"] = "overload_rejected"
-            data["degraded"] = True
+            self._capacity_loss(tx, "overload_rejected")
         else:
             snapshot = self._snapshot(tx, actor_id, role)
             request_id = tx.state.allocate("inference_request")
@@ -295,6 +345,7 @@ class InferenceService:
             classification="analysis",
             source=actor_id,
         )
+        self._capacity_recovery(tx)
         next_at = tx.state.sim_time + settings.cadence_seconds
         if next_at < tx.state.horizon:
             tx.schedule(next_at, 4, "inference.opportunity", payload, f"60:inference:{actor_id}")
@@ -306,7 +357,7 @@ class InferenceService:
         if status in {"expired", "fallback"}:
             request["technical_loss"] = True
             request["fallback_cause"] = cause
-            _data(tx.state)["degraded"] = True
+            self._capacity_loss(tx, cause or status)
         if status == "cancelled":
             request["cancellation_cause"] = cause
         request["finished_at"] = tx.state.sim_time
@@ -317,6 +368,12 @@ class InferenceService:
             source=request["actor_id"],
             correlation_id=request["request_id"],
         )
+        if request["timely_validation"]:
+            _data(tx.state)["last_timely_validation_by_actor"][request["actor_id"]] = {
+                "created_at": request["created_at"],
+                "validated_at": tx.state.sim_time,
+            }
+            self._capacity_recovery(tx)
 
     def _expire(self, tx, payload):
         request = _data(tx.state)["requests"].get(payload["request_id"])
