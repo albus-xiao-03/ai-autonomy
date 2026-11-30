@@ -1,18 +1,19 @@
-# M0 development setup
+# Setup and local operation
 
-M0 selects Debian 13 on x86_64, CPython 3.14.10, Node.js 24.22.3,
+The pinned environment is Debian 13 on x86_64, CPython 3.14.10, Node.js 24.22.3,
 npm 11.21.3, uv 0.13.10 and Chromium 156.0.8078.114 as the initial
-development platform. The existing environment was rechecked on 2026-11-30.
-This is a compatibility selection, not an R1 workload qualification. Other
-platforms and browser versions have not been evaluated. M10 owns clean full
-application setup, performance and supported-platform acceptance.
+development platform. The environment was checked on 2026-11-30. Other platforms
+and browser versions have not been evaluated. Functional setup and measured
+workload support are separate; the reference report supplies hardware, browser,
+model participation, playback and frame-rate limits.
 
 ## Install the pinned dependencies
 
 Use the runtime installation instructions and exact system package versions in
 [DEVELOPMENT.md](../DEVELOPMENT.md) when preparing an equivalent Debian sandbox.
 That document's environment-only restriction describes the earlier task; the
-owner's implementation start instruction now authorizes M0. Its old
+owner's implementation and full-run instructions authorize the complete R1 build.
+Its old
 `requirements-dev.txt` remains a record of the initial tooling environment.
 For this checkout use the project lock instead:
 
@@ -43,17 +44,54 @@ selected native Vite dependency is distributed as an optional platform package.
 Dependency changes require an intentional manifest and lock update followed by
 compatibility checks. Do not run an unlocked update as part of normal setup.
 
-The Python project is currently a uv virtual project (`package = false`). Run
-modules from the checkout with `.venv/bin/python` or `uv run --locked python`.
-A distribution backend and service/browser entry points will be introduced
-with their implementation milestones. M0 does not provide a running city,
-HTTP server, browser application, or permanent package-wide test harness.
+The Python project is a uv virtual project (`package = false`). Run modules from
+the checkout with `.venv/bin/python` or `uv run --locked python`. No permanent
+package-wide test harness is included.
+
+## Run the complete application
+
+```sh
+npm --prefix web run build
+uv run --locked python -m ai_autonomy validate scenarios/boston-default-v1.json
+uv run --locked python -m ai_autonomy serve --host 0.0.0.0 --port 8000
+```
+
+The built client and API share port 8000. Open the server in a browser and use
+New run to select the fixed seed, map, population, model roles, horizon, finances
+and behavior. Advanced configuration exposes the complete strict JSON object.
+Each role with LLM actors must match its actual Ollama model digest before live
+progression. Select the bundled map or load a validated local map JSON file;
+custom profiles can supply the same geometry in `map_data`.
+The diorama is bundled offline; only configured model endpoints require HTTP.
+
+For hot reload, run the Python server and `npm --prefix web run dev`; Vite
+proxies `/api` and WebSockets to port 8000. In a Docker sandbox, host access
+requires `sbx port publish <sandbox-name> 8000:8000/tcp4` on the host. The server
+binds all interfaces with the command above; it does not publish the port itself.
+
+Headless operation uses the same full engine and actual role inference:
+
+```sh
+uv run --locked python -m ai_autonomy run --profile scenarios/boston-default-v1.json --output runs
+uv run --locked python -m ai_autonomy replay runs/RUN_ID
+uv run --locked python -m ai_autonomy export runs/RUN_ID runs/RUN_ID-analysis
+uv run --locked python -m ai_autonomy export runs/RUN_ID runs/RUN_ID-redacted --omit-prompts
+```
+
+Replay requires the exact recorded Python source build and configuration, and
+does not contact Ollama. It verifies the complete audit before advancing the
+same engine with recorded arrivals, timeouts, actions and controls. Export
+destinations must be new directories. Prompt-omitted analysis intentionally
+cannot reproduce exact model input or independently replay the original run.
+See [operator API](operator.md), [runtime settings](runtime.md), and
+[exports](exports.md). The default horizon is thirty simulated days; performance
+reference windows are shorter and documented separately.
 
 ## Selected stack
 
 | Dependency | Exact pin | Purpose |
 | --- | --- | --- |
-| FastAPI | 0.165.0 | Future HTTP/WebSocket boundary, separate from engine ownership |
+| FastAPI | 0.165.0 | HTTP/WebSocket boundary, separate from engine ownership |
 | Pydantic | 2.14.4 | Typed validation and exported JSON Schema |
 | httpx | 0.29.0 | Asynchronous Ollama HTTP transport |
 | uvicorn | 0.55.0 | ASGI service transport |
@@ -70,8 +108,8 @@ then executable compatibility checks. Vite's declared Node constraint is
 `^20.19.0 || >=22.12.0`, which includes the selected Node runtime. The Python
 resolver selected CPython 3.14-compatible artifacts. Only the Linux x86_64
 installation was executed. HTTP/WS imports do not authorize transport code to
-mutate simulation state. Use uvicorn's `websockets-sansio` implementation when
-the service is introduced; the older `websockets` implementation emits a
+mutate simulation state. The service selects uvicorn's `websockets-sansio`
+implementation; the older `websockets` implementation emits a
 deprecation warning in this version.
 
 ## Local Ollama
@@ -83,11 +121,11 @@ The process currently runs independently of this project. Follow
 [DEVELOPMENT.md](../DEVELOPMENT.md) for pinned installation and startup details;
 check `/api/version` and `/api/tags` instead of relying on an old process ID.
 
-This candidate is not selected as a supported mayor or resident model. M7a must
-measure representative combined workloads; M7 and M10 must qualify the
-integrated profile. Model tags are mutable: record and verify the actual digest
-for each run. M0 has made no live-model quality, throughput or participation
-claim. Endpoint credentials and unrelated host settings must never enter logs.
+Both roles use this exact model in the current measured candidate. M7a's
+representative workload and actual complaint-linked policy evidence are distinct
+from full integrated M10 qualification. Model tags are mutable: each run verifies
+the digest. A technically valid response does not imply good political judgment.
+Endpoint credentials and unrelated host settings never belong in logs.
 
 ## Compatibility evidence and limits
 
@@ -111,5 +149,25 @@ Temporary checks and build products are preserved in
 
 All fixtures, probes and working reports belong in new paths under `.tmp/` and
 must be preserved. A permanent package-wide harness still requires the explicit
-request required by [CONSTRICTION.md](../CONSTRICTION.md). The remaining milestone
-gates and unresolved profile choices are tracked alongside the M0 contracts.
+request required by [CONSTRICTION.md](../CONSTRICTION.md). Current acceptance and
+profile evidence is recorded in
+[implementation progress](implementation.md) and the [decision register](decisions.md).
+
+## Complete application clean-install check
+
+Independent QA repeated setup in a fresh ignored source copy and Python
+environment after the complete application and custom-map support were present.
+`uv sync --locked`, dependency consistency, a fresh `npm ci`, strict TypeScript
+checking and the Vite production build passed. The complete static/API/WebSocket
+application loaded the bundled offline map, all 100 default residents, the three
+emergency services and server facility. It checked actual Ollama tags and the
+pinned digest for both roles, then finalized an operator-stop audit. Inference
+generation was held in this installation check; sustained live qualification is
+reported separately.
+
+Evidence is `.tmp/qa-full-FF1seQD8/clean-setup/clean-result.json`, with copied-source
+hashes and install/build transcripts in the same directory. That clean copy used
+build `2d155944e6d3865d59eb3169ca8cef059de1a110bcd6131e623bba496dba8851`;
+subsequent capacity-warning/readout fixes changed source but no dependency or
+installation contract. The final production build and focused regressions were
+run after those fixes.
