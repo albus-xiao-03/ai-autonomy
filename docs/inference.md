@@ -97,8 +97,12 @@ cadences, and records the explicit profile. Supply the run's immutable `CityMap`
 when using a map other than the bundled Boston map. A `snapshot_factory` is an
 internal component/fixture hook and is never an operator capability.
 
-`verify_backends()` checks both configured model digests against Ollama tags
-before timed execution. `pump()` drains transport messages on the owner thread,
+`verify_backends()` checks the model digest for each role with configured LLM
+actors against Ollama tags before timed execution. An all-rule resident run
+still verifies the mayor model and does not contact an unused resident backend.
+Before initialization, the same check derives the default assignments from the
+initialized actor records; after initialization, its recorded actor selection
+is authoritative. `pump()` drains transport messages on the owner thread,
 records lifecycle inputs, checks world availability/queue timeouts, and launches
 bounded HTTP tasks with alternating role preference. `ingest(payload)` is the
 same lifecycle entry used by replay. It internally schedules parsed actions for
