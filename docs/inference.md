@@ -227,3 +227,21 @@ world state stayed unchanged. The report includes model/build identities, exact 
 settings, per-actor recovery, ledger reconciliation, bounded-queue evidence and
 independent review references. Raw audits, prompts, outputs and the temporary
 harness remain under `.tmp/r1-live-resilience-v3-l2e3crey/`.
+
+
+## Backend prompt-cache memory
+
+The pinned CPU environment starts Ollama with `LLAMA_ARG_CACHE_RAM=2048`, limiting
+its saved prompt cache to 2048 MiB while retaining the 16384-token active context
+and the same model and role settings. This is a backend cache budget, not a total
+process memory limit. [The memory evidence report](backend-memory-r1.json) links
+the exact upstream source, installed help and observed activation/eviction.
+
+The earlier 8192 MiB cache setting exhausted system memory during the third
+consecutive workload window, invalidating that environment's qualification.
+Twelve unchanged captured requests passed the bounded-cache screen, with a fresh
+runner lifetime high-water RSS of 4,609,016 KiB and unchanged OOM counters. The
+report preserves a corrected temporary monitoring error and distinguishes this
+browser-absent screen from complete workload qualification. Full qualification
+uses new windows with one initial cold load, an uninterrupted warm backend across
+subsequent windows, and runner-identity/OOM monitoring.
