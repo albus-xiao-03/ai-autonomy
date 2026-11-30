@@ -9,6 +9,7 @@ from pydantic import Field, model_validator
 from .civic import CivicSettings
 from .dispatch import ServiceSettings
 from .finance import FinanceSettings
+from .geography import CityMap, MapId, Version
 from .government import GovernmentSettings
 from .hazards import HazardCommand, HazardSettings
 from .infrastructure import InfrastructureSettings
@@ -58,8 +59,9 @@ class RunConfig(Settings):
     scenario_id: str = "boston-r1"
     scenario_version: str = "1.0.0"
     qualification: Literal["unqualified"] = "unqualified"
-    map_id: Literal["boston-compact"] = "boston-compact"
-    map_version: Literal["1.0.0"] = "1.0.0"
+    map_id: MapId = "boston-compact"
+    map_version: Version = "1.0.0"
+    map_data: CityMap | None = None
     seed: Annotated[int, Field(ge=0, le=2**64 - 1)] = 1
     horizon_seconds: PositiveInt = 2_592_000
     residents: ResidentSettings = Field(
@@ -77,6 +79,11 @@ class RunConfig(Settings):
 
     @model_validator(mode="after")
     def full_run_contract(self):
+        if self.map_data is not None and (self.map_id, self.map_version) != (
+            self.map_data.map_id,
+            self.map_data.map_version,
+        ):
+            raise ValueError("configuration and supplied map identities/versions do not match")
         if any(not 0 < event.onset <= self.horizon_seconds for event in self.scheduled_hazards):
             raise ValueError("scheduled hazard onset must be after zero and within the horizon")
         if (
