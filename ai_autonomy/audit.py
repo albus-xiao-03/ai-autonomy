@@ -209,6 +209,7 @@ class MemoryAudit:
         self.run_id = run_id
         self._records: list[dict] = []
         self._commits: list[dict] = []
+        self._retain_history = True
         self._closed = False
         self._failed = False
         self._finalized = False
@@ -266,8 +267,8 @@ class MemoryAudit:
                 raise ValueError("audit simulation time cannot move backwards")
             if type(events) is not list or not _valid_digest(state_digest):
                 raise ValueError("events must be a list and state digest must be SHA-256")
-            batch = len(self._commits) + 1
-            first = len(self._records) + 1
+            batch = self.manifest["batch_count"] + 1
+            first = self.manifest["event_count"] + 1
             records = [
                 _normalize_event(e, self.run_id, first + i, batch, sim_time, phase)
                 for i, e in enumerate(events)
@@ -291,10 +292,13 @@ class MemoryAudit:
             self._persist_batch(records, commit)
         except Exception as exc:
             raise self._fail("append", exc) from exc
-        self._records.extend(records)
-        self._commits.append(commit)
+        if self._retain_history:
+            self._records.extend(records)
+            self._commits.append(commit)
+        else:
+            self._commits[:] = [commit]
         self.manifest.update(
-            event_count=len(self._records),
+            event_count=first + len(records) - 1,
             batch_count=batch,
             last_commit_digest=commit["commit_digest"],
             last_state_digest=state_digest,
@@ -344,6 +348,7 @@ class AuditWriter(MemoryAudit):
 
     def __init__(self, run_id: str, directory: str | Path, metadata: dict):
         super().__init__(run_id, metadata)
+        self._retain_history = False
         self.directory = Path(directory)
         self._stream = None
         try:
@@ -355,6 +360,11 @@ class AuditWriter(MemoryAudit):
             # A pre-existing export must never be touched, even by diagnostics.
             self._failed = True
             raise AuditFailure(f"audit initialization failed ({type(exc).__name__})") from exc
+
+    @property
+    def records(self) -> list[dict]:
+        """Explicit export inspection reads disk; live writing retains one batch."""
+        return read_events(self.directory, require_complete=self._finalized)
 
     def _sync_directory(self) -> None:
         fd = os.open(self.directory, os.O_RDONLY | os.O_DIRECTORY)
