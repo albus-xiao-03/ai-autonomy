@@ -1,0 +1,204 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ai-autonomy:validation-result:1.0.0",
+  "$comment": "Payload of action.accepted, action.rejected or action.duplicate. Version, actor/time and decision correlation are in its engine-event envelope.",
+  "$defs": {
+    "JsonValue": {},
+    "ActionProposal": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "actor_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Actor Id",
+          "type": "string"
+        },
+        "action_type": {
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.]*$",
+          "title": "Action Type",
+          "type": "string"
+        },
+        "request_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Request Id",
+          "type": "string"
+        },
+        "snapshot_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Snapshot Id",
+          "type": "string"
+        },
+        "decision_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Decision Id",
+          "type": "string"
+        },
+        "targets": {
+          "items": {
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Targets",
+          "type": "array"
+        },
+        "parameters": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "title": "Parameters",
+          "type": "object"
+        },
+        "created_at": {
+          "minimum": 0,
+          "title": "Created At",
+          "type": "integer"
+        },
+        "expires_at": {
+          "minimum": 0,
+          "title": "Expires At",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "schema_version",
+        "actor_id",
+        "action_type",
+        "request_id",
+        "snapshot_id",
+        "decision_id",
+        "targets",
+        "parameters",
+        "created_at",
+        "expires_at"
+      ],
+      "title": "ActionProposal",
+      "type": "object"
+    }
+  },
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "proposal": {
+          "$ref": "#/$defs/ActionProposal"
+        },
+        "accepted": {
+          "const": true
+        },
+        "action_type": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "proposal",
+        "accepted",
+        "action_type"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "proposal": {
+          "$ref": "#/$defs/ActionProposal"
+        },
+        "accepted": {
+          "const": false
+        },
+        "reason": {
+          "type": "string"
+        },
+        "detail": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "proposal",
+        "accepted",
+        "reason",
+        "detail"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "reason": {
+          "enum": [
+            "duplicate",
+            "identity_conflict"
+          ]
+        },
+        "prior": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "digest": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "disposition": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "accepted": {
+                      "const": true
+                    },
+                    "action_type": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "accepted",
+                    "action_type"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "accepted": {
+                      "const": false
+                    },
+                    "reason": {
+                      "type": "string"
+                    },
+                    "detail": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "accepted",
+                    "reason",
+                    "detail"
+                  ]
+                }
+              ]
+            }
+          },
+          "required": [
+            "digest",
+            "disposition"
+          ]
+        }
+      },
+      "required": [
+        "reason",
+        "prior"
+      ]
+    }
+  ]
+}
