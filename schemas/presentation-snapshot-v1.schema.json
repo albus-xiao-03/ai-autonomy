@@ -1,0 +1,158 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ai-autonomy:presentation-snapshot:1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "type": {
+      "const": "snapshot"
+    },
+    "classification": {
+      "const": "privileged_world"
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,128}$"
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "sim_time": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "horizon": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "lifecycle": {
+      "enum": [
+        "initializing",
+        "running",
+        "paused",
+        "terminal"
+      ]
+    },
+    "terminal_reason": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "terminal_evidence": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "playback": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "playback_bounds": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "authority": {
+      "type": "number"
+    },
+    "mayor_available": {
+      "type": "boolean"
+    },
+    "server_id": {
+      "type": "string"
+    },
+    "mayor_id": {
+      "type": "string"
+    },
+    "server_status": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "treasury": {
+      "type": "object"
+    },
+    "committed_cents": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "satisfaction": {
+      "type": "number"
+    },
+    "population": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "service_level": {
+      "type": "number"
+    },
+    "inference": {
+      "type": "object"
+    },
+    "entities": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "panels": {
+      "type": "object"
+    },
+    "mayor_reports": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "complete_audit": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "schema_version",
+    "type",
+    "classification",
+    "run_id",
+    "sequence",
+    "sim_time",
+    "horizon",
+    "lifecycle",
+    "terminal_reason",
+    "terminal_evidence",
+    "playback",
+    "playback_bounds",
+    "authority",
+    "mayor_available",
+    "server_id",
+    "mayor_id",
+    "server_status",
+    "treasury",
+    "committed_cents",
+    "satisfaction",
+    "population",
+    "service_level",
+    "inference",
+    "entities",
+    "panels",
+    "mayor_reports",
+    "complete_audit"
+  ]
+}
