@@ -129,8 +129,15 @@ records retain name, kind, access node and position, using immutable initial
 geography rather than current hidden damage or occupants. A selection must be a
 subset of permitted public records. Delivered observations retain their known
 references regardless of that static selection. A resident without a delivered
-incident reference is not offered incident reporting; a traveling resident is
-offered no-action until movement completes. Civic initiation categories remain
+incident reference is not offered incident reporting. Applicability uses only
+the selected observation window and evidence attached to selected memories,
+matching the snapshot's known IDs; evicted historical reports cannot enable an
+action. Mayor amendment/repeal requires a known policy, cancellation requires a
+known project, and urgency requires a known incident, dispatch case or delivered
+emergency report. A fiscal report alone does not enable urgency. These filters
+do not read hidden entity status or change the shared registry's permissions and
+commit-time domain validation. A traveling resident is offered no-action until
+movement completes. Civic initiation categories remain
 available through their normal knowledge/physical constraints.
 
 ## Accounting API and current evidence
@@ -177,3 +184,9 @@ with one busy opportunity each and no technical losses. Live resident judgment
 included domain rejections; those are retained in the denominator and labels.
 Exact original replay and controlled effectful companions separately exercise
 the commit path. The candidate remains unqualified for full M7/M10 integration.
+
+The first full browser/domain screen exposed larger prompts and slower inference
+than the M7a fixtures. Following that failed screen, applicability filtering was
+tightened as described above. The frozen M7a evidence remains unchanged; revised
+full-run code, settings and prompts require new measured evidence. No running
+profile silently changes its cadence, expiry, driver assignments or model limits.
