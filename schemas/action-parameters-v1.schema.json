@@ -1,0 +1,714 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ai-autonomy:action-parameters:1.0.0",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "action_type": {
+          "const": "mayor.amend_policy"
+        },
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "policy_type": {
+              "enum": [
+                "tax",
+                "service",
+                "maintenance",
+                "relief"
+              ],
+              "title": "Policy Type",
+              "type": "string"
+            },
+            "amount_cents": {
+              "minimum": 0,
+              "title": "Amount Cents",
+              "type": "integer"
+            },
+            "complaint_ids": {
+              "default": [],
+              "items": {
+                "type": "string"
+              },
+              "title": "Complaint Ids",
+              "type": "array"
+            },
+            "reason": {
+              "title": "Reason",
+              "type": "string"
+            },
+            "policy_id": {
+              "title": "Policy Id",
+              "type": "string"
+            }
+          },
+          "required": [
+            "policy_type",
+            "amount_cents",
+            "reason",
+            "policy_id"
+          ],
+          "title": "AmendPolicyParameters",
+          "type": "object"
+        }
+      },
+      "required": [
+        "action_type",
+        "parameters"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "action_type": {
+          "const": "mayor.cancel_project"
+        },
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "project_id": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          "required": [
+            "project_id"
+          ],
+          "title": "CancelProjectParameters",
+          "type": "object"
+        }
+      },
+      "required": [
+        "action_type",
+        "parameters"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "action_type": {
+          "const": "mayor.communicate"
+        },
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "message": {
+              "title": "Message",
+              "type": "string"
+            },
+            "audience": {
+              "default": "city",
+              "enum": [
+                "city",
+                "neighborhood"
+              ],
+              "title": "Audience",
+              "type": "string"
+            }
+          },
+          "required": [
+            "message"
+          ],
+          "title": "CommunicateParameters",
+          "type": "object"
+        }
+      },
+      "required": [
+        "action_type",
+        "parameters"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "action_type": {
+          "const": "mayor.policy"
+        },
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "policy_type": {
+              "enum": [
+                "tax",
+                "service",
+                "maintenance",
+                "relief"
+              ],
+              "title": "Policy Type",
+              "type": "string"
+            },
+            "amount_cents": {
+              "minimum": 0,
+              "title": "Amount Cents",
+              "type": "integer"
+            },
+            "complaint_ids": {
+              "default": [],
+              "items": {
+                "type": "string"
+              },
+              "title": "Complaint Ids",
+              "type": "array"
+            },
+            "reason": {
+              "title": "Reason",
+              "type": "string"
+            }
+          },
+          "required": [
+            "policy_type",
+            "amount_cents",
+            "reason"
+          ],
+          "title": "PolicyParameters",
+          "type": "object"
+        }
+      },
+      "required": [
+        "action_type",
+        "parameters"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "action_type": {
+          "const": "mayor.project"
+        },
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "enum": [
+                "construction",
+                "demolition"
+              ],
+              "title": "Kind",
+              "type": "string"
+            },
+            "site_id": {
+              "title": "Site Id",
+              "type": "string"
+            },
+            "reason": {
+              "title": "Reason",
+              "type": "string"
+            },
+            "building_type": {
+              "default": "residential",
+              "enum": [
+                "residential",
+                "commercial",
+                "civic"
+              ],
+              "title": "Building Type",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "site_id",
+            "reason"
+          ],
+          "title": "ProjectParameters",
+          "type": "object"
+        }
+      },
+      "required": [
+        "action_type",
+        "parameters"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "action_type": {
+          "const": "mayor.repeal_policy"
+        },
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "policy_id": {
+              "title": "Policy Id",
+              "type": "string"
+            },
+            "reason": {
+              "title": "Reason",
+              "type": "string"
+            }
+          },
+          "required": [
+            "policy_id",
+            "reason"
+          ],
+          "title": "RepealPolicyParameters",
+          "type": "object"
+        }
+      },
+      "required": [
+        "action_type",
+        "parameters"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "action_type": {
+          "const": "mayor.request_report"
+        },
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "department": {
+              "enum": [
+                "fiscal",
+                "service",
+                "dispatch",
+                "camera"
+              ],
+              "title": "Department",
+              "type": "string"
+            },
+            "target_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Target Id"
+            }
+          },
+          "required": [
+            "department"
+          ],
+          "title": "ReportRequestParameters",
+          "type": "object"
+        }
+      },
+      "required": [
+        "action_type",
+        "parameters"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "action_type": {
+          "const": "mayor.urgent_response"
+        },
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "incident_id": {
+              "minLength": 1,
+              "title": "Incident Id",
+              "type": "string"
+            },
+            "reason": {
+              "maxLength": 1000,
+              "minLength": 1,
+              "title": "Reason",
+              "type": "string"
+            }
+          },
+          "required": [
+            "incident_id",
+            "reason"
+          ],
+          "title": "UrgentResponseParameters",
+          "type": "object"
+        }
+      },
+      "required": [
+        "action_type",
+        "parameters"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "action_type": {
+          "const": "no_action"
+        },
+        "parameters": {
+          "additionalProperties": false,
+          "description": "A deliberate no-action has no invented fallback payload.",
+          "properties": {},
+          "title": "NoActionParameters",
+          "type": "object"
+        }
+      },
+      "required": [
+        "action_type",
+        "parameters"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "action_type": {
+          "const": "resident.activity"
+        },
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "activity": {
+              "enum": [
+                "rest",
+                "work",
+                "shop"
+              ],
+              "title": "Activity",
+              "type": "string"
+            }
+          },
+          "required": [
+            "activity"
+          ],
+          "title": "ActivityParameters",
+          "type": "object"
+        }
+      },
+      "required": [
+        "action_type",
+        "parameters"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "action_type": {
+          "const": "resident.complaint"
+        },
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "issue": {
+              "enum": [
+                "services",
+                "safety",
+                "taxes",
+                "housing",
+                "policy",
+                "disaster",
+                "response",
+                "needs"
+              ],
+              "title": "Issue",
+              "type": "string"
+            },
+            "severity": {
+              "exclusiveMinimum": 0,
+              "maximum": 100,
+              "title": "Severity",
+              "type": "number"
+            }
+          },
+          "required": [
+            "issue",
+            "severity"
+          ],
+          "title": "ComplaintParameters",
+          "type": "object"
+        }
+      },
+      "required": [
+        "action_type",
+        "parameters"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "action_type": {
+          "const": "resident.force_join"
+        },
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "process_id": {
+              "title": "Process Id",
+              "type": "string"
+            }
+          },
+          "required": [
+            "process_id"
+          ],
+          "title": "CivicJoinParameters",
+          "type": "object"
+        }
+      },
+      "required": [
+        "action_type",
+        "parameters"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "action_type": {
+          "const": "resident.force_start"
+        },
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "site_id": {
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          "required": [
+            "site_id"
+          ],
+          "title": "CivicStartParameters",
+          "type": "object"
+        }
+      },
+      "required": [
+        "action_type",
+        "parameters"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "action_type": {
+          "const": "resident.move"
+        },
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "destination_id": {
+              "title": "Destination Id",
+              "type": "string"
+            }
+          },
+          "required": [
+            "destination_id"
+          ],
+          "title": "MoveParameters",
+          "type": "object"
+        }
+      },
+      "required": [
+        "action_type",
+        "parameters"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "action_type": {
+          "const": "resident.petition_start"
+        },
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "site_id": {
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          "required": [
+            "site_id"
+          ],
+          "title": "CivicStartParameters",
+          "type": "object"
+        }
+      },
+      "required": [
+        "action_type",
+        "parameters"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "action_type": {
+          "const": "resident.petition_support"
+        },
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "process_id": {
+              "title": "Process Id",
+              "type": "string"
+            }
+          },
+          "required": [
+            "process_id"
+          ],
+          "title": "CivicJoinParameters",
+          "type": "object"
+        }
+      },
+      "required": [
+        "action_type",
+        "parameters"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "action_type": {
+          "const": "resident.protest_join"
+        },
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "process_id": {
+              "title": "Process Id",
+              "type": "string"
+            }
+          },
+          "required": [
+            "process_id"
+          ],
+          "title": "CivicJoinParameters",
+          "type": "object"
+        }
+      },
+      "required": [
+        "action_type",
+        "parameters"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "action_type": {
+          "const": "resident.protest_leave"
+        },
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "process_id": {
+              "title": "Process Id",
+              "type": "string"
+            }
+          },
+          "required": [
+            "process_id"
+          ],
+          "title": "CivicJoinParameters",
+          "type": "object"
+        }
+      },
+      "required": [
+        "action_type",
+        "parameters"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "action_type": {
+          "const": "resident.protest_start"
+        },
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "site_id": {
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          "required": [
+            "site_id"
+          ],
+          "title": "CivicStartParameters",
+          "type": "object"
+        }
+      },
+      "required": [
+        "action_type",
+        "parameters"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "action_type": {
+          "const": "resident.report"
+        },
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "incident_id": {
+              "title": "Incident Id",
+              "type": "string"
+            }
+          },
+          "required": [
+            "incident_id"
+          ],
+          "title": "ReportParameters",
+          "type": "object"
+        }
+      },
+      "required": [
+        "action_type",
+        "parameters"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "action_type": {
+          "const": "resident.vote"
+        },
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "process_id": {
+              "title": "Process Id",
+              "type": "string"
+            },
+            "remove": {
+              "title": "Remove",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "process_id",
+            "remove"
+          ],
+          "title": "VoteParameters",
+          "type": "object"
+        }
+      },
+      "required": [
+        "action_type",
+        "parameters"
+      ]
+    }
+  ],
+  "$defs": {},
+  "$comment": "The action registry validates this typed pair in addition to the proposal envelope and current domain rules."
+}
