@@ -5,7 +5,8 @@ npm 11.21.3, uv 0.13.10 and Chromium 156.0.8078.114 as the initial
 development platform. The environment was checked on 2026-11-30. Other platforms
 and browser versions have not been evaluated. Functional setup and measured
 workload support are separate; the reference report supplies hardware, browser,
-model participation, playback and frame-rate limits.
+model participation, playback and frame-rate limits. See the completed
+[reference capacity report](capacity-r1.md) and [independent acceptance](r1-acceptance.md).
 
 ## Install the pinned dependencies
 
@@ -154,11 +155,13 @@ Those diagnostic checks do not replace the full workload qualification.
 
 The default 8,192 MiB prompt cache caused a kernel-confirmed global OOM kill in
 the reference sandbox after earlier windows had passed. That failed environment
-remains recorded and is not supported. The revised 0.10.3 candidate keeps all
+remains recorded and is not supported. The revised 0.10.3 reference keeps all
 model, context, output, driver and timing settings, requires the 2,048 MiB cache,
-and must pass all three fresh windows with the warm backend retained between
-them. The published capacity report determines support; a cache setting alone
-does not establish it.
+and passed all three fresh windows with the warm backend retained between them.
+Independent postflight verified one continuous runner, actual cache activation,
+unchanged source/model identity and no new OOM event. The
+[capacity report](capacity-r1.md) defines the measured scope; a cache setting
+alone does not establish support for another workload or environment.
 
 ## Compatibility evidence and limits
 
