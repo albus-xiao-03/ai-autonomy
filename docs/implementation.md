@@ -295,7 +295,7 @@ and exports; 26 structural negative cases were rejected. Cross-field, chronology
 hash-chain, knowledge and resource constraints remain authoritative runtime checks.
 
 Full workload measurement is still required before completion. Candidate
-`boston-cpu-integrated-98r2l@0.10.1` uses eight CPU threads and 1–2× playback,
+`boston-cpu-integrated-98r2l@0.10.2` uses eight CPU threads and 1–2× playback,
 retaining cadence 120s/expiry 360s and all 100 residents. The declared primary
 window is `[121,3121)` after one cadence of warm-up, with outcomes observed through
 3,360 seconds, at minimum/intermediate/maximum playback. It includes active
@@ -304,3 +304,14 @@ and all overlays at 1280×800/DPR1. Interrupted screens remain preserved and can
 substitute for completed qualification. Final live participation, renderer/engine
 throughput, resilience, controlled companions, exact full replay, clean setup and
 the independent AT-01–AT-26 acceptance verdict remain to be aggregated here.
+
+The completed 0.10.1 maximum-speed run failed the fixed technical-loss gate:
+three of 25 mayor responses were incomplete JSON at the 192-token cap (12% loss;
+88% timely validation). Both LLM residents had 25/25 timely validations. The
+browser, engine, hazard/service and censoring checks passed, but those results
+cannot override the participation failure. The following intermediate run was
+stopped and preserved. Independent QA confirmed the output truncation; repeating
+the three failed exact inputs at a 384-token mayor cap completed all three with
+195–207 output tokens. Version 0.10.2 changes only the mayor output budget and
+profile version; all full windows require fresh qualification with unchanged
+acceptance thresholds.
