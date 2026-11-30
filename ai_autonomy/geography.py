@@ -275,19 +275,32 @@ def shortest_route(
     start_node: str,
     end_node: str,
     blocked_edges: Iterable[str] = (),
+    *,
+    edge_multipliers: dict[str, float] | None = None,
 ) -> tuple[tuple[str, ...], float] | None:
-    """Dijkstra on bidirectional roads; equal distances break ties by complete node path."""
+    """Dijkstra on bidirectional roads; return nodes and effective travel distance.
+
+    Without multipliers this is physical meters. With multipliers each road's
+    length is scaled by its current travel delay; ties use complete node paths.
+    """
     node_ids = {node.id for node in city.nodes}
     if start_node not in node_ids or end_node not in node_ids:
         raise ValueError("route endpoints must be known map nodes")
     blocked = set(blocked_edges)
     if blocked - {road.id for road in city.roads}:
         raise ValueError("blocked route references an unknown road")
+    multipliers = edge_multipliers or {}
+    if set(multipliers) - {road.id for road in city.roads} or any(
+        type(value) not in {int, float} or not math.isfinite(value) or value < 1
+        for value in multipliers.values()
+    ):
+        raise ValueError("route multipliers require known roads and finite values >=1")
     adjacency: dict[str, list[tuple[str, float]]] = defaultdict(list)
     for road in city.roads:
         if road.id not in blocked:
-            adjacency[road.start].append((road.end, road.length_meters))
-            adjacency[road.end].append((road.start, road.length_meters))
+            length = road.length_meters * multipliers.get(road.id, 1.0)
+            adjacency[road.start].append((road.end, length))
+            adjacency[road.end].append((road.start, length))
     queue = [(0.0, (start_node,), start_node)]
     best: dict[str, tuple[float, tuple[str, ...]]] = {start_node: (0.0, (start_node,))}
     while queue:
