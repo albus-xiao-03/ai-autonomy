@@ -77,3 +77,24 @@ the exact dependency sequence and scope in the approved plan.
 
 No AT-01–AT-26 functional scenario or R1 performance envelope is marked passed.
 Full R1 remains incomplete until the plan's Section 7 release gate is satisfied.
+
+## M1 — complete (2026-11-30)
+
+The authoritative owner, serializable entity registry/tombstones, independently
+seeded random streams, phase scheduler, immutable identity/horizon, transactional
+action validation, durable audit and same-engine replay are implemented. See
+[engine](engine.md), [actions](actions.md), and [audit](audit.md).
+
+Independent QA passed 73 checks, recorded in
+`.tmp/qa-full-FF1seQD8/M1-verdict.json`. QA found and verified fixes for retained
+transaction references mutating committed state, mutable horizon, replay missing
+silent state divergence, failed final synchronization appearing complete, and
+mismatched engine/audit identities. Owner checks add 69 action checks, 55 audit
+checks plus fault regressions, and duplicate-action/pause/stop/replay/RNG/tombstone
+component evidence under `.tmp/actions-m1-u7orhlVG/`, `.tmp/m1-audit-ZA1X9YWx/`,
+`.tmp/m1-audit-fix-qBdRWohh/`, and `.tmp/r1-full-wZrjLaVN/`.
+
+These are M1 synthetic/component checks for initial portions of AT-12 and
+AT-22–AT-26, not claims of completed city scenarios. M2 map, routing, dependency
+and observation implementation is now in progress. Earlier “next gate” text
+records the M0 checkpoint; this entry supersedes that checkpoint's status.
