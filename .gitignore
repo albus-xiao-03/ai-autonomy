@@ -221,3 +221,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Preserved agent scratch work and local development dependencies
+/.tmp/
+node_modules/
