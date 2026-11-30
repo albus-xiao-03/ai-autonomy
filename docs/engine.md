@@ -92,3 +92,23 @@ output must use a separate directory. New live runs always get new IDs.
 Additional recorded lifecycle kinds require explicit handlers, not ignored input.
 Live inference is disabled by the replay factory. M7 supplies inference handlers;
 M10 verifies full city replay and export reconstruction.
+
+## Lifecycle extension and active-context retention
+
+Trusted components may register `terminal_hooks(transaction, reason)` to close
+pending domain work inside the terminal transaction, and
+`action_outcome_hooks(transaction, proposal, disposition)` to account for a newly
+accepted/rejected action before immediate removal evaluation. Duplicate retries
+and conflicting identity reuse do not invoke outcome hooks or double-count a
+model opportunity. Hooks stage changes only; asynchronous transport cancellation
+occurs outside the engine. System failures that prevent a terminal transaction
+require the owning transport runner to cancel work without using the failed log.
+
+After a nonsuccessful deadline barrier, the engine retires in-memory snapshots
+whose decision windows have expired. Exact input and provenance remain in the
+append-only decision.snapshot audit records; retirement records retain their
+IDs/digests. A successful civic barrier finalizes immediately without later
+retirement. Pause freezes retirement. Late proposals receive decision_expired,
+not a fresh context, and idempotent request dispositions remain retained. This
+bounds active snapshot storage by decision lifetime rather than total run time;
+report/request retention and complete workload memory remain M10 measurements.
