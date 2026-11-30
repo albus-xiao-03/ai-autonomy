@@ -127,6 +127,31 @@ from full integrated M10 qualification. Model tags are mutable: each run verifie
 the digest. A technically valid response does not imply good political judgment.
 Endpoint credentials and unrelated host settings never belong in logs.
 
+The CPU reference profile requires a bounded prompt cache in the Ollama daemon's
+environment. Start that daemon with:
+
+```sh
+LLAMA_ARG_CACHE_RAM=2048 ollama serve
+```
+
+The value is MiB and limits the bundled llama.cpp server's prompt cache. It does
+not reduce the 16,384-token model context, change output budgets or replace the
+separate KV buffer. Ollama inherits this variable when launching its model child.
+Set it in the actual service environment if Ollama is managed by a service;
+exporting it in another shell cannot update an already running daemon. After a
+controlled restart and a real request, verify that the runner log reports a
+2,048 MiB prompt-cache limit. The installed `llama-server --help` documents
+`--cache-ram` and `LLAMA_ARG_CACHE_RAM`; checking only the parent environment is
+insufficient evidence that a child applied the setting.
+
+The default 8,192 MiB prompt cache caused a kernel-confirmed global OOM kill in
+the reference sandbox after earlier windows had passed. That failed environment
+remains recorded and is not supported. The revised 0.10.3 candidate keeps all
+model, context, output, driver and timing settings, requires the 2,048 MiB cache,
+and must pass all three fresh windows with the warm backend retained between
+them. The published capacity report determines support; a cache setting alone
+does not establish it.
+
 ## Compatibility evidence and limits
 
 Temporary checks and build products are preserved in
