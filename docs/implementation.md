@@ -295,7 +295,7 @@ and exports; 26 structural negative cases were rejected. Cross-field, chronology
 hash-chain, knowledge and resource constraints remain authoritative runtime checks.
 
 Full workload measurement is still required before completion. Candidate
-`boston-cpu-integrated-98r2l@0.10.2` uses eight CPU threads and 1–2× playback,
+`boston-cpu-integrated-98r2l@0.10.3` uses eight CPU threads and 1–2× playback,
 retaining cadence 120s/expiry 360s and all 100 residents. The declared primary
 window is `[121,3121)` after one cadence of warm-up, with outcomes observed through
 3,360 seconds, at minimum/intermediate/maximum playback. It includes active
@@ -315,3 +315,15 @@ the three failed exact inputs at a 384-token mayor cap completed all three with
 195–207 output tokens. Version 0.10.2 changes only the mayor output budget and
 profile version; all full windows require fresh qualification with unchanged
 acceptance thresholds.
+
+Version 0.10.2 completed both maximum and intermediate windows with 25/25 timely
+validations for each actor, zero technical loss and passing browser/engine gates.
+Its following minimum-speed run encountered a kernel-confirmed global OOM kill
+of the model process. The default 8,192 MiB prompt cache exhausted memory beside
+the 1,792 MiB KV buffer and application/browser. This invalidates the complete
+environment qualification even though one failure might fall below the numerical
+loss threshold. Attempt 4's passing windows and stopped 1× run remain preserved.
+Candidate 0.10.3 requires `LLAMA_ARG_CACHE_RAM=2048` in the Ollama daemon's
+environment, with model/context/output/cadence/driver settings unchanged. The
+actual child setting and cache eviction must be verified, followed by all three
+fresh windows without resetting the backend between them.
