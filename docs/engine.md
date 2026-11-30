@@ -112,3 +112,12 @@ retirement. Pause freezes retirement. Late proposals receive decision_expired,
 not a fresh context, and idempotent request dispositions remain retained. This
 bounds active snapshot storage by decision lifetime rather than total run time;
 report/request retention and complete workload memory remain M10 measurements.
+
+Delivery hooks run inside the observation transaction so independent dispatch
+can react to newly received evidence without scanning privileged incident truth.
+State-change hooks run after each phase 2–4 domain mutation and before the
+already-effective removal check. Civic continuity uses this hook to start/reset
+timers and schedule deadlines. Hooks do not run for admission/audit-only
+transactions or settle future deadlines; the phase-1 barrier remains unique.
+Canonical state hashing reads the isolated candidate directly, avoiding an
+additional recursive serialization copy while preserving both ownership copies.
