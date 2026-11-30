@@ -1,0 +1,46 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0",
+      "default": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "command_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Command Id",
+      "type": "string"
+    },
+    "command": {
+      "enum": [
+        "pause",
+        "resume",
+        "stop",
+        "playback"
+      ],
+      "title": "Command",
+      "type": "string"
+    },
+    "rate": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Rate"
+    }
+  },
+  "required": [
+    "command_id",
+    "command"
+  ],
+  "title": "OperatorCommand",
+  "type": "object"
+}
