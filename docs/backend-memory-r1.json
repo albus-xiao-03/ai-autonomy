@@ -1,0 +1,345 @@
+{
+  "schema_version": "1.0.0",
+  "record_type": "r1_backend_memory_configuration_evidence",
+  "result": "Bounded-cache activation and representative screen passed independent review. This screen does not itself qualify the complete workload; complete qualification is documented separately in the capacity report.",
+  "scope": "Ollama 0.40.19 CPU runner, bundled llama.cpp revision 52f6e0247; only the daemon prompt-cache RAM setting changed. Model selection, exact recorded actor inputs, current production output grammar, context/output limits, threads and request options were retained.",
+  "previous_failure": {
+    "profile_version": "0.10.2",
+    "artifact_directory": ".tmp/integrated-m10-XtIAVmTi/attempt4/backend-oom-diagnostic",
+    "summary_sha256": "8f189ef8e6acec9ed3c0a9572344d118dcd349ba7459698300d9a69e0594fa8c",
+    "kernel_log_sha256": "dcc30af26265668b1e511ac0ab1311ac8ac3582616e027b6b61e72f7a69bd2ed",
+    "wall_time_utc": "2026-11-30T20:58:57Z",
+    "run_id": "df0f3246188b4036aab167b2f643f1e4",
+    "sim_time": 302,
+    "kernel_outcome": "global OOM killed llama-server PID 1036",
+    "killed_runner_anon_rss_kib": 10341344,
+    "configured_prompt_cache_mib": 8192,
+    "active_context_kv_mib": 1792,
+    "consequence": "The preceding 2x and 1.5x windows passed their gates, but this failure invalidated the complete 0.10.2 environment envelope. Automatic Ollama recovery and a low aggregate failure rate do not qualify a memory-unsafe profile."
+  },
+  "selected_configuration": {
+    "candidate_profile_version": "0.10.3",
+    "daemon_environment": {
+      "LLAMA_ARG_CACHE_RAM": "2048"
+    },
+    "unit": "MiB",
+    "purpose": "Maximum saved prompt-cache budget; distinct from active context/KV memory and not a total-process RSS cap.",
+    "startup_example": "LLAMA_ARG_CACHE_RAM=2048 ollama serve",
+    "application": "Set before launching the daemon; its llama-server child inherits the environment. Restarting an idle daemon is required to change an existing daemon environment. Ordinary chat launch in this pinned release does not override cache-ram.",
+    "source_support": {
+      "ollama_environment_inheritance": "https://github.com/ollama/ollama/blob/v0.40.19/llm/llama_server.go#L509-L539",
+      "bundled_cache_option": "https://github.com/ggml-org/llama.cpp/blob/52f6e0247a5a7b0aecaa8e70ac128f6942899c4c/common/arg.cpp#L1698-L1706",
+      "bundled_server_documentation": "https://github.com/ggml-org/llama.cpp/blob/52f6e0247a5a7b0aecaa8e70ac128f6942899c4c/tools/server/README.md#L169"
+    },
+    "retained_active_context_tokens": 16384,
+    "retained_active_context_kv_mib": 1792,
+    "retained_cpu_threads": 8,
+    "retained_parallel_requests": 1,
+    "retained_output_tokens": {
+      "mayor": 384,
+      "resident": 192
+    },
+    "retained_model": "qwen3:0.6b",
+    "retained_model_digest": "7df6b6e09427a769808717c0a93cadc4ae99ed4eb8bf5ca557c90846becea435",
+    "retained_full_workload_parameters": {
+      "population": 100,
+      "rule_residents": 98,
+      "llm_residents": 2,
+      "llm_mayors": 1,
+      "inference_cadence_seconds": 120,
+      "snapshot_expiry_seconds": 360,
+      "rule_cadence_seconds": 300,
+      "waiting_and_holding_queue_capacities": 8,
+      "playback_bounds": [
+        1,
+        2
+      ]
+    },
+    "qualification_effect": "A new versioned environment requires complete repeated measurement. This screen confers no supported-profile qualification."
+  },
+  "observed_activation": {
+    "daemon_pid": 35051,
+    "runner_pid": 35306,
+    "runner_start_ticks": 5861892,
+    "runtime_env_value": "2048",
+    "startup_logged_cache_limit_mib": 2048,
+    "maximum_logged_cache_state_mib": 2045.42,
+    "explicit_eviction_lines": [
+      "srv         alloc:  - making room for prompt cache entry, removing oldest entry (size = 609.611 MiB)"
+    ],
+    "immutable_log": {
+      "path": ".tmp/ollama-cache-screen-amcnoi11/screen-complete-ollama.log",
+      "bytes": 60404,
+      "sha256": "f04ca0b422c11e5adcbbf088d063353a76777fe757536757d3d058dc28388a38"
+    },
+    "same_runner_through_screen": true,
+    "oom_counters_before": {
+      "oom": 0,
+      "oom_kill": 1,
+      "oom_group_kill": 0
+    },
+    "oom_counters_after": {
+      "oom": 0,
+      "oom_kill": 1,
+      "oom_group_kill": 0
+    }
+  },
+  "representative_screen": {
+    "source_run_id": "25e0547ac06d43aa9829fe8660897e8e",
+    "source_engine_build": "82174a822260ed3dafb31a52d76d54e0ee966c40f7d8ca2e0342d9d9a18bb600",
+    "requests": 12,
+    "actors": 3,
+    "method": "Four captured stages for the mayor and each resident; exact recorded messages/options and matching production grammar, sequential requests, no browser and no live simulation pacing. Validity checks concern response envelopes/schema, not reconstructed domain outcomes.",
+    "all_complete_untruncated_strict": true,
+    "role_wall_seconds": {
+      "mayor": {
+        "count": 4,
+        "median": 16.51058542699684,
+        "p95_nearest_rank": 19.95883013599814,
+        "maximum": 19.95883013599814,
+        "minimum": 14.584725492997677
+      },
+      "resident": {
+        "count": 8,
+        "median": 9.05947590049982,
+        "p95_nearest_rank": 11.754545724004856,
+        "maximum": 11.754545724004856,
+        "minimum": 6.010957738006255
+      }
+    },
+    "three_actor_cycle_wall_seconds": [
+      37.62296274000255,
+      34.97076897400984,
+      32.19072796299588,
+      36.03288289599004
+    ],
+    "cycle_comparison": {
+      "cadence_wall_seconds": 60,
+      "slowest_observed_cycle_seconds": 37.62296274000255,
+      "difference_seconds": 22.37703725999745,
+      "interpretation": "Unpaced browser-absent screen; this difference is not a guaranteed full-load latency margin. Full browser/domain windows must qualify the unchanged thresholds."
+    },
+    "cases": [
+      {
+        "case": 1,
+        "role": "mayor",
+        "actor": "25e0547ac06d43aa9829fe8660897e8e/mayor/1",
+        "boundary": 121,
+        "wall_seconds": 19.95883013599814,
+        "output_tokens": 73,
+        "input_options_grammar_unchanged": true,
+        "strict_complete_response": true,
+        "snapshot_created_at": 121
+      },
+      {
+        "case": 2,
+        "role": "resident",
+        "actor": "25e0547ac06d43aa9829fe8660897e8e/resident/100",
+        "boundary": 121,
+        "wall_seconds": 9.010256721005135,
+        "output_tokens": 104,
+        "input_options_grammar_unchanged": true,
+        "strict_complete_response": true,
+        "snapshot_created_at": 121
+      },
+      {
+        "case": 3,
+        "role": "resident",
+        "actor": "25e0547ac06d43aa9829fe8660897e8e/resident/99",
+        "boundary": 121,
+        "wall_seconds": 8.653875882999273,
+        "output_tokens": 101,
+        "input_options_grammar_unchanged": true,
+        "strict_complete_response": true,
+        "snapshot_created_at": 181
+      },
+      {
+        "case": 4,
+        "role": "mayor",
+        "actor": "25e0547ac06d43aa9829fe8660897e8e/mayor/1",
+        "boundary": 901,
+        "wall_seconds": 17.205265511998732,
+        "output_tokens": 79,
+        "input_options_grammar_unchanged": true,
+        "strict_complete_response": true,
+        "snapshot_created_at": 961
+      },
+      {
+        "case": 5,
+        "role": "resident",
+        "actor": "25e0547ac06d43aa9829fe8660897e8e/resident/100",
+        "boundary": 901,
+        "wall_seconds": 11.754545724004856,
+        "output_tokens": 101,
+        "input_options_grammar_unchanged": true,
+        "strict_complete_response": true,
+        "snapshot_created_at": 961
+      },
+      {
+        "case": 6,
+        "role": "resident",
+        "actor": "25e0547ac06d43aa9829fe8660897e8e/resident/99",
+        "boundary": 901,
+        "wall_seconds": 6.010957738006255,
+        "output_tokens": 31,
+        "input_options_grammar_unchanged": true,
+        "strict_complete_response": true,
+        "snapshot_created_at": 901
+      },
+      {
+        "case": 7,
+        "role": "mayor",
+        "actor": "25e0547ac06d43aa9829fe8660897e8e/mayor/1",
+        "boundary": 1801,
+        "wall_seconds": 14.584725492997677,
+        "output_tokens": 50,
+        "input_options_grammar_unchanged": true,
+        "strict_complete_response": true,
+        "snapshot_created_at": 1801
+      },
+      {
+        "case": 8,
+        "role": "resident",
+        "actor": "25e0547ac06d43aa9829fe8660897e8e/resident/100",
+        "boundary": 1801,
+        "wall_seconds": 9.108695079994504,
+        "output_tokens": 101,
+        "input_options_grammar_unchanged": true,
+        "strict_complete_response": true,
+        "snapshot_created_at": 1801
+      },
+      {
+        "case": 9,
+        "role": "resident",
+        "actor": "25e0547ac06d43aa9829fe8660897e8e/resident/99",
+        "boundary": 1801,
+        "wall_seconds": 8.497307390003698,
+        "output_tokens": 101,
+        "input_options_grammar_unchanged": true,
+        "strict_complete_response": true,
+        "snapshot_created_at": 1861
+      },
+      {
+        "case": 10,
+        "role": "mayor",
+        "actor": "25e0547ac06d43aa9829fe8660897e8e/mayor/1",
+        "boundary": 2701,
+        "wall_seconds": 15.815905341994949,
+        "output_tokens": 82,
+        "input_options_grammar_unchanged": true,
+        "strict_complete_response": true,
+        "snapshot_created_at": 2761
+      },
+      {
+        "case": 11,
+        "role": "resident",
+        "actor": "25e0547ac06d43aa9829fe8660897e8e/resident/100",
+        "boundary": 2701,
+        "wall_seconds": 10.002890627998568,
+        "output_tokens": 101,
+        "input_options_grammar_unchanged": true,
+        "strict_complete_response": true,
+        "snapshot_created_at": 2761
+      },
+      {
+        "case": 12,
+        "role": "resident",
+        "actor": "25e0547ac06d43aa9829fe8660897e8e/resident/99",
+        "boundary": 2701,
+        "wall_seconds": 10.214086925996526,
+        "output_tokens": 101,
+        "input_options_grammar_unchanged": true,
+        "strict_complete_response": true,
+        "snapshot_created_at": 2701
+      }
+    ],
+    "current_schema_probe_engine_build": "a82403e2457970fd9413b1668d0fa79eb35d9d44183faafb651c07ee503f31b5",
+    "selection_boundaries_simulated_seconds": [
+      121,
+      901,
+      1801,
+      2701
+    ]
+  },
+  "memory_evidence": {
+    "runner_lifetime_peak_hwm_kib": 4609016,
+    "late_start_peak_sampled_rss_kib": 4489736,
+    "late_start_sample_count": 207,
+    "minimum_sampled_memavailable_kib": 6361564,
+    "harness_correction": {
+      "original_process_assertion_passed": false,
+      "cause": "Original monitor inspected only parent main-thread children; Go spawned runner from a different thread. Empty runner list and zero RSS in original probe-result.json are invalid measurements.",
+      "corrected_evidence": ".tmp/ollama-cache-screen-amcnoi11/runner-observation-correction.json",
+      "whole_runner_lifetime_peak_hwm_kib": 4609016,
+      "late_start_sampled_rss_peak_kib": 4489736,
+      "late_sample_count": 207,
+      "minimum_memavailable_full_probe_kib": 6361564,
+      "method": "Kernel VmHWM covers the fresh runner since its creation; direct PID RSS samples cover only the final probe segment. Original full-probe MemAvailable samples remain valid."
+    },
+    "interpretation": "The kernel VmHWM covers this freshly loaded runner lifetime. Direct-PID RSS sampling began late; its peak is not claimed as a full-probe sampled maximum. Original main-thread-child discovery missed the Go-thread-created runner, so original zero-RSS data and its terminal assertion failure are preserved as invalid monitoring evidence. Model requests were unaffected."
+  },
+  "qualification_protocol": "All three complete workload/browser windows must be rerun under version 0.10.3 with the same numerical participation/rendering/throughput gates. One initial cold load is permitted; keep the backend warm across subsequent windows. Track runner PID/start identity and OOM counters throughout, including boundaries, without hiding restarts or resets.",
+  "primary_sources": [
+    {
+      "name": "ollama-server-go",
+      "url": "https://raw.githubusercontent.com/ollama/ollama/v0.40.19/llm/server.go",
+      "status": 200,
+      "bytes": 8836,
+      "sha256": "43aa2df6b1be6f798e38060186224e93736c4799624463871b701cb8008d27a3"
+    },
+    {
+      "name": "llama-arg-cpp",
+      "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/52f6e0247a5a7b0aecaa8e70ac128f6942899c4c/common/arg.cpp",
+      "status": 200,
+      "bytes": 228919,
+      "sha256": "9cc26c302abc52870ac13fff38a7970c56d505316b07a4f4cdc924ecfdfbfe57"
+    },
+    {
+      "name": "llama-server-context-cpp",
+      "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/52f6e0247a5a7b0aecaa8e70ac128f6942899c4c/tools/server/server-context.cpp",
+      "status": 200,
+      "bytes": 309965,
+      "sha256": "3248652e419d73d0bc18dd32a2c8aab9f6fe6eec691394ae0232517073ab26d3"
+    },
+    {
+      "name": "llama-server-readme",
+      "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/52f6e0247a5a7b0aecaa8e70ac128f6942899c4c/tools/server/README.md",
+      "status": 200,
+      "bytes": 144933,
+      "sha256": "d1c8314335baa568d28ecbf2869a2dd3bc6699d2ecee574fba1650ddc0746ee2"
+    },
+    {
+      "name": "ollama-llama-server-go",
+      "url": "https://raw.githubusercontent.com/ollama/ollama/v0.40.19/llm/llama_server.go",
+      "bytes": 95150,
+      "sha256": "7bfe40e24b23c2b3098533effc96d796dbdd3b3247c4f35700389d227f5cc8fc",
+      "relevant_lines": [
+        509,
+        539
+      ]
+    },
+    {
+      "name": "installed-llama-server-help",
+      "path": ".tmp/ollama-cache-screen-amcnoi11/llama-server-help.txt",
+      "command": "/usr/local/lib/ollama/llama-server --help",
+      "bytes": 64006,
+      "sha256": "d56492216fc0c9d191325276436941a8e2e19345f655f37698f7b8a1c74498bf"
+    }
+  ],
+  "artifacts": {
+    ".tmp/ollama-cache-screen-amcnoi11/probe-result.json": "13c8db719e525656e108ea3c308bee61ea858895e7ceb7235fd9fb148e652692",
+    ".tmp/ollama-cache-screen-amcnoi11/probe-result-corrected.json": "22efaafd206d8547ab07b663e6aa0631d542e5513b3527c287602cc6144d19fc",
+    ".tmp/ollama-cache-screen-amcnoi11/runner-observation-correction.json": "4e61576d0fa8ce952cbb901e2a91ea3472706e2b22d8f09ac21d538c24d5dd97",
+    ".tmp/ollama-cache-screen-amcnoi11/runner-identity.json": "f3fd097ad312b925040e5738e33d64e333a99a214f5ccf5abf3a8edd25c86d9d",
+    ".tmp/ollama-cache-screen-amcnoi11/restart.json": "d31663e2ec33a5d32763603008a1cc2bf1c0a6ca24dec2991b77f179ae4328ee",
+    ".tmp/ollama-cache-screen-amcnoi11/screen-log-preservation.json": "bc44c323a7a4ba1c7e9005fbfbf54cbefe5423f5439258072cc73ae5677d9c4c",
+    ".tmp/ollama-cache-screen-amcnoi11/screen-complete-ollama.log": "f04ca0b422c11e5adcbbf088d063353a76777fe757536757d3d058dc28388a38",
+    ".tmp/ollama-cache-screen-amcnoi11/llama-server-help.txt": "d56492216fc0c9d191325276436941a8e2e19345f655f37698f7b8a1c74498bf"
+  },
+  "independent_review": {
+    "path": ".tmp/qa-full-FF1seQD8/m10/cache2048-review/result.json",
+    "sha256": "cd38800811908a84188171c49b276b3bead52aefbdca30df87a14402c68174c5",
+    "passed": true,
+    "verdict": "GO for new full healthy windows; screen alone does not qualify capacity"
+  }
+}
