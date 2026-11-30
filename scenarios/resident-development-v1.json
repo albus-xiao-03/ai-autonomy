@@ -1,0 +1,27 @@
+{
+  "schema_version": "1.0.0",
+  "scenario_id": "boston-resident-development",
+  "scenario_version": "0.3.0",
+  "qualification": "unqualified",
+  "map_id": "boston-compact",
+  "map_version": "1.0.0",
+  "seed": 1,
+  "horizon_seconds": 2592000,
+  "residents": {
+    "rule_count": 50,
+    "llm_count": 50,
+    "initial_satisfaction": 70.0,
+    "complaint_threshold": 40.0,
+    "protest_threshold": 70.0,
+    "exit_threshold": 55.0,
+    "persistence_seconds": 180,
+    "complaint_cooldown_seconds": 600,
+    "cadence_seconds": 60,
+    "walk_meters_per_second": 1.4,
+    "organizing_radius_meters": 180.0,
+    "income_cents": 20000,
+    "initial_cash_cents": 100000,
+    "income_period_seconds": 86400,
+    "living_cost_cents": 10000
+  }
+}
