@@ -1,0 +1,74 @@
+{
+  "$defs": {
+    "JsonValue": {}
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "record_type": {
+      "const": "entity_history",
+      "title": "Record Type",
+      "type": "string"
+    },
+    "run_id": {
+      "title": "Run Id",
+      "type": "string"
+    },
+    "entity_id": {
+      "title": "Entity Id",
+      "type": "string"
+    },
+    "final_record": {
+      "additionalProperties": {
+        "$ref": "#/$defs/JsonValue"
+      },
+      "title": "Final Record",
+      "type": "object"
+    },
+    "event_ids": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Event Ids",
+      "type": "array"
+    },
+    "first_referenced_at": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "First Referenced At"
+    },
+    "last_referenced_at": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Last Referenced At"
+    }
+  },
+  "required": [
+    "schema_version",
+    "record_type",
+    "run_id",
+    "entity_id",
+    "final_record",
+    "event_ids",
+    "first_referenced_at",
+    "last_referenced_at"
+  ],
+  "title": "EntityHistory",
+  "type": "object"
+}
