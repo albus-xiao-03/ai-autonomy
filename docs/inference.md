@@ -205,3 +205,25 @@ than the M7a fixtures. Following that failed screen, applicability filtering was
 tightened as described above. The frozen M7a evidence remains unchanged; revised
 full-run code, settings and prompts require new measured evidence. No running
 profile silently changes its cadence, expiry, driver assignments or model limits.
+
+
+## Actual backend fault and recovery evidence
+
+[The R1 resilience report](resilience-r1.json) records an independently reviewed
+full-city run through real HTTP 503 failures and delayed, unmodified Ollama
+responses. This fixture had 94 rule residents, six LLM residents and the mayor,
+with a 100-second inference cadence, 150-second expiry, bounded queues and
+explicit 2x-to-1x playback recovery. It is fault-handling evidence, not
+healthy-profile capacity qualification.
+
+An actual mayor response arrived while paused without simulated aging; the
+communications failure at time 2 canceled it before restoration. Rules, dispatch,
+finance, a hazard and a civic deadline continued during the 503 episode. All seven
+LLM actors produced fresh timely responses after recovery, the participation
+warning cleared at 457, and actual choices committed for both roles by 523. Domain
+rejections remain model judgments. The proxy held a final actual output for
+40 wall seconds and forwarded it after stop at 539; finalized audit hashes and
+world state stayed unchanged. The report includes model/build identities, exact fixture
+settings, per-actor recovery, ledger reconciliation, bounded-queue evidence and
+independent review references. Raw audits, prompts, outputs and the temporary
+harness remain under `.tmp/r1-live-resilience-v3-l2e3crey/`.
