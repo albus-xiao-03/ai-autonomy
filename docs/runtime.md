@@ -58,7 +58,7 @@ resolved immutable geometry is saved with the configuration and in audit metadat
 The CLI accepts the same inline map in a profile, and the browser can load a local
 map JSON file before starting. Runtime map edits are not an operator command.
 
-The full integrated measurement candidate is
+The measured full integrated reference profile is
 `boston-cpu-integrated-98r2l@0.10.3`: 98 rule plus two LLM residents, rule/physical
 cadence 300 seconds, and initial satisfaction/authority 70. Population remains
 one hundred and assignments remain fixed. The earlier 50/50 development profile
@@ -72,9 +72,18 @@ queue timeout 120 seconds and wall request timeout sixty seconds. Shared limits
 are concurrency one, eight queue slots, eight held responses, one outstanding
 decision per actor, two selected delivered observations and no selected memory.
 Self history and static actionable sites remain in the exact frozen input.
-Candidate playback spans 1–2 simulated seconds per wall second, initially one.
+Reference playback spans 1–2 simulated seconds per wall second, initially one.
 These fields do not self-certify performance: measured evidence establishes the
 supported envelope, and new/modified configurations remain unqualified.
+
+The [capacity report](capacity-r1.md) records completed 1×, 1.5× and 2× windows
+on the exact measured source and environment. Each spans 3,360 simulated seconds,
+with 25 selected opportunities per inference actor; all 225 reached timely
+validation with zero technical loss. Steady achieved pace was 0.9998×, 1.4998×
+and 1.8289× respectively. At requested 2×, whole-run pace was 1.7861×, below 90%
+of requested speed; the passing 90% gate applies to the predefined steady
+window. Daily fiscal boundaries and month-long throughput remain unmeasured by
+these short reference runs.
 
 The reference backend must start with `LLAMA_ARG_CACHE_RAM=2048`, limiting its
 prompt cache to 2,048 MiB. This is an Ollama child-process setting, separate from
@@ -87,8 +96,8 @@ responses ended as incomplete JSON at the 192-token cap, producing 12% technical
 loss against the fixed 10% limit. Both residents reached timely validation for
 all 25 opportunities. Independent QA confirmed the truncation. Repeating those
 three exact inputs with a 384-token mayor budget produced complete, schema-valid
-responses using 195–207 tokens. The larger budget is a new candidate, not a
-retroactive pass; all three playback windows must be measured again. Failed-run
+responses using 195–207 tokens. The larger budget required three new playback
+windows; it did not turn the failed run into a pass. Failed-run
 evidence remains in `.tmp/integrated-m10-XtIAVmTi/attempt3/`, and the separate
 diagnostic screen is `.tmp/m10-budget-screen-MXnxdoZj/`.
 
@@ -99,7 +108,9 @@ global memory exhaustion with 10,341,344 KiB of anonymous RSS. Its default
 application/browser. The run was stopped and preserved; a low aggregate loss
 rate does not qualify that environment. Version 0.10.3 retains every model and
 simulation parameter while requiring the bounded backend cache. All three
-windows must be measured again with the backend kept warm between them.
+windows were repeated with one continuous model process and no new OOM event or
+unexpected replacement. The actual cache limit and frozen source/configuration
+were verified before and after the sequence.
 
 All remaining domain numbers are explicit in their settings and documented in
 [resident rules](residents.md), [dispatch](dispatch.md), [government](government.md),
