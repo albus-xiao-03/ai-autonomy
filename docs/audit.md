@@ -126,3 +126,18 @@ The prewritten rollback/guard protocol fixes that case. The fresh regression in
 55 cases, and four additional cases for guard-removal sync failure, rollback
 rename failure, engine-origin failure and a late failure after finalization.
 Independent rerun `.tmp/qa-full-FF1seQD8/audit-fixed-1/result.txt` passes 5/5.
+
+## Disk retention and analysis
+
+Production `AuditWriter` retains no historical event list in memory and keeps
+only its last commit for chain/time validation. Monotonic event/batch counters
+come from its manifest. Calling `.records` explicitly verifies and reads the
+disk stream; ordinary live appends do not reread it. `MemoryAudit` deliberately
+retains full history for isolated replay and temporary verification. Independent
+QA verifies thirty durable batches, contiguous identities, detached reads and
+the zero-event/one-commit writer cache. Complete offline analysis can require
+memory proportional to the audit; long-run world/entity/request history also
+remains retained. Reference measurements disclose those separate costs.
+
+See [exports](exports.md) for verified bundles, exact actor input provenance,
+separate later labels and the limitations of omitting prompts.
