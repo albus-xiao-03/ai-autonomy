@@ -308,7 +308,9 @@ def register_observations(engine, map_data: CityMap) -> None:
             actor = tx.state.entities.get(actor_id)
             channel = (
                 "local"
-                if actor and actor.get("kind") == "resident" and report["source"] == actor_id
+                if actor
+                and actor.get("kind") == "resident"
+                and report["source"] in {actor_id, "civic_registry"}
                 else "communication"
             )
             reason = None
