@@ -20,14 +20,45 @@ Baseline evidence is preserved in `.tmp/r1a-root-3ra6r2yy/baseline.json`.
 The prior R1 acceptance and capacity reports describe that implementation;
 they do not qualify the proposed refactor.
 
+## Clean pause — December 1, 2026
+
+The owner requested a temporary pause after the current step and will provide
+a GPU-accelerated Ollama endpoint. **Work is paused. The remote service must not
+be configured by the agent.** No remote endpoint was contacted or configured.
+
+The already-running 384-token compiler pass finished, its results were
+independently reconciled, and the local probe daemon and runner were stopped.
+At 08:16:58 UTC, their processes, private mount namespace and listening/connected
+sockets were absent; no probe worker or in-flight attempt remained. The original
+environment had no running daemon. Protected model snapshots, all intermediate
+artifacts and unsuccessful attempts remain preserved. The authoritative shutdown
+record is
+`.tmp/r1a-g2-v1-4b0f92_7/deployment-v3-vdu6fox2/pause-cleanup-result-v2.json`.
+
+Development/testing used **`qwen3:0.6b`, Q4_K_M, Ollama 0.40.19, CPU-only**.
+Its full model selector was
+`sha256-7df6b6e09427a769808717c0a93cadc4ae99ed4eb8bf5ca557c90846becea435`.
+The [v1 feasibility report](r1a-feasibility.md) records the exact experiment,
+costs, limits and independent verification. Both the 192- and 384-token
+passes produced zero valid programs out of 50 and failed the compiler gate.
+This result concerns that frozen encoding/backend, not all possible R1a designs.
+There was no ordinary-city continuation or production refactor.
+
+On explicit resume, first establish the owner-supplied endpoint and its
+read-only model/version/identity information. Service configuration remains the
+owner's responsibility. A changed backend or output encoding needs separately
+frozen evidence; prior failures and cost uncertainty must remain visible.
+No new experiment, automatic retry, allocation extension or dependent stage
+was scheduled during this pause.
+
 ## Gate status
 
 | Gate | Status and dependency |
 | --- | --- |
 | A0 — adopt and freeze contracts | PASS: adopted clauses independently reviewed; narrowed G1 permits bounded G2 only; contracts and separate allocations frozen below. |
-| A1 — bounded usefulness and deployment | NOT_RUN: requires the reviewed G1 screen and a frozen probe protocol. |
-| A2–A5 — engine/history, coordinator, plans, provenance and inspection | NOT_RUN: production changes require a passing A1 usefulness/deployment gate. |
-| A6 — integration and qualification | NOT_RUN: requires A1–A5 and the fixed campaigns below. |
+| A1 — bounded usefulness and deployment | FAIL for v1 compiler feasibility: both complete passes produced 0/50 valid plans; deployment probe passed its bounded checks, but useful reuse/net-cost plausibility did not. |
+| A2–A5 — engine/history, coordinator, plans, provenance and inspection | NOT_RUN: A1 did not pass; owner has paused work. |
+| A6 — integration and qualification | NOT_RUN: A1–A5 did not complete; owner has paused work. |
 
 Historical applicability candidates are not generated plans, accepted uses or
 measured savings. The narrowed G1 screen uses the primary 1.5× historical run,
@@ -45,9 +76,13 @@ raw opportunity and snapshot records. It does not pass practical usefulness.
 Evidence: `.tmp/r1a-g1-exposure-v3-xh4o9vwo/` and independent
 `.tmp/r1a-independent-g1-o3nzyq2t/`. The latter also records the independent
 P1–P6 review: no semantic defect, all 55 requirement and 20 primary acceptance
-IDs retained. Actual post-action activation, valid model output and measured
-net-cost plausibility remain G2 obligations. No backend attempt or production
-refactor has been run for R1a at this stage.
+IDs retained. G2 subsequently recorded 153 actual attempts: three setup/fault
+calls, 100 paired compiler calls and 50 larger-output calls. All have a recorded
+result. The 150 compiler calls have complete cost metrics; the deliberate restart
+fault retains unknown cost. All 356 existing R1 regression tests pass on the
+unchanged production build. Actual source activation, ordinary useful reuse and
+all 98 production R1a acceptance scenarios remain NOT_RUN. Temporary helper
+checks and a passing R1 regression do not qualify the unimplemented refactor.
 
 ## Frozen contracts and finite allocations
 
@@ -68,8 +103,8 @@ Actual and uncertain backend attempts count across both roles. The first
 reached limit stops that allocation, preserving failures and marking incomplete
 cases NOT_RUN. There is no borrowing between allocations or replacement of
 unfavorable cells. Every allocation gets a recorded start/deadline and attempt
-ledger before execution; no investigation timer is running merely because this
-document records the future ceilings.
+ledger before execution. A1 v1 was closed within its ceiling after the failed
+compiler gate and clean pause; the remaining allocations have not started.
 
 | Allocation | Wall/attempt/resource ceiling | Required scope |
 | --- | --- | --- |
