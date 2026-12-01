@@ -79,7 +79,13 @@ replans from the unit's last committed location; it cannot turn the old route
 into direct travel through closed roads. Every unit owns at most one assignment.
 
 On-scene inspection creates new, delayed confirmed reports from the responder's
-actual location. It does not read remote hidden incidents. Work duration is
+actual location and current incident conditions. Resolved, closed, canceled or
+removed incidents do not generate a new symptom confirmation. A source-bound
+utility incident also requires its own matching physical fault on a live target;
+another fault at the same site cannot confirm a repaired incident. Hazard expiry
+alone does not remove a persistent fault. Reports created before repair retain
+their original content and observation time even if delivery occurs afterward.
+Inspection does not read remote hidden incidents. Work duration is
 `ceil(work_seconds × reported_severity / staffing)`, at least one second, with
 `work_seconds = 120` initially. Response effectiveness declines with elapsed
 report-to-completion time using `max(0.1, 1 - elapsed / (6 × aging_seconds))`,
