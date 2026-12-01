@@ -88,7 +88,11 @@ multiplied by staffing relative to configured unit staffing, capped at one.
 EMT treatment can restore up to 40 health points scaled by effectiveness. FD
 suppresses fire spread or contains immediate gas/electrical danger; it does not
 undo structural damage or supply free utility repairs. Utility containment leaves
-`needs_repair` for the funded M6 repair system. PD contains crime threats.
+`needs_repair` while that incident's physical fault source remains on its target.
+Funded repair clears the flag and resolves the corresponding incident. A later
+response completion cannot reopen an already resolved, closed or canceled
+incident, and repairing one source does not clear another source's fault.
+PD contains crime threats.
 Affected residents receive a personal response-experience contribution scaled
 by effectiveness. The case resolves after its required service slots complete,
 then closes one second later. Units become available for other work.
@@ -112,9 +116,13 @@ Ordinary status/report queries do not use this action and do not spend authority
 
 Submission atomically creates an `urgent_request`, schedules its channel delivery,
 and debits `min(5, remaining positive authority)` in the selected bounded profile.
-Zero authority rejects before creating a channel submission. Debit arithmetic
-uses decimal values derived from the recorded score, with exact before/debit/
-after strings retained alongside numeric presentation values. The transaction
+Zero authority rejects before creating a channel submission. Authority is stored
+as a binary64 score. The exact configured debit is computed from the represented
+values; the remaining balance rounds downward to the greatest representable
+value no higher than that result. Thus even a positive subnormal configured
+cost strictly decreases authority; rounding can charge less than one additional
+floating-point spacing. Exact before/debit/after strings describe the actual
+committed balance change, alongside numeric presentation values. The transaction
 changes neither treasury nor satisfaction. Failure, refusal, scarcity and later
 closure do not refund the debit. Engine identity handling charges an identical
 logical retry once, rejects changed-content ID reuse, and charges a genuinely
