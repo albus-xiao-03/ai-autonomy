@@ -73,8 +73,11 @@ no emergency-unit assignment or political-procedure cancellation action.
 ## Projects and physical consequences
 
 Construction costs 250,000 cents and takes 3,600 working seconds; demolition
-costs 100,000 and takes 1,800. Each displaced occupant adds 5,000 cents. Full cost
-is reserved before queuing. Progress is evaluated every sixty seconds with two
+costs 100,000 and takes 1,800. Each household member displaced or physical visitor
+cleared adds 5,000 cents, counted once per person. Full known cost is reserved
+before queuing. Clearance reassesses actual arrivals and departures before work;
+it adjusts the reservation or pauses when additional clearance is unfunded.
+Progress is evaluated every sixty seconds with two
 work slots, usable crew access and funded department capacity. Interruption
 pauses elapsed work, retaining commitments; resumption does not credit downtime.
 Progress payments use exact cumulative integer fractions of the reserved cost.
@@ -87,10 +90,12 @@ and adds its recurring operating cost. The new ID reaches the mayor through the
 delayed completion report. Demolition removes the building as a tombstone,
 removes any constructed-facility operating cost and refreshes dependencies.
 
-Demolition clearance consumes the initial queued interval. Residents physically
-inside the footprint move to explicit temporary shelter immediately outside it;
-those already elsewhere are not teleported. Household displacement and housing
-experience are recorded. The site closes to public access and use when cleared;
+Demolition clearance consumes the initial queued interval. All residents
+physically inside the footprint, including visitors, move immediately outside it.
+Household members receive temporary shelter and recorded housing displacement;
+visitors retain their own home and housing status. Residents already elsewhere
+are not teleported, and sharing the site's road node alone does not imply
+physical occupancy. The site closes to public access and use when cleared;
 separate crew access remains subject to physical hazards. Cancellation after
 clearance preserves sunk relocation and displacement. If no demolition work has
 occurred the structure may reopen; a partly demolished canceled site stays closed.
