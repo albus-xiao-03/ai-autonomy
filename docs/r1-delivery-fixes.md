@@ -1,0 +1,102 @@
+# R1 independent delivery findings and corrections
+
+December 1, 2026. The six findings in the independent delivery review have been
+corrected. This work repairs R1; R1a remains terminated and no cache development
+was resumed. The original review and all unsuccessful reproductions remain
+preserved under ignored `.tmp/` paths.
+
+The review examined commit `f13b5d41bcb57c2f89243bf5aee49d2e5713f2c1` and placed
+delivery on HOLD despite the earlier 356-test pass. Its complete inventory is
+`.tmp/delivery-qa-Y4itpDZx/delivery-qa.json`. The additional camera-overlay
+observation is included in this correction scope.
+
+## Finding disposition
+
+| Finding | Correction | Verification |
+| --- | --- | --- |
+| AT-06: positive `1e-16` urgency costs left authority at 70 | Compute the exact target from represented values, round the remaining score downward to a representable binary64 value, and record the actual committed debit. Default integer charges and request idempotency are preserved. | Tiny/subnormal and partial balances, failed delivery, duplicate/new requests, exact replay and independent rational-arithmetic checks pass. |
+| AT-10: demolition left a commercial visitor inside the removed building | Clear every resident physically inside the footprint as well as accounting for registered households. Visitors keep their home/housing status. Reassess arrivals/departures and reserve the actual clearance cost before work; pause if additional clearance is unfunded. | Original independent reproduction, arrivals/departures, unrelated same-node bystanders, funding/cancellation, public closure and exact replay pass. |
+| AT-17: late FD completion reopened a physically repaired incident | Ignore settled incidents during response effects and resolution. Determine repair need from the incident's own physical fault source; funded repair clears that source's repair flag. | Both completion orders, default timings, gas/power failures, overlapping later sources and exact replay pass. |
+| OPS-01 / AT-20: browser silently rounded valid uint64 seeds | Preserve seed integer lexemes through configuration parsing, use BigInt for unsafe JavaScript integers and serialize them as exact JSON integers. Validate form values before submission; unsupported browsers fail explicitly instead of rounding. | `9007199254740993` and `18446744073709551615` remain exact through setup, advanced configuration, POST, backend acceptance and reopening; invalid values reject before POST. |
+| AT-21: HTTP 200 array/null-message envelopes stopped the city | Validate envelope/message types before field access, completion, content and token-count types; reject duplicate/nonfinite/invalid-Unicode/deep JSON through bounded malformed-output retry/fallback. | Both roles, no-retry/retry/recovery, continued city execution, complete durable runs and exact replay pass. |
+| UI-05: camera overlay showed failed cameras as active coverage | During a run, derive coverage from available, nonremoved camera entities. Before a run, label static coverage as a nominal map preview. | Healthy, native hurricane outage, controlled mixed/removed, restored and absent-camera displays pass. |
+
+Authority remains a bounded floating-point score. Rounding may debit less than
+one additional floating-point spacing to guarantee an actual positive change;
+the exact audit strings describe that actual change. This is a numerical
+correction, not a score-format or configuration-schema migration.
+
+## Verification evidence
+
+The corrected Python source build is
+`b6da867d71d10c37ac78ae41fb0cde11650170227211c1aeecc782f4492206c4`.
+The complete existing regression passed **356/356 cases in 14.38 seconds** on
+that build, with assertions unchanged and actual network connections blocked.
+Evidence: `.tmp/r1-delivery-regression-v2-etlqu68y/`. The first copied run had
+355 passes and one missing temporary output-directory failure; the corrected
+copy creates that directory without changing the test assertion. Both are kept.
+
+Additional targeted checks passed:
+
+- 28 malformed-envelope, bounded retry, recovery and replay cases:
+  `.tmp/r1-delivery-fixes-z3jvz_sg/envelope-final.xml`.
+- 19 authority/repair integration cases and four additional authority replay
+  cases: `.tmp/r1-delivery-dispatch-fix-6j6w74en/`. Before correction, the
+  corresponding 19-case suite had 16 failures and three passes.
+- 13 demolition clearance cases: `.tmp/r1-delivery-projects-oe7k5W9s/`.
+  Before correction, ten failed and three passed. The original delivery
+  reproduction also passes in
+  `.tmp/r1-delivery-fixes-z3jvz_sg/visitor-after.json`.
+- Independent dispatch/infrastructure review and 25 native urgency submissions
+  checked with exact rational arithmetic:
+  `.tmp/r1-delivery-dispatch-independent-_y08s61f/`.
+- Independent inference review and four supplementary malformed-envelope/replay
+  cases: `.tmp/r1-delivery-dispatch-fix-6j6w74en/envelope.xml`.
+- A separate final independent delivery review found no remaining defects and
+  passed 81 additional cases: 80 authority boundaries checked with exact rational
+  arithmetic and a departing visitor/new journey/stale callback case. It also
+  checked 106 exact seed round trips, six invalid forms and explicit rejection
+  when exact JSON serialization is unavailable:
+  `.tmp/r1-delivery-independent-3mg_zhuf/review.json`.
+
+Four public headless CLI runs exercised a real loopback HTTP fault server:
+array responses, null messages, excessive model-JSON nesting, and malformed
+responses followed by recovery. All reached their six-second simulated horizon
+with complete audits; both roles received the expected fallback or accepted
+response. All four then replayed exactly without inference. The fixture handled
+26 HTTP generation requests, not actual model calls. Evidence:
+`.tmp/r1-delivery-cli-v2-vq20bexw/`. The first fixture attempt encountered an
+audit commit marker in an event-only predicate; its successful application run
+and fixture failure are retained separately.
+
+Chromium 156.0.8078.114 checks cover exact seed entry/round trips, pre-submission
+validation, camera coverage, all six panels, mobile overflow and page errors.
+The browser uses controlled inference responses. Hurricane camera loss is a
+native simulation effect; mixed/restored/absent cameras are explicitly
+controlled presentation fixtures and do not claim physical repair evidence.
+The final browser evidence and owned-process closeout are in
+`.tmp/r1-delivery-web-final-5njtdp_p/`. Both large seeds also match the finalized
+native manifest configuration. Generic state responses retain ordinary JSON
+parsing, so unrelated observation fields named `seed` are not interpreted as
+run configuration. Final browser source hashes are:
+
+- `main.ts`: `4f2e2244f09a828382302b316a378d82e80bf11de1ee8fc8e417070c37ab9c6d`.
+- `seed.ts`: `81e0df2d4e7381a75d7ac6a262d4d4e06fc4b792f63f86f5b851f19217b1669c`.
+
+TypeScript checking, the production frontend build, Python Ruff and diff checks
+pass. All test harnesses are temporary and ignored; no permanent suite was added.
+
+## Acceptance and measurement limits
+
+These results close the six reported delivery defects. They do not replace
+the original full-workload capacity campaign. The three 3,360-second live
+1×/1.5×/2× windows and their FPS, backend continuity and original replay results
+remain tied to build
+`a82403e2457970fd9413b1668d0fa79eb35d9d44183faafb651c07ee503f31b5`
+and its recorded browser assets. Those windows were not rerun on this corrected
+build; no new performance qualification is claimed. See the
+[capacity report](capacity-r1.md) and [acceptance history](r1-acceptance.md).
+
+No real Ollama inference or remote service configuration was needed for these
+corrections. The R1 specification and approved implementation plan remain
+unchanged. Old raw evidence, failures and R1a termination records are preserved.
