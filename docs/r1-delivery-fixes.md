@@ -1,16 +1,60 @@
 # R1 independent delivery findings and corrections
 
-December 1, 2026. The six findings in the independent delivery review have been
-corrected. This work repairs R1; R1a remains terminated and no cache development
-was resumed. The original review and all unsuccessful reproductions remain
-preserved under ignored `.tmp/` paths.
+December 1, 2026. This report records the original six delivery corrections and
+the subsequent inspection-provenance correction. This work repairs R1; R1a
+remains terminated and no cache development was resumed. The original reviews
+and all unsuccessful reproductions remain preserved under ignored `.tmp/` paths.
 
 The review examined commit `f13b5d41bcb57c2f89243bf5aee49d2e5713f2c1` and placed
 delivery on HOLD despite the earlier 356-test pass. Its complete inventory is
 `.tmp/delivery-qa-Y4itpDZx/delivery-qa.json`. The additional camera-overlay
 observation is included in this correction scope.
 
-## Finding disposition
+## Follow-up: inspection provenance (AT-17, AT-19)
+
+The next independent review examined commit
+`cbd5314b1308eb1d8d50d4152642e2f1bdf45b68`, source build
+`b6da867d71d10c37ac78ae41fb0cde11650170227211c1aeecc782f4492206c4`,
+and found one additional defect spanning AT-17 and AT-19. Repair bookkeeping
+remained correct, but a responder arriving after repair copied historical
+symptoms into a new confirmed inspection. In both gas and power reproductions,
+repair completed at time 30 and the responder falsely confirmed the old symptom
+at time 106, delivering it at 107. Evidence:
+`.tmp/independent-delivery-96Qo9IUr/delivery-qa.json` and
+`.tmp/independent-systems-I91IX7b2/onscene_world.json`.
+
+On-scene inspection now excludes settled or removed incidents. For source-bound
+utility incidents, it also checks the incident's own matching physical fault on
+a live target. Another source's failure cannot confirm a repaired incident, and
+hazard expiry alone does not conceal a persistent fault. The correction suppresses
+unsupported symptom confirmations; it does not assert that the whole site is
+clear. Earlier observations retain their original content, confidence and
+observed time, including those delivered after repair.
+
+Both original native reproductions failed before this correction and pass
+afterward, including delayed historical evidence and exact replay:
+`.tmp/r1-inspection-fix-8pzyplri/{before,after}.xml`.
+The existing regression again passes **356/356 cases in 14.48 seconds**, with
+unchanged assertions, redirected temporary output and actual IP connections
+blocked. Python Ruff also passes. Evidence:
+`.tmp/r1-inspection-regression-ie4y03om/`.
+
+Independent QA found no remaining defect and passed **28 checks in 54.27 seconds**:
+eight native gas/power scenarios, each with exact replay, plus 20 controlled
+scene and fault-source boundary cases. These cover persistent faults after hazard
+expiry, overlapping sources, delayed historical observations, settled nonutility
+incidents, and missing or removed targets. The native baseline had four failures
+and four passes. Evidence: `.tmp/r1-inspection-independent-6qj8hpbt/review.json`.
+
+The corrected Python source build is
+`d26bdc126ecd1918a4d3494b8970b470fce64aecc3e136675937e4c684d4c717`.
+No browser code changed, no real Ollama calls or service configuration were
+needed, and no sustained capacity windows were rerun for this correction. The
+follow-up review's capacity verdict belongs to its reviewed build, not this one.
+All new harnesses remain temporary and ignored; requirements, plans and R1a
+termination records remain unchanged.
+
+## Original six finding dispositions
 
 | Finding | Correction | Verification |
 | --- | --- | --- |
@@ -26,9 +70,9 @@ one additional floating-point spacing to guarantee an actual positive change;
 the exact audit strings describe that actual change. This is a numerical
 correction, not a score-format or configuration-schema migration.
 
-## Verification evidence
+## First correction's verification evidence
 
-The corrected Python source build is
+The first correction's Python source build was
 `b6da867d71d10c37ac78ae41fb0cde11650170227211c1aeecc782f4492206c4`.
 The complete existing regression passed **356/356 cases in 14.38 seconds** on
 that build, with assertions unchanged and actual network connections blocked.
@@ -88,7 +132,7 @@ pass. All test harnesses are temporary and ignored; no permanent suite was added
 
 ## Acceptance and measurement limits
 
-These results close the six reported delivery defects. They do not replace
+The first correction's results addressed the original six findings. They do not replace
 the original full-workload capacity campaign. The three 3,360-second live
 1×/1.5×/2× windows and their FPS, backend continuity and original replay results
 remain tied to build
