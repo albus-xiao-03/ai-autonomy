@@ -1,6 +1,6 @@
 # R1 resolved design register
 
-Version 1.0.0, 2026-11-30. The approved [plan](../plans/R1.md) and
+Version 1.0.0, updated 2026-12-01. The approved [plan](../plans/R1.md) and
 [requirements](../specs/R1.md) are unchanged. This register records the choices
 made at their implementation gates. These are synthetic simulation rules, not
 claims about Boston's real economy, emergency protocols or infrastructure.
@@ -42,9 +42,9 @@ runtime operator controls.
 | Observations and communication | Delivered observations retain source, observed/received times, uncertainty, location, known IDs and provenance; local/network/inspection channels; cameras cannot smell gas; unknown crime remains hidden | Exact frozen decision input is distinct from privileged presentation. Selected memory must cite delivered evidence. [Observations](observations.md); AT-18/19 and independent live-input checks |
 | Boston geography | Original MIT-licensed synthetic map: 4 named neighborhoods, Charles River/Harbor, 21 nodes, 37 roads, 40 buildings, 5 cameras, 115 dependency edges | Offline, connected initial routes, alternate tunnels and an uncovered site support visibility/access cases. No imported geodata or surveyed-city claim. [Geography](geography.md); independent M2 |
 | Model roles and prompts | Local `qwen3:0.6b` Q4_K_M, digest `7df6b6e09427a769808717c0a93cadc4ae99ed4eb8bf5ca557c90846becea435`; separate role settings, template 1.0.0, temperature 0, context 16,384, mayor/resident output 384/192, eight CPU threads; backend prompt cache 2,048 MiB via `LLAMA_ARG_CACHE_RAM` | Actual responses checked at M7a and full-context retuning. Version 0.10.1's 192-token mayor cap truncated 3/25 responses; exact-input 384-token screens passed. Version 0.10.2's default 8,192 MiB cache caused a global OOM kill, requiring a bounded backend and new full qualification. [Inference](inference.md), [setup](setup.md); live response validity is separate from good judgment |
-| Cadence, expiry, queues and playback | Candidate `boston-cpu-integrated-98r2l@0.10.3`: both roles cadence 120s/expiry 360s; concurrency 1, queue/holding 8, one outstanding per actor, queue timeout 120 wall seconds, request timeout 60, no retries, observations 2/memory 0; playback 1–2× | The full 6× screen failed; full 7×/8× windows were not executed, so M7a's smaller 6–8× fixture does not qualify that range. Version 0.10.1 failed technical loss at 2×; 0.10.2 later failed environment capacity despite individual 2×/1.5× passes. Revised full-profile qualification is in progress; do not describe these candidate bounds as supported before M10 results |
+| Cadence, expiry, queues and playback | Reference `boston-cpu-integrated-98r2l@0.10.3`: both roles cadence 120s/expiry 360s; concurrency 1, queue/holding 8, one outstanding per actor, queue timeout 120 wall seconds, request timeout 60, no retries, observations 2/memory 0; playback 1–2× | Complete 1×/1.5×/2× windows each supply 25/25 timely validations per actor, zero technical loss and accepted live decisions for both roles. The backend stays loaded across all three with no new OOM or runner replacement. [Capacity report](capacity-r1.md). The full 6× screen failed; full 7×/8× windows were not executed. Historical 0.10.1 output truncation and 0.10.2 OOM remain failed qualifications |
 | Exports and retention | UTF-8 JSONL events plus JSON manifest/summary; durable hash-chained batches; all exact actor inputs retained on disk; live writer retains no prior event list and one commit marker; old snapshots retire at expiry | Full analysis includes separately labeled later outcomes and entity histories. Prompt omission explicitly loses exact-input reconstruction. [Audit](audit.md), [exports](exports.md); actual complaint-to-effect export and schema/reference checks |
-| UI throughput and platform | Three.js observer; coalesced full snapshots at most 4Hz; two-second client-send timeout; software WebGL at declared 1280×800/DPR1 reference viewport | Functional desktop/mobile checks pass. Full-run median 30FPS and p5 15FPS candidates plus engine ≥90% of requested rate remain subject to the fixed M10 measurement; no unsupported hardware/FPS promise |
+| UI throughput and platform | Three.js observer; coalesced full snapshots at most 4Hz; two-second client-send timeout; software WebGL at declared 1280×800/DPR1 reference viewport | Fixed steady-window gates pass: median sampled FPS ≥30, p5 ≥15 and engine pace ≥90% of requested. At 1×/1.5×/2×, median FPS is 51.31/45.71/40.84 and achieved steady pace 0.9998×/1.4998×/1.8289×. Whole-run 2× pace is 1.7861×, below 90%; that gate is explicitly steady-window only. Brief FPS dips, all raw polls and per-view diagnostics are retained in the [capacity report](capacity-r1.md). Other hardware/viewports and long-run growth remain unqualified |
 
 ## Evidence interpretation
 
@@ -64,8 +64,11 @@ constraint is explicit functional evidence, separate from unrestricted sustained
 model participation and from controlled recorded-valid-action companions.
 
 All formulas, values and operational limits are resolved above or in the linked
-component rule documents and complete JSON configuration. Full capacity and final
-acceptance remain open until the M10 evidence is complete. Raw verification
+component rule documents and complete JSON configuration. The final
+[independent acceptance review](r1-acceptance.md) covers all 26 acceptance
+scenarios and 19 additional plan subcases; the [capacity report](capacity-r1.md)
+defines the measured reference envelope and its limits. Exact original replays
+and controlled companions pass for all three measured speeds. Raw verification
 artifacts are preserved in ignored `.tmp/`; no permanent package-wide harness was
 created. [Implementation evidence](implementation.md) records defects found by
 independent QA and their verified fixes.
