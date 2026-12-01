@@ -5,6 +5,11 @@ under the exact approved `plans/R1.md`.” This supplies the separate start
 instruction required by M0. The approved plan and requirements remain unchanged;
 this record tracks execution without rewriting their approval history.
 
+The subsequent independent delivery review identified six R1 defects. The
+[delivery correction report](r1-delivery-fixes.md) records the fixes and fresh
+verification separately from the original milestone evidence below. R1a remains
+terminated; these changes repair R1 and do not introduce its proposed cache.
+
 ## M0 — complete
 
 The first implementation increment delivers M0's foundations:
