@@ -1,6 +1,13 @@
 # R1 independent acceptance review
 
-**Status: independent R1 acceptance passed on 2026-12-01.** All 26 acceptance
+**Delivery correction update, 2026-12-01:** a subsequent independent delivery
+review found six defects and placed delivery on hold. The corrections and their
+verification are tracked in the [R1 delivery correction report](r1-delivery-fixes.md).
+The original acceptance and performance evidence below belongs to Python build
+`a82403e2457970fd9413b1668d0fa79eb35d9d44183faafb651c07ee503f31b5`.
+It must not be read as a fresh performance qualification of the corrected build.
+
+**Historical status: independent R1 acceptance passed on 2026-12-01.** All 26 acceptance
 scenarios and 19 plan subcases have passing evidence. The final regression passes
 356 tests; actual HTTP resilience, all three live capacity windows, continuous
 backend verification, exact original replays and controlled action companions
@@ -21,7 +28,7 @@ artifacts, which are not included in a fresh Git checkout. `QA/` means
 [machine-readable evidence](capacity-r1.json) retain the qualification results
 and source/evidence identities needed to interpret them.
 
-## Current evidence
+## Original acceptance evidence
 
 The final combined independent regression ran all 356 distinct cases together
 against candidate `boston-cpu-integrated-98r2l/0.10.3`: **356 passed in 14.35
