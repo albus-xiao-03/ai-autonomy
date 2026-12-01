@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import copy
 import math
-from decimal import Decimal
+from decimal import Decimal, localcontext
 from typing import Annotated
 
 from pydantic import Field
@@ -710,6 +710,7 @@ def register_dispatch(engine, city: CityMap, settings: ServiceSettings) -> None:
             if (
                 not incident
                 or incident.get("removed")
+                or incident.get("status") in {"resolved", "closed", "canceled"}
                 or incident.get("node_id") != unit["node_id"]
             ):
                 continue
@@ -731,7 +732,13 @@ def register_dispatch(engine, city: CityMap, settings: ServiceSettings) -> None:
             if unit["service"] == "FD" and kind in {"fire", "gas_leak", "power_outage"}:
                 incident["spread_suppressed"] = True
                 if kind in {"gas_leak", "power_outage"}:
-                    incident["needs_repair"] = True
+                    target = tx.state.entities.get(incident.get("infrastructure_target_id"))
+                    source = incident.get("failure_source_id")
+                    incident["needs_repair"] = (
+                        source in target.get("persistent_faults", {})
+                        if target is not None and source is not None
+                        else True
+                    )
                 effects.append(
                     {
                         "incident_id": incident_id,
@@ -770,7 +777,12 @@ def register_dispatch(engine, city: CityMap, settings: ServiceSettings) -> None:
             case["resolved_at"] = tx.state.sim_time
             for incident_id in case["incident_ids"]:
                 incident = tx.state.entities.get(incident_id)
-                if incident and incident.get("node_id") == case["node_id"]:
+                if (
+                    incident
+                    and not incident.get("removed")
+                    and incident.get("status") not in {"resolved", "closed", "canceled"}
+                    and incident.get("node_id") == case["node_id"]
+                ):
                     incident["status"] = "contained" if incident.get("needs_repair") else "resolved"
             tx.emit("dispatch.resolved", {"case_id": case["id"]}, entity_refs=(case["id"],))
             public_status(tx, case)
@@ -821,16 +833,30 @@ def register_dispatch(engine, city: CityMap, settings: ServiceSettings) -> None:
         if not params.reason.strip():
             raise ActionRejected("empty_reason", "urgent request requires a reason")
         mayor = tx.state.entities[proposal.actor_id]
-        before = Decimal(str(mayor["authority"]))
+        before = Decimal.from_float(float(mayor["authority"]))
         if not before.is_finite() or before < 0 or before > 100:
             raise ValueError("invalid bounded authority state")
         if before == 0:
             raise ActionRejected(
                 "authority_exhausted", "urgent submissions are blocked at zero authority"
             )
-        debit = min(before, Decimal(str(settings.urgent_cost_points)))
-        after = before - debit
-        mayor["authority"] = float(after)
+        # Authority is stored as binary64. Round its remaining balance down so
+        # even a sub-ULP configured cost strictly decreases the committed score.
+        # 1100 digits cover the exact difference of any two bounded binary64
+        # values, including the smallest subnormal; ambient Decimal precision
+        # must not erase the debit before conversion back to the state format.
+        with localcontext() as context:
+            context.prec = 1100
+            requested = min(before, Decimal.from_float(settings.urgent_cost_points))
+            target_after = before - requested
+            after_value = float(target_after)
+            if Decimal.from_float(after_value) > target_after:
+                after_value = math.nextafter(after_value, 0.0)
+            after = Decimal.from_float(after_value)
+            debit = before - after
+        if not 0 <= after < before or debit <= 0:
+            raise ValueError("urgent submission requires a representable positive authority debit")
+        mayor["authority"] = after_value
         request_id = tx.state.add_entity(
             "urgent_request",
             mayor_id=mayor["id"],
