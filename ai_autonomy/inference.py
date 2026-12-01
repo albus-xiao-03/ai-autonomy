@@ -523,7 +523,7 @@ class InferenceService:
                     settings = getattr(self.settings, request["role"])
                     if payload.get("output_tokens", 0) > settings.output_tokens:
                         raise ValueError("backend exceeded output token budget")
-                except ValueError, TypeError:
+                except ValueError, TypeError, RecursionError:
                     self._retry_or_fallback(tx, request, "malformed_output")
                     return
                 try:
@@ -701,14 +701,23 @@ class InferenceService:
                         if total > settings.output_tokens * 32 + 16384:
                             raise ValueError("backend response exceeds byte bound")
                         chunks.append(chunk)
-            result = json.loads(b"".join(chunks))
-            content = result.get("message", {}).get("content")
+            result = json.loads(b"".join(chunks), object_pairs_hook=_unique)
+            # HTTP success does not establish the envelope's shape. Validate
+            # untrusted containers before accessing fields or publishing them.
+            if not isinstance(result, dict) or not isinstance(result.get("message"), dict):
+                raise TypeError("malformed backend envelope")
+            canonical(result).encode("utf-8")
+            content = result["message"].get("content")
             if (
-                not result.get("done")
+                result.get("done") is not True
                 or not isinstance(content, str)
-                or result.get("message", {}).get("tool_calls")
+                or result["message"].get("tool_calls")
             ):
                 raise ValueError("malformed backend envelope")
+            for field in ("eval_count", "prompt_eval_count"):
+                count = result.get(field, 0)
+                if type(count) is not int or count < 0:
+                    raise ValueError("malformed backend token count")
             await publish(
                 {
                     "kind": "response",
@@ -722,7 +731,7 @@ class InferenceService:
         except asyncio.CancelledError:
             self.diagnostics.append({"request_id": request_id, "kind": "transport_cancelled"})
             raise
-        except (httpx.HTTPError, TimeoutError, ValueError, KeyError, TypeError) as exc:
+        except (httpx.HTTPError, TimeoutError, ValueError, KeyError, TypeError, RecursionError) as exc:
             cause = (
                 "wall_request_timeout"
                 if isinstance(exc, (httpx.TimeoutException, TimeoutError))
