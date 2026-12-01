@@ -481,15 +481,27 @@ def register_dispatch(engine, city: CityMap, settings: ServiceSettings) -> None:
             },
             entity_refs=(case["id"], unit["id"]),
         )
-        # Physical inspection is a new, legitimate evidence source. Truth is read
-        # only at the responder's actual scene, never by the triage function.
+        # Inspect current conditions at the actual scene. Historical symptoms
+        # must not become fresh evidence after settlement or physical repair.
         for incident_id in case["incident_ids"]:
             incident = tx.state.entities.get(incident_id)
             if (
                 incident
                 and not incident.get("removed")
+                and incident.get("status") not in {"resolved", "closed", "canceled"}
                 and incident.get("node_id") == unit["node_id"]
             ):
+                kind = incident.get("incident_type", incident.get("category"))
+                source = incident.get("failure_source_id")
+                if kind in {"gas_leak", "power_outage"} and source is not None:
+                    target = tx.state.entities.get(incident.get("infrastructure_target_id"))
+                    fault = "gas_failed" if kind == "gas_leak" else "power_failed"
+                    if (
+                        not target
+                        or target.get("removed")
+                        or not target.get("persistent_faults", {}).get(source, {}).get(fault)
+                    ):
+                        continue
                 create_report(
                     tx,
                     unit["id"],
