@@ -33,6 +33,29 @@ class CancelProjectParameters(ActionParameters):
     project_id: str
 
 
+def _clearance_residents(state, site):
+    """Separate households losing their home from people physically on the parcel."""
+    residents = {
+        entity["id"]: entity
+        for entity in state.entities.values()
+        if entity["kind"] == "resident" and not entity.get("removed")
+    }
+    households = sorted(
+        resident_id
+        for resident_id in set(site.get("occupants", []))
+        if resident_id in residents and residents[resident_id].get("home_id") == site["id"]
+    )
+    inside = sorted(
+        resident_id
+        for resident_id, resident in residents.items()
+        if abs(resident["position"]["x"] - site["position"]["x"])
+        <= site.get("width_meters", 20) / 2
+        and abs(resident["position"]["z"] - site["position"]["z"])
+        <= site.get("depth_meters", 20) / 2
+    )
+    return households, inside
+
+
 def register_projects(engine, settings: ProjectSettings):
     def report(tx, project, transition):
         create_report(
@@ -106,8 +129,12 @@ def register_projects(engine, settings: ProjectSettings):
                     break
             if construction_position is None:
                 raise ActionRejected("parcel_occupied", "no clear annex footprint at this site")
-        occupants = list(site.get("occupants", [])) if parameters.kind == "demolition" else []
-        relocation = len(occupants) * settings.relocation_cost_per_resident_cents
+        occupants, visitors = (
+            _clearance_residents(tx.state, site)
+            if parameters.kind == "demolition"
+            else ([], [])
+        )
+        relocation = len(set(occupants) | set(visitors)) * settings.relocation_cost_per_resident_cents
         cost = (
             settings.construction_cost_cents
             if parameters.kind == "construction"
@@ -139,6 +166,7 @@ def register_projects(engine, settings: ProjectSettings):
             decision_id=proposal.decision_id,
             reason=parameters.reason,
             displaced_ids=occupants,
+            cleared_ids=[],
             completed_building_id=None,
             construction_position=construction_position,
         )
@@ -217,6 +245,29 @@ def register_projects(engine, settings: ProjectSettings):
             reason = "department_unfunded"
         elif project["id"] not in tx.state.data["treasury"]["reservations"]:
             reason = "funding_interrupted"
+        clearance = None
+        if (
+            reason is None
+            and project["project_type"] == "demolition"
+            and not project.get("clearance_done")
+        ):
+            # The queued site remains open until a crew can clear it. Recheck
+            # actual arrivals/departures before spending or starting any work.
+            clearance = _clearance_residents(tx.state, site)
+            relocation = len(set(clearance[0]) | set(clearance[1])) * (
+                settings.relocation_cost_per_resident_cents
+            )
+            extra = relocation - project["relocation_cents"]
+            if extra > available_funds(tx.state):
+                reason = "relocation_unfunded"
+            elif extra:
+                remaining = release(tx, project["id"], "project.clearance_reassessment")
+                reserve(
+                    tx, project["id"], remaining + extra,
+                    "project.clearance_reassessment", project["id"],
+                )
+                project["cost_cents"] += extra
+                project["relocation_cents"] = relocation
         if reason:
             project.update(status="paused", pause_reason=reason, last_progress_at=now)
             tx.emit(
@@ -228,35 +279,38 @@ def register_projects(engine, settings: ProjectSettings):
             if project["status"] != "active":
                 project.update(status="active", last_progress_at=now)
                 if project["project_type"] == "demolition" and not project.get("clearance_done"):
-                    # Explicit temporary relocation: households know their own move;
-                    # cancellation never undoes the already consumed relocation cost.
-                    for resident_id in project["displaced_ids"]:
+                    households, inside = clearance
+                    project["displaced_ids"] = households
+                    project["cleared_ids"] = inside
+                    # Households lose housing even when away. Visitors only
+                    # leave this parcel; their existing home and housing score
+                    # remain intact. Charge each person once, and retain sunk
+                    # clearance cost if the project is later canceled.
+                    for resident_id in sorted(set(households) | set(inside)):
                         resident = tx.state.entities[resident_id]
-                        resident["displaced"] = True
-                        resident["experience"]["housing"] = -10
+                        displaced = resident_id in households
+                        if displaced:
+                            resident["displaced"] = True
+                            resident["experience"]["housing"] = -10
                         prior_position = dict(resident["position"])
                         # The funded crew clears the parcel over the queued
                         # progress interval. Occupants still inside move to an
                         # explicit temporary shelter outside the old footprint;
                         # residents already elsewhere are not teleported home.
-                        inside = (
-                            abs(prior_position["x"] - site["position"]["x"])
-                            <= site.get("width_meters", 20) / 2
-                            and abs(prior_position["z"] - site["position"]["z"])
-                            <= site.get("depth_meters", 20) / 2
-                        )
-                        if inside:
+                        if resident_id in inside:
                             resident["position"] = {
                                 "x": site["position"]["x"] + site.get("width_meters", 20) / 2 + 10,
                                 "z": site["position"]["z"] + site.get("depth_meters", 20) / 2 + 10,
                             }
-                            resident["activity"] = {"type": "temporary_shelter"}
+                            resident["activity"] = {
+                                "type": "temporary_shelter" if displaced else "idle"
+                            }
                         tx.emit(
                             "resident.relocated",
                             {
                                 "resident_id": resident_id,
                                 "project_id": project["id"],
-                                "temporary_shelter": True,
+                                "temporary_shelter": displaced,
                                 "from_position": prior_position,
                                 "to_position": dict(resident["position"]),
                                 "clearance_seconds": now - project["created_at"],
