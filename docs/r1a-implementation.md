@@ -1,14 +1,26 @@
 # R1a implementation and gate record
 
+**Final status: TERMINATED by owner decision, 2026-12-01 UTC.** The owner
+instructed: “Terminate `R1a` development. Record the termination decision in the
+reports and plans.” All further R1a work and unused allocations are canceled.
+The prior full-run and automatic-progression authorization is superseded.
+Reopening requires a new explicit owner instruction. A0 PASS and A1 FAIL remain
+historical outcomes; A2–A6 are terminated with acceptance evidence NOT_RUN.
+R1a remains unimplemented and unaccepted. Existing evidence and R1 production
+are preserved; this decision required no service operation.
+
 Started 2026-12-01 UTC under the owner's full-run instruction. The owner then
 explicitly approved: “Yes—adopt P1–P6 and proceed through all passing gates.”
-This authorizes amendment adoption, bounded investigation, and automatic
+This authorized amendment adoption, bounded investigation, and automatic
 progression into the production refactor and qualification when their required
 evidence gates pass. A failed gate still stops its dependent work; this record
 does not weaken any acceptance criterion or declare an unexecuted check passed.
 
-The approved [R1a plan](../plans/R1a.md) remains unchanged. Its SHA-256 is
+The approved execution version of the [R1a plan](../plans/R1a.md) had SHA-256
 `b7e7407ed0fe96c1c2fdfa207a06170d5a3d1d886f050ce35d1021fb875a223b`.
+That is the historical pre-termination hash, not the current file hash: the
+plan now records the owner's termination decision while retaining its technical
+design and thresholds.
 [R1a revision 2](../specs/R1a.md) adopts P1–P6, including the closed program
 language, serialized sealing semantics, and six live/four controlled benefit
 endpoints. The R1 specification and R1 implementation plan remain unchanged.
@@ -20,7 +32,7 @@ Baseline evidence is preserved in `.tmp/r1a-root-3ra6r2yy/baseline.json`.
 The prior R1 acceptance and capacity reports describe that implementation;
 they do not qualify the proposed refactor.
 
-## Current status — remote investigation completed
+## Final bounded experiment — remote investigation completed
 
 The owner explicitly resumed work using `http://192.168.122.1:11434`, confirmed
 HTTP-only access, and allowed low-workload local Ollama investigation when
@@ -44,9 +56,9 @@ metrics, tests, limitations and evidence. The bounded allocation closed at
 16:34:30 UTC on December 1, 2026, with every attempt terminal and its cost known,
 no active probe processes/connections, and no remote shutdown, unload or
 configuration operation. The production build and approved contracts are
-unchanged. Work is no longer under the owner's temporary pause; dependent
-production stages remain unstarted because A1 has not passed. R1a is not
-implemented or accepted.
+unchanged by that experiment. The owner subsequently terminated R1a, superseding
+both the earlier temporary pause and later resume. Dependent production stages
+were never started and are now terminated. R1a is not implemented or accepted.
 
 ## Historical clean pause — December 1, 2026
 
@@ -81,9 +93,9 @@ frozen experiment, preserving the CPU failure and its unknown setup cost.
 | Gate | Status and dependency |
 | --- | --- |
 | A0 — adopt and freeze contracts | PASS: adopted clauses independently reviewed; narrowed G1 permits bounded G2 only; contracts and separate allocations frozen below. |
-| A1 — bounded usefulness and deployment | FAIL for CPU v1 and remote v2 compiler feasibility. Remote v2 improved validity to 50/50 at 384 tokens but demonstrated no plausible reuse/cost benefit. Local v1 deployment checks passed; remote trusted identity/immutable binding is UNVERIFIED. |
-| A2–A5 — engine/history, coordinator, plans, provenance and inspection | NOT_RUN: A1 did not pass. |
-| A6 — integration and qualification | NOT_RUN: A1–A5 did not complete. |
+| A1 — bounded usefulness and deployment | FAIL for CPU v1 and remote v2 compiler feasibility; further investigation TERMINATED. Remote v2 improved validity to 50/50 at 384 tokens but demonstrated no plausible reuse/cost benefit. Local v1 deployment checks passed; remote trusted identity/immutable binding is UNVERIFIED. |
+| A2–A5 — engine/history, coordinator, plans, provenance and inspection | TERMINATED before implementation; evidence NOT_RUN. |
+| A6 — integration and qualification | TERMINATED before integration and qualification; evidence NOT_RUN. |
 
 Historical applicability candidates are not generated plans, accepted uses or
 measured savings. The narrowed G1 screen uses the primary 1.5× historical run,
@@ -112,7 +124,11 @@ unchanged production build. Actual source activation, ordinary useful reuse and
 all 98 production R1a acceptance scenarios remain NOT_RUN. Temporary helper
 checks and a passing R1 regression do not qualify the unimplemented refactor.
 
-## Frozen contracts and finite allocations
+## Archived contracts and allocations — unused work canceled
+
+The following contracts and ceilings are preserved for traceability. Neither
+unused budget nor a formerly passing gate authorizes further work. All unused
+allocations are canceled without being represented as spent or completed.
 
 The selected contracts are plan Sections 2–10 and specification revision 2:
 one native coordinator/broker and deeply immutable transaction model;
@@ -134,7 +150,8 @@ unfavorable cells. Every allocation gets a recorded start/deadline and attempt
 ledger before execution. A1 CPU v1 and the separately frozen remote v2 were
 each closed within their own ceiling after failed compiler screens. Remote v2
 retained an explicit zero-attempt limit for ordinary serving because deployment
-identity could not be verified. The remaining allocations have not started.
+identity could not be verified. The remaining allocations never started and
+are canceled by the termination decision.
 
 | Allocation | Wall/attempt/resource ceiling | Required scope |
 | --- | --- | --- |
@@ -160,7 +177,8 @@ citizen inference cost, with the specified upper bounds, complete denominators,
 no increased per-actor technical loss, and all correctness/overhead gates.
 The six live and four controlled endpoints remain separate mandatory families.
 Component correctness, practical benefit, behavioral effects and supported
-capacity will be reported separately.
+capacity were required as separate conclusions. The unexecuted qualification
+work is now terminated; none of those missing conclusions is a pass.
 
 All verification code and raw working evidence stay in fresh preserved paths
 under ignored `.tmp/`. No permanent package-wide test harness is authorized.
