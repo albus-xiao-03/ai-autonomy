@@ -1,6 +1,6 @@
-# R1 implementation progress
+# R1 implementation evidence
 
-Updated 2026-11-30. The project owner instructed: “Start implementation of `R1`
+Updated 2026-12-01. The project owner instructed: “Start implementation of `R1`
 under the exact approved `plans/R1.md`.” This supplies the separate start
 instruction required by M0. The approved plan and requirements remain unchanged;
 this record tracks execution without rewriting their approval history.
@@ -271,7 +271,7 @@ Evidence: `.tmp/qa-full-FF1seQD8/m9-receive-final/result.txt`,
 `.tmp/r1-map-browser-axUXCpAt/result.json`. Custom-map browser evidence includes
 translated geometry, eleven functional checks and desktop/mobile captures.
 
-## M10 — exports implemented; final qualification in progress
+## M10 — complete
 
 Analysis bundles retain exact actor inputs, attempts, validated choices, rule
 traces, separately labeled subsequent outcomes, causal links and entity histories.
@@ -280,9 +280,10 @@ export checks pass, including the actual complaint-to-policy case: 251 decision
 rows, 222 entity histories and 2,356 links with schema/reference closure and no
 raw-audit mutation. Evidence: `.tmp/qa-full-FF1seQD8/at22-live-chain/result.json`.
 
-Independent review now covers 356 distinct pytest cases across the preserved
-runs (repeated regressions are not double-counted), plus separate actual-audit,
-browser, clean-install, schema, process-shutdown and long autonomous scripts.
+Independent review ran all 356 distinct pytest cases together against the final
+0.10.3 source: 356 passed in 14.35 seconds. Repeated regressions are not
+double-counted. Separate actual-audit, browser, clean-install, schema,
+process-shutdown and long autonomous scripts also pass.
 The latest six capacity-warning tests prove busy-only suppression remains visible
 and recovery requires fresh results for all currently eligible actors. Final
 custom-map browser verification adds active hazard text and capacity counters,
@@ -294,16 +295,59 @@ action envelopes/typed parameters, dispositions, manifests, summary, presentatio
 and exports; 26 structural negative cases were rejected. Cross-field, chronology,
 hash-chain, knowledge and resource constraints remain authoritative runtime checks.
 
-Full workload measurement is still required before completion. Candidate
+Full workload measurement is complete. Reference
 `boston-cpu-integrated-98r2l@0.10.3` uses eight CPU threads and 1–2× playback,
 retaining cadence 120s/expiry 360s and all 100 residents. The declared primary
 window is `[121,3121)` after one cadence of warm-up, with outcomes observed through
 3,360 seconds, at minimum/intermediate/maximum playback. It includes active
 hazards, all three services, logging, actual mayor/resident inference, all panels
 and all overlays at 1280×800/DPR1. Interrupted screens remain preserved and cannot
-substitute for completed qualification. Final live participation, renderer/engine
-throughput, resilience, controlled companions, exact full replay, clean setup and
-the independent AT-01–AT-26 acceptance verdict remain to be aggregated here.
+substitute for completed qualification. All 225 selected opportunities reached
+timely validation with zero technical loss: 132 accepted non-no_action operations
+and 93 domain-rejected choices. Those accepted-operation counts do not imply
+every repeated action changes state or is beneficial. Independent review of all
+three original windows and the continuous-backend postflight passes.
+
+Steady achieved pace at requested 1×/1.5×/2× is 0.9998×/1.4998×/1.8289×;
+median sampled FPS is 51.31/45.71/40.84. All fixed steady-window gates pass.
+Whole-run pace at requested 2× is 1.7861× (89.30% of requested); it does not meet
+a whole-run 90% floor, which was not the predefined gate. The
+[capacity report](capacity-r1.md) retains raw-sample distribution summaries,
+low-FPS spans, per-view diagnostics, memory/storage measurements and exact
+configuration/source identities. The 56-simulated-minute references do not
+cross the default daily fiscal boundary or establish month-long capacity.
+
+All three renderer-free original replays pass independent review: 32,130 events
+at requested 2×, 31,637 at 1.5× and 31,428 at 1×, for 95,195 matching logical
+events. Equality includes transaction-state digests, finances, scores, causal
+references, exact actor inputs and terminal results; only audit wall timestamps
+are excluded. Replay makes no model request. The implementation identity is
+`a82403e2457970fd9413b1668d0fa79eb35d9d44183faafb651c07ee503f31b5`.
+
+The three controlled companions also pass all twelve checks per run through
+the same 3,360-second horizon. They preserve every selected opportunity and
+original arrival/validation boundary, regenerate their own visible snapshots
+and prompts, and accept 225 of 225 controlled choices. In each run the mayor
+creates 25 reports, and each LLM resident has ten genuine fatigue reductions
+plus fifteen accepted zero-change rests. Those results establish executable
+action paths for every actor without claiming that all accepted operations
+change needs. Counterfactual token counts and wall commit waits remain
+unmeasured; the original live timing remains separate.
+
+Actual HTTP resilience is independently verified in the
+[resilience report](resilience-r1.json): real backend errors and delayed outputs
+produce bounded fallbacks while city processes continue, fresh decisions recover
+for both roles, and a response delivered after stop cannot change the finalized
+audit or world. Clean locked installation, strict TypeScript/production build,
+browser checks, schema validation and final-source Ruff checks also pass.
+
+The [independent acceptance review](r1-acceptance.md) closes all 26 acceptance
+scenarios and the plan's 19 additional subcases against the 127-requirement
+checklist. The [capacity report](capacity-r1.md) and its
+[machine-readable evidence](capacity-r1.json) record the measured support scope,
+exact identities and limitations. All M0–M10 work is complete under the unchanged
+approved plan. Temporary verification code and raw evidence remain preserved in
+ignored `.tmp/`; no permanent package-wide test harness was developed.
 
 The completed 0.10.1 maximum-speed run failed the fixed technical-loss gate:
 three of 25 mayor responses were incomplete JSON at the 192-token cap (12% loss;
@@ -313,8 +357,8 @@ cannot override the participation failure. The following intermediate run was
 stopped and preserved. Independent QA confirmed the output truncation; repeating
 the three failed exact inputs at a 384-token mayor cap completed all three with
 195–207 output tokens. Version 0.10.2 changes only the mayor output budget and
-profile version; all full windows require fresh qualification with unchanged
-acceptance thresholds.
+profile version; all full windows were scheduled for fresh qualification with
+unchanged acceptance thresholds.
 
 Version 0.10.2 completed both maximum and intermediate windows with 25/25 timely
 validations for each actor, zero technical loss and passing browser/engine gates.
@@ -323,7 +367,10 @@ of the model process. The default 8,192 MiB prompt cache exhausted memory beside
 the 1,792 MiB KV buffer and application/browser. This invalidates the complete
 environment qualification even though one failure might fall below the numerical
 loss threshold. Attempt 4's passing windows and stopped 1× run remain preserved.
-Candidate 0.10.3 requires `LLAMA_ARG_CACHE_RAM=2048` in the Ollama daemon's
+Reference 0.10.3 requires `LLAMA_ARG_CACHE_RAM=2048` in the Ollama daemon's
 environment, with model/context/output/cadence/driver settings unchanged. The
-actual child setting and cache eviction must be verified, followed by all three
-fresh windows without resetting the backend between them.
+actual child setting and cache eviction were verified, followed by all three
+fresh windows without resetting the backend between them. Final postflight
+confirmed one continuous runner, no additional OOM event and unchanged model,
+source, schemas, configuration and browser assets. The earlier failures remain
+preserved alongside the passing measurements.
