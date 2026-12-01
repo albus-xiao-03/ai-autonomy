@@ -1,10 +1,30 @@
 # R1a implementation and refactor plan
 
-Date: 2026-11-30 (client date)
+Plan approved: 2026-11-30 (client date). Termination recorded: 2026-12-01 UTC.
 
-Status: **Plan approved; execution not authorized.** The owner approved the C01/C02 revision on 2026-11-30 (client date) and instructed: “Record and update ONLY. DO NOT start implementation or refactoring in the step.” This records plan approval, not a start call. No investigation, implementation, refactoring, installation, configuration change, service operation, or live workload is authorized by this approval. P1–P6 remain separately gated specification amendments under Sections 3 and 12; baseline specifications are unchanged.
+Status: **TERMINATED by owner decision.** On 2026-12-01 the owner instructed:
+“Terminate `R1a` development. Record the termination decision in the reports and
+plans.” This supersedes prior full-run and automatic-progression authorization.
+No further R1a development, investigation, experiments, implementation or
+qualification is scheduled or authorized under this plan. All unused experiment
+and implementation allocations are canceled; any future reopening requires a
+new explicit owner instruction.
 
-Sources: [R1 requirements](../specs/R1.md), [R1a revision 1](../specs/R1a.md), [approved R1 plan](R1.md), and [development rules](../CONSTRICTION.md). Neither specification nor R1's plan is changed here.
+Before termination, the owner approved P1–P6 and execution through passing
+gates. A0 passed; CPU v1 and remote v2 failed A1 compiler feasibility. A2–A6
+were not started and are now terminated. Their acceptance evidence remains
+NOT_RUN. The application cache is unimplemented and inactive; R1a is not
+accepted. See the [conclusion](../docs/r1a-conclusion.md) and
+[implementation record](../docs/r1a-implementation.md).
+
+The technical design, thresholds and historical planning analysis below are
+retained as an archive, not an active work queue. Proposal-era wording records
+the November 30 planning state; the later P1–P6 adoption and this termination
+decision take precedence. This update changes status and history only. Prior
+results, scratch evidence, adopted specifications and R1 production remain
+preserved. It authorizes no service operations.
+
+Sources: [R1 requirements](../specs/R1.md), [adopted R1a revision 2](../specs/R1a.md), [approved R1 plan](R1.md), and [development rules](../CONSTRICTION.md). Neither specification nor R1's plan is changed by this termination record.
 
 ## 1. Objective, baseline, and evidence
 
@@ -151,9 +171,15 @@ Exact whole-response caching is rejected as the workload solution on this baseli
 
 The contingent-plan proposal is selected for a **bounded feasibility investigation**, not declared feasible. Sections 11–12 require a net-cost gate before broad production integration. If its upper bound or measured result fails, report the workload objective unmet and return the scope decision to the owner. Do not ship an exact-response component and relabel zero ordinary reuse as success.
 
-## 3. Exact proposed specification amendments — unapproved
+## 3. Exact specification amendments — archived proposal, subsequently adopted
 
-These are proposed edits for a later owner decision. **P1–P6 remain proposed and unapproved; do not apply them to `specs/R1a.md` in this task.** Existing requirements remain the baseline until amended. Specification approval, bounded-investigation authorization, and production-refactor authorization after evidence are three distinct decisions (Section 12). Permission to plan major refactoring approves none of them. Unchanged requirement IDs and scenarios remain mandatory; no approval of numerical defaults is inferred.
+P1–P6 below were proposed and unapproved in the November 30 plan. The owner
+subsequently approved them explicitly, and they were adopted in `specs/R1a.md`
+revision 2 before bounded execution. Their exact technical text is preserved;
+termination does not undo that historical adoption or claim implementation.
+The distinct specification, investigation and production evidence gates below
+describe the archived execution contract. None authorizes further work after
+termination.
 
 The conflict is specific: R1a-SCP-03 preserves prompts, KEY-01/02 require complete exact inputs including timestamps, MOD-02 permits only whole-response policies, and PER-03 permits duplicate-only benefit. Together with current opportunity construction these cannot deliver the owner's ordinary-citizen workload objective. The replacement explicitly changes the reusable computation and its sampling, rather than pretending to meet those clauses unchanged.
 
@@ -703,9 +729,25 @@ Current `_transport` retains message content, wall-inference duration and token 
 
 A complete panel whose bound crosses a target **fails to qualify benefit** even if its point estimate improves; this is not proof of a simulator defect. Missing metrics, unfinished/budget-exhausted cells or valid early terminal censoring mean NOT_RUN for the affected qualification claim. Technical failures are reported as FAIL with any unavailable metrics separately NOT_RUN, never excluded. No optional stopping after a favorable seed, median/best-run substitution, switching baselines/metric/stratum, or weakening thresholds after observation. Any new protocol needs explicit versioning/approval and a new fixed campaign. Component correctness, practical benefit, behavior and capacity remain four separate conclusions; one valid reused plan proves only part of the first.
 
-## 12. Milestones, dependencies, and remaining owner decisions
+## 12. Final disposition and archived milestone dependencies
 
-Approval record: the owner has approved this plan only. The separate S/E/P decisions below remain pending; no milestone execution or completion is recorded by this status update.
+Final decision: **R1a development terminated by the owner on 2026-12-01 UTC.**
+The owner previously approved P1–P6 and full execution through passing gates.
+That authorization is now superseded, and all unused allocations are canceled.
+The remaining-decision table below is historical; it is not a pending request
+or permission to resume.
+
+| Milestone | Final disposition |
+| --- | --- |
+| A0 | PASS retained: amendments adopted and contracts/G1 frozen. |
+| A1 | FAIL retained: both bounded compiler investigations failed useful-reuse/net-cost plausibility; further investigation terminated. Remote trusted deployment remained unverified. |
+| A2–A5 | TERMINATED before implementation; acceptance evidence NOT_RUN. |
+| A6 | TERMINATED before integration and qualification; acceptance evidence NOT_RUN. |
+
+All 98 production R1a acceptance scenarios remain NOT_RUN. No acceptance pass,
+working production cache or workload benefit is claimed. The following
+authorization sequence and milestone definitions are preserved historical
+requirements, not active execution instructions.
 
 The authorization sequence is explicit: **S — owner approves the proposed behavior/specification amendments P1–P6; E — owner separately authorizes the bounded feasibility/deployment investigation; P — after G1/G2 evidence, owner separately authorizes the production refactor.** None is granted by this documentation revision, and success at E does not grant P. Ordinary engineering contracts are selected in this plan; they do not await a generic permission question during revision. Use the current branch, per-file local commits after staged review, fresh preserved `.tmp/` scratch paths and no permanent package-wide harness without authorization. Do not publish or change branches. This document authorizes no background implementation.
 
@@ -866,7 +908,7 @@ These C identifiers are separate from—and preserve—the F and R mappings. All
 | R1a-AT-19-C02f | Complete the 45-session controlled B/C/D panel with verified residency/order, four fixed endpoints and conditional limitations, separately from 60 live runs/six endpoints. No A clone, pooling panels, favorable statistic/case selection or component fixture as substitute |
 | R1a-AT-15-C02g | Replay experimental cases and persistent source ledger from corpus plus recorded facts with no live cache/backend/current wall time. Reproduce genuine outcomes/activation/retirement exactly once; no discard event rolls back a committed record or becomes live-city history |
 
-## 14. Revision summary and documentation verification
+## 14. Historical C01/C02 revision summary and documentation verification
 
 The C01/C02 revision preserves the selected native architecture and F01–F11/R01–R08 safeguards. It reconciles authorization at sealing with possible submission, irrevocable durability, later invalidation and publication/indexing; P4 explicitly marks the resulting semantic amendment unapproved. It defines a reproducible frozen-world experiment with genuine native validation, post-action source activation before world disposal, persistent retirement, measured costs and separate allocation. P5 explicitly proposes four controlled endpoints while retaining all six live-city endpoints. P1–P6 remain unapproved; specification approval, bounded investigation and production authorization stay separate. All 55 requirement IDs, 20 R1a scenarios, R1 AT-01–26 and existing F/R mappings remain traceable, with C subcases added.
 
