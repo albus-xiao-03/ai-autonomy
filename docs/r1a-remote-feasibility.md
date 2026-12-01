@@ -1,9 +1,17 @@
 # R1a remote bounded feasibility, experiment v2
 
+**Termination addendum — 2026-12-01 UTC:** the owner terminated R1a development.
+The completed results below are preserved. Further investigation, implementation
+and qualification are canceled, including all unused allocations. A2–A6 work
+is terminated; its acceptance evidence remains NOT_RUN. This supersedes prior
+full-run/resume authorization. See the [final decision record](r1a-implementation.md).
+No remote configuration or service operation was performed for this decision.
+
 December 1, 2026 (UTC). **The remote compiler screen failed; R1a remains
 unimplemented and unaccepted.** The larger output budget produced valid
 programs, but neither candidate demonstrated plausible reusable decisions or
-cost savings on the frozen inputs. The [approved plan](../plans/R1a.md),
+cost savings on the frozen inputs. The [plan](../plans/R1a.md) now records the
+termination decision; its technical criteria, the
 [adopted specification](../specs/R1a.md) and production source are unchanged.
 The earlier [CPU v1 failure](r1a-feasibility.md) remains separate evidence.
 
@@ -107,8 +115,9 @@ wire or dynamic-programming calculation defect found.
 This failed screen concerns these generated programs, frozen inputs and
 backend observations. It is not a universal bound on other encodings or future
 city trajectories. No source was activated, no actual cache hit occurred, and
-ordinary cached continuation remains **NOT_RUN**. A1 has not passed; A2–A6 and
-all 98 production R1a acceptance scenarios remain **NOT_RUN**.
+ordinary cached continuation remains **NOT_RUN**. A1 did not pass; A2–A6 work
+is now **TERMINATED**. All 98 production R1a acceptance scenarios remain
+**NOT_RUN**.
 
 ## Verification and closeout
 
@@ -153,7 +162,8 @@ control. No permanent harness or production change was created.
 All scratch artifacts remain preserved and ignored by Git. The unchanged
 production build is
 `a82403e2457970fd9413b1668d0fa79eb35d9d44183faafb651c07ee503f31b5`.
-The [implementation record](r1a-implementation.md) separates current failed
-gates from the historical owner-requested pause. Plan Sections 2.5 and 12 stop
-broad implementation after this failed feasibility evidence; Section 7 also
-prevents remote stored-plan serving without trusted deployment identity.
+The [implementation record](r1a-implementation.md) preserves the failed gates
+and historical pause/resume, and records the final termination decision.
+Sections 2.5 and 12 had already stopped broad implementation after this failed
+feasibility evidence; the owner's termination now closes all further R1a work.
+The unverified remote binding was a separate unmet prerequisite under Section 7.
