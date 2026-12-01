@@ -1,0 +1,103 @@
+# R1a implementation and gate record
+
+Started 2026-12-01 UTC under the owner's full-run instruction. The owner then
+explicitly approved: “Yes—adopt P1–P6 and proceed through all passing gates.”
+This authorizes amendment adoption, bounded investigation, and automatic
+progression into the production refactor and qualification when their required
+evidence gates pass. A failed gate still stops its dependent work; this record
+does not weaken any acceptance criterion or declare an unexecuted check passed.
+
+The approved [R1a plan](../plans/R1a.md) remains unchanged. Its SHA-256 is
+`b7e7407ed0fe96c1c2fdfa207a06170d5a3d1d886f050ce35d1021fb875a223b`.
+[R1a revision 2](../specs/R1a.md) adopts P1–P6, including the closed program
+language, serialized sealing semantics, and six live/four controlled benefit
+endpoints. The R1 specification and R1 implementation plan remain unchanged.
+
+The starting current-branch commit is
+`75a18a8901dc7eac440333e3e72e05edbe05c5bb`; the Python implementation build is
+`a82403e2457970fd9413b1668d0fa79eb35d9d44183faafb651c07ee503f31b5`.
+Baseline evidence is preserved in `.tmp/r1a-root-3ra6r2yy/baseline.json`.
+The prior R1 acceptance and capacity reports describe that implementation;
+they do not qualify the proposed refactor.
+
+## Gate status
+
+| Gate | Status and dependency |
+| --- | --- |
+| A0 — adopt and freeze contracts | PASS: adopted clauses independently reviewed; narrowed G1 permits bounded G2 only; contracts and separate allocations frozen below. |
+| A1 — bounded usefulness and deployment | NOT_RUN: requires the reviewed G1 screen and a frozen probe protocol. |
+| A2–A5 — engine/history, coordinator, plans, provenance and inspection | NOT_RUN: production changes require a passing A1 usefulness/deployment gate. |
+| A6 — integration and qualification | NOT_RUN: requires A1–A5 and the fixed campaigns below. |
+
+Historical applicability candidates are not generated plans, accepted uses or
+measured savings. The narrowed G1 screen uses the primary 1.5× historical run,
+its 50 scheduled opportunities in `[0,3001)`, empty initial selections, exact
+fixed dependencies, three-use limits, the 360-second horizon and retirement.
+The optimistic input-only ceiling is six saved calls (12%); conditioning on
+the original accepted choices leaves four (8%). That latter result does not
+bound a newly authored plan with different immediate choices. The optimistic
+case permits only a 1.079545× average source-generation cost multiplier to
+achieve 5% total cost reduction under equal-per-call sensitivity assumptions.
+Historical records lack the required backend duration metrics.
+
+The G1 result is **PASS_TO_BOUNDED_G2_ONLY**, independently corroborated from
+raw opportunity and snapshot records. It does not pass practical usefulness.
+Evidence: `.tmp/r1a-g1-exposure-v3-xh4o9vwo/` and independent
+`.tmp/r1a-independent-g1-o3nzyq2t/`. The latter also records the independent
+P1–P6 review: no semantic defect, all 55 requirement and 20 primary acceptance
+IDs retained. Actual post-action activation, valid model output and measured
+net-cost plausibility remain G2 obligations. No backend attempt or production
+refactor has been run for R1a at this stage.
+
+## Frozen contracts and finite allocations
+
+The selected contracts are plan Sections 2–10 and specification revision 2:
+one native coordinator/broker and deeply immutable transaction model;
+decision-wide B/R/V accounting; separate decision, backend and delivery bounds;
+the closed `citizen-plan/1` language; exact fixed dependencies; quarantine,
+three-consumption limits and permanent retirement; verified immutable model
+binding; one bounded storage worker; irrevocable durable markers; and one
+versioned replay/source contract. Existing R1 domain rules remain intact.
+Standard mode remains `off` with `fresh_per_decision` until practical benefit
+is qualified. Numerical limits in plan Section 10 are the initial candidate
+limits to be tested, not measurements or a supported-capacity claim.
+
+The following ceilings are separate allocations. Elapsed time includes setup,
+warming, reconstruction, drain and cleanup within the applicable execution.
+Actual and uncertain backend attempts count across both roles. The first
+reached limit stops that allocation, preserving failures and marking incomplete
+cases NOT_RUN. There is no borrowing between allocations or replacement of
+unfavorable cells. Every allocation gets a recorded start/deadline and attempt
+ledger before execution; no investigation timer is running merely because this
+document records the future ceilings.
+
+| Allocation | Wall/attempt/resource ceiling | Required scope |
+| --- | --- | --- |
+| A1 usefulness and deployment | 2 elapsed hours; 200 total backend attempts | G2 paired contract screen, later ordinary reuse, net-cost plausibility and protected single-daemon deployment; test resident output budget 192 first. |
+| A2–A5 deterministic component and incremental regression work | 12 elapsed hours; zero HTTP attempts; at most two test workers | Transaction isolation, storage failures, lifecycle/fairness, interpreter, migration, replay and affected R1 regressions. |
+| Final integration/API/browser/live fault and reference-point regressions | 12 elapsed hours; 1,000 actual or uncertain attempts | Complete R1/R1a integration and real backend fault evidence; reuse identical finalized qualification evidence where applicable. |
+| Recorded-backend duration family | 48 elapsed hours; zero HTTP attempts; sequential measured runs | Fixed-reference 1-, 7- and 30-simulated-day tests, including the plan's day-30/day-1 latency and bounded-memory gates. |
+| Bounded live-duration sample | 6 elapsed hours; 600 attempts | Predeclared six simulated hours at 1.5× after feasibility, with complete accounting. |
+| Main live benefit panel | 72 elapsed hours; 12,000 attempts | All 60 A/B/C/D runs: five seeds × three replicates × four arms, fixed 1.5× reference workload. |
+| Controlled attribution panel | 24 elapsed hours; 6,000 attempts; 2 GiB corpus; 512 MiB preparation working memory | All 45 B/C/D sessions from all 15 fixed B donors, using plan Section 11.2.1's native pre-action reconstruction and persistent source ledger. |
+| Increasing-population characterization | 24 elapsed hours; 10,000 attempts | Independent LLM populations 2, 5, 10, 25, 50 and 100, with matched arms and early rejection of unsupported loads. |
+
+Every new-engine run retains the proposed 10 GiB evidence cap and 32 MiB
+reserved evidence headroom. Disk-space preflight must account for all preserved
+archives and prospective outputs; old scratch artifacts cannot be deleted to
+fund a new experiment. The additional component, regression and duration
+ceilings implement the plan's requirement for separate finite allocations;
+they are not promises that the implementation can complete within them.
+
+Qualification uses the unchanged fixed point estimates and paired bootstrap
+rules in plan Section 11.4: at least 10% fewer citizen attempts and 5% lower
+citizen inference cost, with the specified upper bounds, complete denominators,
+no increased per-actor technical loss, and all correctness/overhead gates.
+The six live and four controlled endpoints remain separate mandatory families.
+Component correctness, practical benefit, behavioral effects and supported
+capacity will be reported separately.
+
+All verification code and raw working evidence stay in fresh preserved paths
+under ignored `.tmp/`. No permanent package-wide test harness is authorized.
+Work stays on the current branch with separate reviewed local commits per file;
+no branch management or publication is performed.
