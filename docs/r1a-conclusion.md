@@ -1,5 +1,13 @@
 # R1a conclusion: application cache is not operational
 
+**Final disposition: R1a development TERMINATED by the owner on 2026-12-01 UTC.**
+The instruction was: “Terminate `R1a` development. Record the termination
+decision in the reports and plans.” Prior full-run and automatic-progression
+authorization is superseded. Further development, investigation and
+qualification are canceled, including all unused allocations. Any reopening
+requires a new explicit owner instruction. Completed results and artifacts
+remain preserved.
+
 Report date: December 1, 2026. **R1a's application-level LLM plan cache is not
 working as a delivered feature: it has not been implemented or enabled in the
 production application.** The temporary feasibility implementation generated
@@ -10,7 +18,7 @@ and demonstrated no avoided inference calls. R1a acceptance remains unmet.
 | --- | --- |
 | Remote LLM inference | Worked during the completed 151-call experiment. |
 | Model-generated plan validity | Improved to 50/50 valid programs at 384 output tokens. |
-| R1a production cache integration | Not implemented; dependent milestones A2–A6 remain NOT_RUN. |
+| R1a production cache integration | Not implemented; A2–A6 work TERMINATED, acceptance evidence NOT_RUN. |
 | Useful plan reuse | Not demonstrated. The optimistic recorded-input screen found zero reusable choices. |
 | Required workload savings | Failed the feasibility screen: no call reduction and higher measured inference cost. |
 | Trusted remote identity and immutable model binding | Unverified with the available HTTP-only access; remote stored-plan serving remains ineligible. |
@@ -48,11 +56,12 @@ application tests were run to write this conclusion.
 
 The approved plan requires useful reuse, plausible net cost and a supported
 trusted deployment before the broader production refactor. Those prerequisites
-have not passed. Further progress needs a separately versioned bounded
-candidate that demonstrates useful, economical reuse, plus evidence satisfying
-the remote deployment contract. Local model artifacts cannot attest the remote
-process or filesystem. This evidence rejects the tested candidates; it does
-not establish that every possible cache design is infeasible.
+have not passed. The previously identified possible next candidate and remote
+deployment evidence are not being pursued following the owner's termination.
+Local model artifacts cannot attest the remote process or filesystem. This
+evidence rejects the tested candidates; it does not establish that every
+possible cache design is infeasible. Termination is the owner's scope decision,
+not a successful acceptance outcome.
 
 Detailed evidence: [remote feasibility report](r1a-remote-feasibility.md),
 [implementation and gate record](r1a-implementation.md), and
