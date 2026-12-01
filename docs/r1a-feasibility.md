@@ -1,5 +1,13 @@
 # R1a bounded feasibility, candidate v1
 
+**Termination addendum — 2026-12-01 UTC:** the owner terminated R1a development.
+This report preserves the completed CPU experiment and its failed gate. The
+pause and possible follow-up discussed below are historical; no further work
+is scheduled, and unused allocations are canceled. A2–A6 work is terminated;
+its acceptance evidence remains NOT_RUN. See the
+[final decision record](r1a-implementation.md). Production, specifications,
+raw evidence and test artifacts are preserved.
+
 Date: December 1, 2026 (UTC). **The v1 compiler gate failed; R1a is not
 implemented or accepted.** The owner requested a clean temporary pause after
 the current experiment. Both frozen compiler passes are complete; no ordinary
@@ -56,7 +64,8 @@ hit or avoided call was demonstrated. Both independently calculated joint
 attempt/cost frontiers contain only 50 calls at the candidate's full cost,
 failing the unchanged requirements of at most 45 calls and at most 95% of
 baseline cost. The required ordinary continuation is **NOT_RUN** because the
-compiler gate failed; A2–A6 remain **NOT_RUN**.
+compiler gate failed. A2–A6 work is now **TERMINATED**; its acceptance evidence
+remains **NOT_RUN**.
 
 The decoder schema permits recursive condition prefixes; the authoritative
 parser enforces the adopted depth and size limits. Independent inspection found
@@ -64,7 +73,8 @@ no missing comparison alternative, broken reference conversion or false parser
 rejection. This encoding's failure remains valid evidence. A decoder that also
 encodes the existing finite depth bounds is a possible separately frozen future
 candidate; it was not substituted into these measurements. No revised candidate
-was executed after the pause request.
+was executed during that temporary pause. The later authorized resume used the
+separate [remote v2 experiment](r1a-remote-feasibility.md).
 
 The earlier G1 screen allowed bounded investigation only: its optimistic
 input-only ceiling was six saved calls out of 50 (12%); conditioning on the
@@ -125,5 +135,6 @@ The inventory maps all 55 requirements and all 98 R1a scenarios: 20 parents,
 acceptance status remains **NOT_RUN**, with the required integration scope and
 limited helper evidence recorded separately. Component implementation, practical
 benefit, ordinary behavioral effects and supported capacity are not accepted by
-this probe. See the [implementation and pause record](r1a-implementation.md) for
-the clean shutdown and resume boundary.
+this probe. See the [implementation and termination record](r1a-implementation.md)
+for the historical clean shutdown, subsequent remote investigation and final
+owner decision to terminate development.
