@@ -1,5 +1,12 @@
 # R1 complete-workload capacity evidence
 
+**Build scope after the December 1 delivery corrections:** these measurements
+remain evidence for the original recorded source and web build. The
+[delivery defect fixes](r1-delivery-fixes.md) change Python and browser code;
+the three sustained live capacity windows have not been rerun for that build.
+Functional regression, fault handling and replay checks do not establish a new
+capacity qualification. Original raw results and hashes are preserved below.
+
 The reference profile `boston-cpu-integrated-98r2l@0.10.3` passed the original live 1×, 1.5× and 2× workload windows and continuous-backend postflight. Independent review passed the live windows, backend continuity, exact original replays and controlled action companions. These results support the declared reference environment and fixed workload.
 
 The complete machine-readable counts, per-actor/per-role distributions, configuration, hashes, accepted-decision links, cold-start outcomes and failed-attempt history are in [capacity-r1.json](capacity-r1.json). Temporary harnesses and raw logs remain ignored by Git.
