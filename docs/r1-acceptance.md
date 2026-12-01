@@ -1,8 +1,9 @@
 # R1 independent acceptance review
 
-**Delivery correction update, 2026-12-01:** a subsequent independent delivery
-review found six defects and placed delivery on hold. The corrections and their
-verification are tracked in the [R1 delivery correction report](r1-delivery-fixes.md).
+**Delivery correction update, 2026-12-01:** subsequent independent delivery
+reviews found six original defects and an additional inspection-provenance
+defect spanning AT-17 and AT-19. Their corrections and fresh verification are
+tracked in the [R1 delivery correction report](r1-delivery-fixes.md).
 The original acceptance and performance evidence below belongs to Python build
 `a82403e2457970fd9413b1668d0fa79eb35d9d44183faafb651c07ee503f31b5`.
 It must not be read as a fresh performance qualification of the corrected build.
