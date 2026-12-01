@@ -138,6 +138,14 @@ are omitted from the compact prompt, while actual parameter constraints remain.
 The output grammar bounds target lists to four references; the shared engine
 validator still enforces knowledge, permissions and domain rules.
 
+HTTP 200 alone is not a valid model response. The transport checks that the
+envelope and message are objects, completion is exactly true, content is text,
+and optional token counts are nonnegative integers. Invalid containers,
+duplicate fields, nonfinite numbers, invalid Unicode and excessive JSON nesting
+follow the bounded `malformed_output` retry/fallback path. Excessive nesting in
+the model's action JSON receives the same disposition. These failures do not
+stop the city or create a fabricated model no-action.
+
 Public context selection includes resident movement nodes and named commercial,
 home, civic and server sites, and mayor building/camera targets. Static site
 records retain name, kind, access node and position, using immutable initial
