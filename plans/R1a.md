@@ -1,8 +1,8 @@
-# R1a implementation and refactor plan — replacement proposal
+# R1a implementation and refactor plan
 
 Date: 2026-11-30 (client date)
 
-Status: Proposed, not approved for implementation. This revision authorizes no implementation, refactoring, installation, configuration change, service operation, or live workload. Approval of R1 does not approve R1a, the specification amendments below, or a start call.
+Status: **Plan approved; execution not authorized.** The owner approved the C01/C02 revision on 2026-11-30 (client date) and instructed: “Record and update ONLY. DO NOT start implementation or refactoring in the step.” This records plan approval, not a start call. No investigation, implementation, refactoring, installation, configuration change, service operation, or live workload is authorized by this approval. P1–P6 remain separately gated specification amendments under Sections 3 and 12; baseline specifications are unchanged.
 
 Sources: [R1 requirements](../specs/R1.md), [R1a revision 1](../specs/R1a.md), [approved R1 plan](R1.md), and [development rules](../CONSTRICTION.md). Neither specification nor R1's plan is changed here.
 
@@ -704,6 +704,8 @@ Current `_transport` retains message content, wall-inference duration and token 
 A complete panel whose bound crosses a target **fails to qualify benefit** even if its point estimate improves; this is not proof of a simulator defect. Missing metrics, unfinished/budget-exhausted cells or valid early terminal censoring mean NOT_RUN for the affected qualification claim. Technical failures are reported as FAIL with any unavailable metrics separately NOT_RUN, never excluded. No optional stopping after a favorable seed, median/best-run substitution, switching baselines/metric/stratum, or weakening thresholds after observation. Any new protocol needs explicit versioning/approval and a new fixed campaign. Component correctness, practical benefit, behavior and capacity remain four separate conclusions; one valid reused plan proves only part of the first.
 
 ## 12. Milestones, dependencies, and remaining owner decisions
+
+Approval record: the owner has approved this plan only. The separate S/E/P decisions below remain pending; no milestone execution or completion is recorded by this status update.
 
 The authorization sequence is explicit: **S — owner approves the proposed behavior/specification amendments P1–P6; E — owner separately authorizes the bounded feasibility/deployment investigation; P — after G1/G2 evidence, owner separately authorizes the production refactor.** None is granted by this documentation revision, and success at E does not grant P. Ordinary engineering contracts are selected in this plan; they do not await a generic permission question during revision. Use the current branch, per-file local commits after staged review, fresh preserved `.tmp/` scratch paths and no permanent package-wide harness without authorization. Do not publish or change branches. This document authorizes no background implementation.
 
