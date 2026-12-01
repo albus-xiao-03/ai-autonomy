@@ -529,7 +529,9 @@ def register_infrastructure(engine, city: CityMap, settings: InfrastructureSetti
                         and entity.get("infrastructure_target_id") == target["id"]
                         and entity.get("failure_source_id") in job["captured_fault_sources"]
                     ):
-                        entity.update(status="resolved", resolved_at=tx.state.sim_time)
+                        entity.update(
+                            status="resolved", needs_repair=False, resolved_at=tx.state.sim_time
+                        )
                 refresh(tx)
                 create_report(
                     tx,
