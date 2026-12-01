@@ -20,11 +20,39 @@ Baseline evidence is preserved in `.tmp/r1a-root-3ra6r2yy/baseline.json`.
 The prior R1 acceptance and capacity reports describe that implementation;
 they do not qualify the proposed refactor.
 
-## Clean pause — December 1, 2026
+## Current status — remote investigation completed
 
-The owner requested a temporary pause after the current step and will provide
-a GPU-accelerated Ollama endpoint. **Work is paused. The remote service must not
-be configured by the agent.** No remote endpoint was contacted or configured.
+The owner explicitly resumed work using `http://192.168.122.1:11434`, confirmed
+HTTP-only access, and allowed low-workload local Ollama investigation when
+needed. **The remote service remains entirely owner-configured.** Preserved
+local artifacts supplied the needed template/default comparisons; no new local
+daemon or inference was necessary. Local evidence cannot attest remote process
+identity or protected files.
+
+The separately frozen remote v2 experiment completed 151 calls using
+**`qwen3:0.6b`, Q4_K_M, Ollama 0.24.0**; HTTP residency data reported GPU
+offload. With a grammar-aware prompt and bounded decoder, 22/50 programs were
+valid at 192 tokens and 50/50 at 384 tokens. Nevertheless, both complete
+optimistic recorded-input screens found zero reusable choices and failed the
+joint call/cost gate. Their measured source costs were 1.966309× and 2.381431×
+the new remote baseline. Independent QA reconciled every call and reproduced
+both frontiers. HTTP metadata cannot establish the trusted immutable binding
+required by plan Section 7; remote cached serving remains ineligible.
+
+See the [remote v2 report](r1a-remote-feasibility.md) for the candidate, exact
+metrics, tests, limitations and evidence. The bounded allocation closed at
+16:34:30 UTC on December 1, 2026, with every attempt terminal and its cost known,
+no active probe processes/connections, and no remote shutdown, unload or
+configuration operation. The production build and approved contracts are
+unchanged. Work is no longer under the owner's temporary pause; dependent
+production stages remain unstarted because A1 has not passed. R1a is not
+implemented or accepted.
+
+## Historical clean pause — December 1, 2026
+
+The owner requested a temporary pause after the CPU step, before providing
+the GPU-accelerated endpoint. No remote endpoint had been contacted or
+configured at that pause boundary.
 
 The already-running 384-token compiler pass finished, its results were
 independently reconciled, and the local probe daemon and runner were stopped.
@@ -44,21 +72,18 @@ passes produced zero valid programs out of 50 and failed the compiler gate.
 This result concerns that frozen encoding/backend, not all possible R1a designs.
 There was no ordinary-city continuation or production refactor.
 
-On explicit resume, first establish the owner-supplied endpoint and its
-read-only model/version/identity information. Service configuration remains the
-owner's responsibility. A changed backend or output encoding needs separately
-frozen evidence; prior failures and cost uncertainty must remain visible.
 No new experiment, automatic retry, allocation extension or dependent stage
-was scheduled during this pause.
+was scheduled during that pause. The later explicit resume used a separate
+frozen experiment, preserving the CPU failure and its unknown setup cost.
 
 ## Gate status
 
 | Gate | Status and dependency |
 | --- | --- |
 | A0 — adopt and freeze contracts | PASS: adopted clauses independently reviewed; narrowed G1 permits bounded G2 only; contracts and separate allocations frozen below. |
-| A1 — bounded usefulness and deployment | FAIL for v1 compiler feasibility: both complete passes produced 0/50 valid plans; deployment probe passed its bounded checks, but useful reuse/net-cost plausibility did not. |
-| A2–A5 — engine/history, coordinator, plans, provenance and inspection | NOT_RUN: A1 did not pass; owner has paused work. |
-| A6 — integration and qualification | NOT_RUN: A1–A5 did not complete; owner has paused work. |
+| A1 — bounded usefulness and deployment | FAIL for CPU v1 and remote v2 compiler feasibility. Remote v2 improved validity to 50/50 at 384 tokens but demonstrated no plausible reuse/cost benefit. Local v1 deployment checks passed; remote trusted identity/immutable binding is UNVERIFIED. |
+| A2–A5 — engine/history, coordinator, plans, provenance and inspection | NOT_RUN: A1 did not pass. |
+| A6 — integration and qualification | NOT_RUN: A1–A5 did not complete. |
 
 Historical applicability candidates are not generated plans, accepted uses or
 measured savings. The narrowed G1 screen uses the primary 1.5× historical run,
@@ -76,10 +101,13 @@ raw opportunity and snapshot records. It does not pass practical usefulness.
 Evidence: `.tmp/r1a-g1-exposure-v3-xh4o9vwo/` and independent
 `.tmp/r1a-independent-g1-o3nzyq2t/`. The latter also records the independent
 P1–P6 review: no semantic defect, all 55 requirement and 20 primary acceptance
-IDs retained. G2 subsequently recorded 153 actual attempts: three setup/fault
+IDs retained. CPU G2 v1 subsequently recorded 153 actual attempts: three setup/fault
 calls, 100 paired compiler calls and 50 larger-output calls. All have a recorded
 result. The 150 compiler calls have complete cost metrics; the deliberate restart
-fault retains unknown cost. All 356 existing R1 regression tests pass on the
+fault retains unknown cost. Remote G2 v2 separately recorded 151 fully accounted
+attempts: one mayor setup, 100 paired calls and 50 larger-output calls, all with
+known cost. These experiments are not pooled. All 356 existing R1 regression
+tests pass on the
 unchanged production build. Actual source activation, ordinary useful reuse and
 all 98 production R1a acceptance scenarios remain NOT_RUN. Temporary helper
 checks and a passing R1 regression do not qualify the unimplemented refactor.
@@ -103,8 +131,10 @@ Actual and uncertain backend attempts count across both roles. The first
 reached limit stops that allocation, preserving failures and marking incomplete
 cases NOT_RUN. There is no borrowing between allocations or replacement of
 unfavorable cells. Every allocation gets a recorded start/deadline and attempt
-ledger before execution. A1 v1 was closed within its ceiling after the failed
-compiler gate and clean pause; the remaining allocations have not started.
+ledger before execution. A1 CPU v1 and the separately frozen remote v2 were
+each closed within their own ceiling after failed compiler screens. Remote v2
+retained an explicit zero-attempt limit for ordinary serving because deployment
+identity could not be verified. The remaining allocations have not started.
 
 | Allocation | Wall/attempt/resource ceiling | Required scope |
 | --- | --- | --- |
