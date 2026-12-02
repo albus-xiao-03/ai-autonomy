@@ -17,6 +17,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import Field, ValidationError
 
 from .audit import canonical, digest
+from .client_build import select_client
 from .engine import EngineError
 from .geography import load_map
 from .hazards import HazardCommand, inject_hazard
@@ -194,7 +195,12 @@ class RunManager:
             await asyncio.gather(self.publisher, return_exceptions=True)
 
 
-def create_app(output_directory: str | Path = "runs", *, manager=None) -> FastAPI:
+_DEFAULT_FRONTEND = object()
+
+
+def create_app(
+    output_directory: str | Path = "runs", *, manager=None, frontend=_DEFAULT_FRONTEND
+) -> FastAPI:
     manager = manager or RunManager(output_directory)
 
     @asynccontextmanager
@@ -363,10 +369,17 @@ def create_app(output_directory: str | Path = "runs", *, manager=None) -> FastAP
             disconnected.cancel()
             await asyncio.gather(disconnected, return_exceptions=True)
 
-    frontend = Path(__file__).parent.parent / "web" / "dist"
-    if frontend.is_dir():
+    if frontend is _DEFAULT_FRONTEND:
+        frontend = select_client(Path(__file__).resolve().parent.parent / "web")
+    if frontend is not None:
         app.mount("/", StaticFiles(directory=frontend, html=True), name="frontend")
     return app
 
 
-app = create_app()
+def __getattr__(name):
+    # Keep the historical ai_autonomy.api:app entry point lazy. A launcher
+    # handing off a specific generation must never inspect the direct pointer.
+    if name == "app":
+        app = globals()["app"] = create_app()
+        return app
+    raise AttributeError(name)
