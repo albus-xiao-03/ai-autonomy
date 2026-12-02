@@ -1,7 +1,8 @@
 # Operator API and browser
 
 `python -m ai_autonomy serve` runs the single authoritative process and serves
-the production build in `web/dist`. The local application has no external map,
+one pinned client directory. Direct serve prefers manual `web/dist` and otherwise selects the last published generation.
+`python start.py` prepares and serves a fresh verified client. The setup screen opens before model verification. Starting a run checks the configured Ollama digests. The local application has no external map,
 font or image dependency. FastAPI's API documentation is available at `/docs`.
 The HTTP API is versioned at `/api/v1`; the complete fixed configuration schema
 is included in `/setup` and under `schemas/`. This is a local simulation service,
