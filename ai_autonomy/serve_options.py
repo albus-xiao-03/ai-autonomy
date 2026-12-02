@@ -14,3 +14,4 @@ def add_serve_options(parser):
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=_port, default=8000)
     parser.add_argument("--output", default="runs")
+    parser.add_argument("--experiment", help="operator-supplied experiment TOML")
