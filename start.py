@@ -18,6 +18,9 @@ def main():
     parser.set_defaults(output=None)
     args = parser.parse_args()
     output = (Path(args.output) if args.output is not None else root / "runs").resolve()
+    if args.experiment is not None and not args.experiment.strip():
+        parser.error("--experiment requires a nonempty TOML path")
+    experiment = Path(args.experiment).resolve() if args.experiment is not None else None
     if (
         sys.version_info[:2] != (3, 14)
         or sys.implementation.name != "cpython"
@@ -63,6 +66,8 @@ def main():
             "--output",
             str(output),
         ]
+        if experiment is not None:
+            command.extend(["--experiment", str(experiment)])
         env = dict(
             os.environ,
             AI_AUTONOMY_USAGE_FD=str(usage_fd),
