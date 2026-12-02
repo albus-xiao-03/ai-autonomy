@@ -28,6 +28,26 @@ def rate(numerator: int, denominator: int, name: str) -> dict:
     }
 
 
+def participation_rates(counts: dict) -> dict:
+    eligible = counts["eligible"]
+    admitted = counts["admitted"]
+    return {
+        **{
+            name: rate(counts[name], eligible, "all_eligible_opportunities")
+            for name in (
+                "timely_validation",
+                "technical_loss",
+                "admitted",
+                "accepted_effectful",
+                "accepted_no_action",
+                "domain_rejected",
+            )
+        },
+        "started": rate(counts["started"], admitted, "admitted_requests"),
+        "completed": rate(counts["completed_responses"], admitted, "admitted_requests"),
+    }
+
+
 def summarize_inference(
     state,
     records: list[dict] | None = None,
@@ -166,20 +186,7 @@ def summarize_inference(
             )
         return {
             "counts": counts,
-            "rates": {
-                "timely_validation": rate(len(timely), len(eligible), "all_eligible_opportunities"),
-                "technical_loss": rate(len(losses), len(eligible), "all_eligible_opportunities"),
-                "admitted": rate(len(reqs), len(eligible), "all_eligible_opportunities"),
-                "started": rate(len(started), len(reqs), "admitted_requests"),
-                "completed": rate(len(completed), len(reqs), "admitted_requests"),
-                "accepted_effectful": rate(
-                    len(effectful), len(eligible), "all_eligible_opportunities"
-                ),
-                "accepted_no_action": rate(
-                    len(noactions), len(eligible), "all_eligible_opportunities"
-                ),
-                "domain_rejected": rate(len(rejected), len(eligible), "all_eligible_opportunities"),
-            },
+            "rates": participation_rates(counts),
             "cancellation_by_cause": dict(
                 Counter(req["cancellation_cause"] for req in reqs if req["cancellation_cause"])
             ),
