@@ -1,6 +1,6 @@
 """Semantic checks possible in a derived v2 bundle, including prompt-omitted data."""
 
-from collections import Counter
+from collections import Counter, defaultdict
 
 from .audit import canonical, digest
 from .export_contracts import (
@@ -11,7 +11,7 @@ from .export_contracts import (
     RepeatedAction,
     RuleSelection,
 )
-from .hook_evidence import INFER, text_digest, verify_skipped_action_events
+from .hook_evidence import INFER, text_digest, verify_rule_selection, verify_skipped_action_events
 from .inference import FINAL
 from .telemetry import participation_rates
 
@@ -41,7 +41,7 @@ def _event_number(event_id, run_id):
 
 def _verify_links(links, actors, run_id):
     correlations = {}
-    references = Counter()
+    references = defaultdict(list)
     reference_sources = set()
     for raw in links:
         link = ExportLink.model_validate(raw)
@@ -49,7 +49,7 @@ def _verify_links(links, actors, run_id):
         if link.relation != "correlated_with":
             reference_sources.add(link.source)
         if link.relation == "references_entity":
-            references[link.source, link.target] += 1
+            references[link.source].append(link.target)
         elif link.relation == "caused_by":
             if link.target not in actors:
                 _event_number(link.target, run_id)
@@ -60,9 +60,87 @@ def _verify_links(links, actors, run_id):
     expected = Counter(
         (event, entity) for entity, row in actors.items() for event in row["event_ids"]
     )
-    if references != expected:
+    if (
+        Counter((event, entity) for event, targets in references.items() for entity in targets)
+        != expected
+    ):
         raise ValueError("entity references disagree with links")
-    return correlations, reference_sources
+    return correlations, reference_sources, references
+
+
+def _verify_snapshot_links(rows, actors, correlations, references, labels, run_id):
+    # Snapshot creation and rule selection are consecutive events on the same
+    # actor. Independently submitted events can cite any decision identifier.
+    prefix = f"{run_id}/decision/"
+    decisions = {row["decision_id"] for row in rows}
+    next_allocation = {prefix + "1": 0}
+    last_rule_time = {}
+    previous = 0
+    for row in rows:
+        event = row["snapshot_event_id"]
+        number = _event_number(event, run_id)
+        if number <= previous:
+            raise ValueError(f"repeated or reordered snapshot event: {event}")
+        previous = number
+        actor = row["actor_id"]
+        decision = row["decision_id"]
+        if references.get(event) != [actor] or correlations.get(event) != decision:
+            raise ValueError(f"snapshot event differs from decision or actor: {event}")
+        following = f"{run_id}/event/{number + 1}"
+        if row["rule_selection"] is not None:
+            last_rule_time[actor] = row["created_at"]
+            if references.get(following) != [actor] or correlations.get(following) != decision:
+                raise ValueError(f"missing rule selection links for snapshot: {event}")
+        if (
+            row["hook_outcome"]
+            and correlations.get(following) != row["hook_outcome"]["opportunity_id"]
+        ):
+            raise ValueError(f"missing hook outcome link for snapshot: {event}")
+        suffix = decision.removeprefix(prefix)
+        if suffix != decision and suffix.isascii() and suffix.isdecimal():
+            next_allocation[prefix + str(int(suffix) + 1)] = number
+
+    # Past the final known snapshot, a pair alone could also be two research
+    # notes. Check the resident's final tick, also looking for an action or
+    # retirement correlation when the resident finished unavailable.
+    last_unattributed = {}
+    for event, decision in correlations.items():
+        if (
+            decision in next_allocation
+            and decision not in decisions
+            and event not in references
+            and event not in labels
+        ):
+            last_unattributed[decision] = max(
+                last_unattributed.get(decision, 0), _event_number(event, run_id)
+            )
+    for event, targets in references.items():
+        decision = correlations.get(event)
+        if (
+            decision in decisions
+            or decision not in next_allocation
+            or event in labels
+            or len(targets) != 1
+        ):
+            continue
+        number = _event_number(event, run_id)
+        following = f"{run_id}/event/{number + 1}"
+        actor = targets[0]
+        final = actors[actor]["final_record"]
+        if final.get("driver") != "rule":
+            continue
+        tick_missing = final["last_tick_at"] > last_rule_time.get(actor, 0)
+        trailing = tick_missing and (
+            final.get("available") is True or last_unattributed.get(decision, 0) > number + 1
+        )
+        if (
+            number > next_allocation[decision]
+            and (number < previous or trailing)
+            and references.get(following) == targets
+            and correlations.get(following) == decision
+            and following not in labels
+        ):
+            raise ValueError(f"missing rule decision for snapshot and selection links: {event}")
 
 
 def _check_omitted_fields(record, record_id):
@@ -72,7 +150,7 @@ def _check_omitted_fields(record, record_id):
         raise ValueError(f"input field present in prompt-omitted record: {record_id}")
 
 
-def _verify_labels(row, correlations, full):
+def _verify_labels(row, correlations, references, full):
     sid = row["snapshot_id"]
     snapshot = _event_number(row["snapshot_event_id"], row["run_id"])
     for projection in (row["validation_events"], row["later_outcomes"]["event_labels"]):
@@ -97,7 +175,10 @@ def _verify_labels(row, correlations, full):
             )
         ):
             raise ValueError(f"validation label differs from decision: {sid}")
+    owned = {entity["id"] for entity in row["later_outcomes"]["decision_owned_final_entities"]}
     for event_id, label in later.items():
+        if label["correlation_id"] != row["decision_id"] and owned.isdisjoint(label["entity_refs"]):
+            raise ValueError(f"outcome event has no link to this decision: {event_id}")
         if _event_number(event_id, row["run_id"]) <= snapshot or (
             label["event_type"] in {"action.accepted", "action.rejected"}
             and label["payload"].get("proposal", {}).get("snapshot_id") == sid
@@ -107,7 +188,11 @@ def _verify_labels(row, correlations, full):
     labels = later | validations
     for event_id, label in labels.items():
         kind = label["event_type"]
-        if not is_later_event(kind) or correlations.get(event_id) != label["correlation_id"]:
+        if (
+            not is_later_event(kind)
+            or correlations.get(event_id) != label["correlation_id"]
+            or references.get(event_id, []) != label["entity_refs"]
+        ):
             raise ValueError(f"invalid outcome event label: {event_id}")
         payload = label["payload"]
         if not full:
@@ -130,10 +215,12 @@ def _verify_labels(row, correlations, full):
     return labels
 
 
-def _verify_attempts(row, req, correlations, linked_sources, event_ids, full):
+def _verify_attempts(row, req, correlations, linked_sources, event_ids, role_models, full):
     hook = row["hook_outcome"]
     oid = hook["opportunity_id"]
     attempts = row["model_attempts"]
+    if not attempts and req.get("prompt_digest") is not None:
+        raise ValueError(f"request has a prompt digest without a committed attempt: {oid}")
     identity = (
         "request_id",
         "actor_id",
@@ -144,6 +231,11 @@ def _verify_attempts(row, req, correlations, linked_sources, event_ids, full):
     )
     last_number = _event_number(row["snapshot_event_id"], row["run_id"])
     for ordinal, attempt in enumerate(attempts, 1):
+        if attempt["prompt_digest"] != req.get("prompt_digest"):
+            raise ValueError(f"attempt prompt digest differs from final request: {oid}")
+        settings = (attempt["model"], attempt["model_digest"], canonical(attempt["options"]))
+        if role_models.setdefault(row["role"], settings) != settings:
+            raise ValueError(f"attempt model or options differ within role: {oid}")
         result = req["attempts"][ordinal - 1]
         responses = attempt["responses"]
         response_ids = attempt["response_event_ids"]
@@ -217,13 +309,44 @@ def _verify_attempts(row, req, correlations, linked_sources, event_ids, full):
                 raise ValueError(f"attempt differs from selected input: {oid}")
 
 
+def _verify_rule_action(row, final_time):
+    rule = row["rule_selection"]
+    RuleSelection.model_validate_json(canonical(rule))
+    verify_rule_selection(rule, row)
+    if row["created_at"] >= final_time:
+        return
+    # The native action is scheduled in phase four of its creation tick. A
+    # competing submission can turn it into a duplicate or a ledger conflict
+    # whose event does not carry the originally scheduled proposal.
+    events = row["later_outcomes"]["event_labels"]
+    at_selection = [
+        e
+        for e in events
+        if e["sim_time"] == row["created_at"] and e["correlation_id"] == row["decision_id"]
+    ]
+    if any(
+        e["event_type"] in {"action.rejected", "action.duplicate"} and "prior" in e["payload"]
+        for e in at_selection
+    ):
+        return
+    candidates = [
+        e["payload"]["proposal"]
+        for e in at_selection
+        if e["event_type"] in {"action.accepted", "action.rejected"}
+        and e["payload"]["proposal"]["request_id"] == row["decision_id"]
+        and e["payload"]["proposal"]["actor_id"] == row["actor_id"]
+    ]
+    if len(candidates) == 1 and canonical(candidates[0]) != canonical(rule["proposal"]):
+        raise ValueError(f"rule selection differs from its validated action: {row['snapshot_id']}")
+
+
 def verify_decisions(rows, entities, links, analysis, full):
     participation = analysis["inference"]
     roles = participation["actor_roles"]
     opportunities = participation["opportunity_links"]
     opps = _unique(opportunities, "opportunity_id")
     actors = _unique(entities, "entity_id")
-    correlations, reference_sources = _verify_links(links, actors, analysis["run_id"])
+    correlations, reference_sources, references = _verify_links(links, actors, analysis["run_id"])
     if not full:
         for actor, row in actors.items():
             _check_omitted_fields(row["final_record"], actor)
@@ -258,12 +381,14 @@ def verify_decisions(rows, entities, links, analysis, full):
     _unique(rows, "decision_id")
     labels = {}
     for row in rows:
-        for event_id, label in _verify_labels(row, correlations, full).items():
+        for event_id, label in _verify_labels(row, correlations, references, full).items():
             if labels.setdefault(event_id, label) != label:
                 raise ValueError(f"contradictory copies of event label: {event_id}")
+    _verify_snapshot_links(rows, actors, correlations, references, labels, analysis["run_id"])
     event_ids = _unique(rows, "snapshot_event_id").keys() | labels.keys() | reference_sources
     linked_sources = reference_sources | correlations.keys()
     issued = set()
+    role_models = {}
     skipped = set()
     recorded_order = []
     binding = next((row["hook_outcome"]["binding"] for row in rows if row["hook_outcome"]), None)
@@ -283,8 +408,6 @@ def verify_decisions(rows, entities, links, analysis, full):
             row["decision_id"], {}
         ):
             raise ValueError(f"decision-owned entities differ from final records: {sid}")
-        if correlations.get(row["snapshot_event_id"]) != row["decision_id"]:
-            raise ValueError(f"snapshot event differs from decision: {sid}")
         if row["role"] != actors[actor]["final_record"]["kind"]:
             raise ValueError(f"decision role differs from entity: {sid}")
         if (
@@ -303,10 +426,7 @@ def verify_decisions(rows, entities, links, analysis, full):
                 or actors[actor]["final_record"].get("driver") != "rule"
             ):
                 raise ValueError(f"missing hook outcome or invalid rule selection: {sid}")
-            rule = row["rule_selection"]
-            RuleSelection.model_validate_json(canonical(rule))
-            if rule["input_digest"] != row["input_digest"] or rule["snapshot_id"] != sid:
-                raise ValueError(f"rule selection differs from snapshot: {sid}")
+            _verify_rule_action(row, analysis["sim_time"])
             continue
         oid = hook["opportunity_id"]
         op = opps.get(oid)
@@ -390,7 +510,7 @@ def verify_decisions(rows, entities, links, analysis, full):
             ),
             pending=int(req["status"] not in FINAL),
         )
-        _verify_attempts(row, req, correlations, linked_sources, event_ids, full)
+        _verify_attempts(row, req, correlations, linked_sources, event_ids, role_models, full)
     if recorded_order != [
         op["opportunity_id"]
         for op in opportunities
