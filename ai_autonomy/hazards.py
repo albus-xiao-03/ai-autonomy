@@ -303,15 +303,21 @@ def register_hazards(engine, city: CityMap, settings: HazardSettings) -> None:
                     entity.setdefault("persistent_faults", {})[hazard["id"]] = {
                         service + "_failed": True
                     }
+                    category, symptom = {
+                        "gas": ("gas_leak", "unusual odor"),
+                        "power": ("power_outage", "loss of electrical service"),
+                        "communications": (
+                            "communications_outage",
+                            "loss of communications service",
+                        ),
+                    }[service]
                     incident_ids.append(
                         incident(
                             tx,
                             hazard,
                             entity,
-                            "gas_leak" if service == "gas" else "power_outage",
-                            ["unusual odor"]
-                            if service == "gas"
-                            else ["loss of electrical service"],
+                            category,
+                            [symptom],
                             failure=True,
                         )
                     )
