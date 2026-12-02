@@ -24,6 +24,17 @@ Effects are keyed by hazard identity. Ending an event removes only that event's 
 
 Failures store engine cause, injection origin, observed symptoms, suspected causes, and confirmed cause separately. Initial gas reports contain odor and outage reports contain lost service, with no privileged cause. Only a real nearby resident or currently functioning camera creates a detection report; cameras cannot smell gas. No witness means no public detection. Actual crew inspection may establish a cause in a delayed report, or lack of money/access may leave it unresolved. The analysis stream retains physical truth under its truth classification, distinct from actor-visible observations.
 
+Earthquake utility incidents match the failed service: gas faults create
+`gas_leak` with unusual odor, power faults create `power_outage` with electrical
+service loss, and communications faults create `communications_outage` with
+communications service loss. The latter is a derived incident, not an additional
+operator-injectable hazard category. Initial reports carry symptoms without an
+established cause. Communications loss alone is not a camera-visible symptom;
+a camera needs an explicit physical `camera_visible_symptoms` projection. Local
+witness observations can still arrive through the personal channel while failed
+communications prevent remote delivery. Dispatch can secure a utility scene,
+but only funded repair clears the corresponding persistent fault.
+
 Seeded occurrence and operator injection call the same onset/progression functions. Default autonomous checks occur hourly with probability 0.02 per check, choose uniformly among the seven categories and map nodes, choose severity uniformly in `[0.25,1)`, duration 120–900 seconds, and radius 200–700 meters. Counter-based independent random streams preserve reproducibility; a cap of eight active events bounds autonomous arrivals without preventing allowed injection. These are explicit development settings, not claims about real frequency. Setting probability to zero disables autonomous occurrence for controlled scenarios. Domain ordering uses a canonical hash of physical command parameters, excluding origin metadata. Equivalent scheduled and injected events therefore produce equal physical outcomes, including the engine's deadline-first terminal barrier.
 
 Owner temporary tests exercise all categories, propagation, overlap, strict admission, reproducible autonomous occurrence, origin equivalence, initial unknown causes, inspection, secondary fire, persistence, funding and server recovery. Independent QA is required in addition to these checks. Full UI injection, civic deadline interaction and live inference are checked at their integration gates.
