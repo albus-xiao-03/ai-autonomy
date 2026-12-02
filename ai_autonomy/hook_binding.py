@@ -12,8 +12,10 @@ import subprocess
 import sys
 import threading
 import tomllib
+from functools import partial, partialmethod
 from multiprocessing.connection import Connection
 from pathlib import Path
+from types import FunctionType
 from uuid import uuid4
 
 from . import hooks
@@ -34,8 +36,15 @@ class HookError(ValueError):
         super().__init__(f"observation filter {stage}: {category}")
 
 
+class _AsyncOrGenerator(TypeError):
+    pass
+
+
 def _signature(target, *arguments):
-    for fn in (target, inspect.unwrap(target)):
+    implementation = target.func if isinstance(target, partial) else target
+    if not inspect.isroutine(implementation) and not inspect.isclass(implementation):
+        implementation = type(implementation).__call__
+    for fn in (target, inspect.unwrap(implementation)):
         if any(
             test(fn)
             for test in (
@@ -44,28 +53,38 @@ def _signature(target, *arguments):
                 inspect.isasyncgenfunction,
             )
         ):
-            raise HookError("configuration", "asynchronous_or_generator_callable")
+            raise _AsyncOrGenerator
     inspect.signature(target).bind(*arguments)
 
 
+def _validate_instance_call(owner, instance=None):
+    # Special-method lookup uses the type's MRO, bypassing instance attributes
+    # and the metaclass __call__ used to construct the actor.
+    method = next(cls.__dict__["__call__"] for cls in owner.__mro__ if "__call__" in cls.__dict__)
+    get = getattr(type(method), "__get__", None)
+    if get is not None:
+        if instance is None:
+            underlying = method.func if type(method) is partialmethod else method
+            if type(underlying) not in {FunctionType, staticmethod, classmethod, partial}:
+                # A user descriptor may need initialized actor state. Bind it on
+                # the actual instance during startup, before simulated time starts.
+                return
+            instance = object()
+        method = get(method, instance, owner)
+    _signature(method, {})
+
+
 def _validate(definition):
+    if not (inspect.isfunction(definition) or inspect.isclass(definition)):
+        raise HookError("configuration", "expected_function_or_class")
     try:
         if inspect.isfunction(definition):
             _signature(definition, {})
-        elif inspect.isclass(definition):
-            _signature(definition)
-            # Ignore metaclass.__call__, which constructs the class.
-            method = next(
-                cls.__dict__["__call__"] for cls in definition.__mro__ if "__call__" in cls.__dict__
-            )
-            if isinstance(method, (staticmethod, classmethod)):
-                _signature(definition.__call__, {})
-            else:
-                _signature(method, object(), {})
         else:
-            raise HookError("configuration", "expected_function_or_class")
-    except HookError:
-        raise
+            _signature(definition)
+            _validate_instance_call(definition)
+    except _AsyncOrGenerator:
+        raise HookError("configuration", "asynchronous_or_generator_callable") from None
     except _PLUGIN_FAILURE:
         raise HookError("configuration", "incompatible_signature") from None
 
@@ -111,7 +130,7 @@ class NativeRun:
             try:
                 if inspect.isclass(definition):
                     call = definition()
-                    _signature(call.__call__, {})
+                    _validate_instance_call(type(call), call)
                 else:
                     call = definition
                 self.calls[actor_id] = call
