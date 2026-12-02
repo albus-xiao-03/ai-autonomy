@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import copy
 import json
+import sys
 import time
 from datetime import UTC, datetime
 from typing import Annotated
@@ -14,8 +15,11 @@ from pydantic import Field, JsonValue
 
 from .actions import ActionParameters, ActionProposal
 from .audit import canonical, digest
+from .engine import OpportunityFailure
 from .geography import load_map
-from .observations import build_snapshot
+from .hook_binding import HookError
+from .hook_evidence import CONTRACT, INFER, HookOutcome, text_digest
+from .observations import build_snapshot, snapshot_input
 from .runtime import InferenceSettings
 
 FINAL = {"accepted", "domain_rejected", "fallback", "expired", "cancelled"}
@@ -62,9 +66,29 @@ class InferenceService:
     recorded payloads and never calls pump/open transport methods.
     """
 
-    def __init__(self, engine, settings: InferenceSettings, *, snapshot_factory=None, city=None):
+    def __init__(
+        self,
+        engine,
+        settings: InferenceSettings,
+        *,
+        snapshot_factory=None,
+        city=None,
+        binding=None,
+        replay_outcomes=None,
+    ):
         self.engine = engine
         self.settings = InferenceSettings.model_validate_json(settings.model_dump_json())
+        self.binding = binding
+        self.run_hooks = None
+        self.last_hook_timing = None
+        self.replay_outcomes = replay_outcomes
+        self.binding_id = (
+            replay_outcomes.binding
+            if replay_outcomes is not None
+            else binding.identity
+            if binding is not None
+            else None
+        )
         self.snapshot_factory = snapshot_factory
         self.city = city or load_map()
         self.messages: asyncio.Queue[str] = asyncio.Queue(maxsize=settings.holding_capacity)
@@ -82,6 +106,9 @@ class InferenceService:
         engine.terminal_hooks.append(self._terminal)
 
     def initialize(self, actor_ids: list[str] | None = None) -> None:
+        contract = {"hook_contract": CONTRACT, "observation_filter": self.binding_id}
+        self.engine.audit.declare_metadata(contract)
+
         def setup(tx):
             if "inference" in tx.state.data:
                 raise ValueError("inference already initialized")
@@ -103,7 +130,11 @@ class InferenceService:
                 if actor["kind"] not in role_actors or actor.get("driver") != "llm":
                     raise ValueError("only LLM actors enter inference")
                 role_actors[actor["kind"]].append(actor_id)
+            if self.binding is not None:
+                self.run_hooks = self.binding.start(tx.state.run_id, sorted(actors))
             tx.state.data["inference"] = {
+                **contract,
+                "skipped_snapshots": {},
                 "settings": self.settings.model_dump(mode="json"),
                 "actors": role_actors,
                 "opportunities": [],
@@ -128,7 +159,11 @@ class InferenceService:
                     )
             tx.emit(
                 "inference.configured",
-                {"settings": self.settings.model_dump(mode="json"), "actors": role_actors},
+                {
+                    "settings": self.settings.model_dump(mode="json"),
+                    "actors": role_actors,
+                    **contract,
+                },
                 classification="analysis",
             )
 
@@ -307,37 +342,35 @@ class InferenceService:
             self._capacity_loss(tx, "overload_rejected")
         else:
             snapshot = self._snapshot(tx, actor_id, role)
-            request_id = tx.state.allocate("inference_request")
-            opportunity["request_id"] = request_id
-            data["requests"][request_id] = {
-                "request_id": request_id,
-                "opportunity_id": opportunity["opportunity_id"],
-                "actor_id": actor_id,
-                "role": role,
-                "snapshot_id": snapshot["snapshot_id"],
-                "decision_id": snapshot["decision_id"],
-                "created_at": snapshot["created_at"],
-                "expires_at": snapshot["expires_at"],
-                "server_epoch": snapshot["server_epoch"],
-                "status": "admitted",
-                "attempts": [],
-                "completed_responses": 0,
-                "timely_validation": False,
-                "technical_loss": False,
-                "cancellation_cause": None,
-                "fallback_cause": None,
-                "received_at": None,
-                "validated_at": None,
-                "committed_at": None,
-                "receipt_wall_time": None,
-            }
-            tx.schedule(
-                snapshot["expires_at"],
-                4,
-                "inference.expire",
-                {"request_id": request_id},
-                "01:inference-expiry",
+            outcome = self._select(tx, opportunity, snapshot)
+            opportunity.update(
+                hook_disposition=outcome["disposition"], snapshot_id=snapshot["snapshot_id"]
             )
+            if outcome["disposition"] in INFER:
+                self._admit(tx, opportunity, snapshot, outcome)
+            elif outcome["disposition"] == "skipped":
+                opportunity["disposition"] = "hook_skipped"
+                data["skipped_snapshots"][snapshot["snapshot_id"]] = opportunity["opportunity_id"]
+            else:
+                opportunity["disposition"] = "hook_failed"
+                tx.fatal = OpportunityFailure(
+                    {
+                        "method": "observation_filter",
+                        "stage": "evaluation",
+                        "category": outcome["failure"],
+                        **{
+                            key: outcome[key]
+                            for key in (
+                                "run_id",
+                                "actor_id",
+                                "opportunity_id",
+                                "decision_id",
+                                "snapshot_id",
+                                "binding",
+                            )
+                        },
+                    }
+                )
         data["opportunities"].append(opportunity)
         tx.emit(
             "inference.opportunity",
@@ -350,9 +383,108 @@ class InferenceService:
         if next_at < tx.state.horizon:
             tx.schedule(next_at, 4, "inference.opportunity", payload, f"60:inference:{actor_id}")
 
+    def _select(self, tx, opportunity, snapshot):
+        identity = {
+            "schema_version": CONTRACT,
+            "run_id": tx.state.run_id,
+            "binding": self.binding_id,
+            **{k: opportunity[k] for k in ("opportunity_id", "actor_id", "role", "at")},
+            **{k: snapshot[k] for k in ("decision_id", "snapshot_id")},
+            "raw_digest": snapshot["input_digest"],
+        }
+        if self.replay_outcomes is not None:
+            outcome = self.replay_outcomes.consume(identity)
+        else:
+            disposition, content, failure = "unbound_raw", None, None
+            if self.run_hooks is not None:
+                routing = {
+                    k: identity[k]
+                    for k in ("run_id", "opportunity_id", "decision_id", "snapshot_id")
+                }
+                entered = time.monotonic()
+                try:
+                    tag, content = self.run_hooks.evaluate(
+                        opportunity["actor_id"], snapshot_input(snapshot), routing
+                    )
+                    disposition = {
+                        "raw": "bound_raw",
+                        "transformed": "transformed",
+                        "skip": "skipped",
+                    }[tag]
+                except HookError as exc:
+                    disposition, failure = "failed", exc.category
+                finally:
+                    self.last_hook_timing = (
+                        opportunity["opportunity_id"],
+                        entered,
+                        time.monotonic(),
+                    )
+            selected = (
+                text_digest(content)
+                if content is not None
+                else snapshot["input_digest"]
+                if disposition in INFER
+                else None
+            )
+            outcome = dict(
+                identity,
+                disposition=disposition,
+                effective_json=content,
+                failure=failure,
+                effective_digest=selected,
+            )
+            HookOutcome.model_validate(outcome)
+        tx.emit(
+            "inference.hook_outcome",
+            outcome,
+            classification="observation",
+            source=opportunity["actor_id"],
+            correlation_id=opportunity["opportunity_id"],
+        )
+        return outcome
+
+    def _admit(self, tx, opportunity, snapshot, outcome):
+        data = _data(tx.state)
+        actor_id, role = opportunity["actor_id"], opportunity["role"]
+        request_id = tx.state.allocate("inference_request")
+        opportunity["request_id"] = request_id
+        data["requests"][request_id] = {
+            "request_id": request_id,
+            "opportunity_id": opportunity["opportunity_id"],
+            "actor_id": actor_id,
+            "role": role,
+            "snapshot_id": snapshot["snapshot_id"],
+            "decision_id": snapshot["decision_id"],
+            "created_at": snapshot["created_at"],
+            "expires_at": snapshot["expires_at"],
+            "server_epoch": snapshot["server_epoch"],
+            "status": "admitted",
+            "hook_disposition": outcome["disposition"],
+            "effective_digest": outcome["effective_digest"],
+            "effective_json": outcome["effective_json"],
+            "attempts": [],
+            "completed_responses": 0,
+            "timely_validation": False,
+            "technical_loss": False,
+            "cancellation_cause": None,
+            "fallback_cause": None,
+            "received_at": None,
+            "validated_at": None,
+            "committed_at": None,
+            "receipt_wall_time": None,
+        }
+        tx.schedule(
+            snapshot["expires_at"],
+            4,
+            "inference.expire",
+            {"request_id": request_id},
+            "01:inference-expiry",
+        )
+
     def _finish(self, tx, request, status, cause=None):
         if request["status"] in FINAL:
             return
+        request.pop("effective_json", None)
         request["status"] = status
         if status in {"expired", "fallback"}:
             request["technical_loss"] = True
@@ -391,7 +523,14 @@ class InferenceService:
         if "inference" not in tx.state.data:
             return
         request = _data(tx.state)["requests"].get(proposal.request_id)
-        if request is None or request["status"] in FINAL:
+        if (
+            request is None
+            or request["status"] in FINAL
+            or any(
+                request[k] != getattr(proposal, k)
+                for k in ("actor_id", "snapshot_id", "decision_id")
+            )
+        ):
             return
         request["validated_at"] = tx.state.sim_time
         reason = disposition.get("reason")
@@ -422,8 +561,6 @@ class InferenceService:
             )
             return
         canonical(payload)
-        if record:
-            self.engine.record_input("inference_lifecycle", payload)
 
         def apply(tx):
             data = _data(tx.state)
@@ -431,6 +568,16 @@ class InferenceService:
             if request is None:
                 raise ValueError("lifecycle refers to unknown request")
             kind = payload["kind"]
+            if kind in {"started", "response", "transport_error"}:
+                for key in (
+                    "opportunity_id",
+                    "decision_id",
+                    "snapshot_id",
+                    "actor_id",
+                    "effective_digest",
+                ):
+                    if payload.get(key) != request[key]:
+                        raise ValueError(f"lifecycle {key} differs from request admission")
             tx.emit(
                 "inference.lifecycle",
                 copy.deepcopy(payload),
@@ -464,6 +611,19 @@ class InferenceService:
             elif kind == "started":
                 if request["status"] not in {"queued", "retry", "admitted"}:
                     raise ValueError("attempt start in invalid lifecycle state")
+                body = self._body(request)
+                if (
+                    payload.get("attempt") != len(request["attempts"]) + 1
+                    or payload.get("opportunity_id") != request["opportunity_id"]
+                    or payload.get("effective_digest") != request["effective_digest"]
+                    or payload["messages"] != body["messages"]
+                    or payload["prompt_digest"] != digest(body["messages"])
+                    or payload["options"] != body["options"]
+                    or payload["model"] != body["model"]
+                    or payload["model_digest"]
+                    != getattr(self.settings, request["role"]).model_digest
+                ):
+                    raise ValueError("attempt evidence differs from admitted input")
                 request["status"] = "active"
                 request["attempts"].append(
                     {
@@ -479,6 +639,7 @@ class InferenceService:
                     "inference.prompt",
                     {
                         "request_id": request["request_id"],
+                        **self._attempt_links(request, payload["attempt"]),
                         "messages": payload["messages"],
                         "prompt_digest": payload["prompt_digest"],
                         "model": payload["model"],
@@ -504,6 +665,15 @@ class InferenceService:
                 if kind in {"queue_timeout", "context_budget"}:
                     self._finish(tx, request, "fallback", kind)
                     return
+                snapshot = tx.state.snapshots.get(request["snapshot_id"])
+                if (
+                    request["status"] != "active"
+                    or request["hook_disposition"] not in INFER
+                    or snapshot is None
+                    or any(snapshot[k] != request[k] for k in ("actor_id", "decision_id"))
+                    or payload.get("attempt") != len(request["attempts"])
+                ):
+                    raise ValueError("response differs from active admission")
                 if not request["attempts"]:
                     raise ValueError("response has no started attempt")
                 attempt = request["attempts"][-1]
@@ -557,7 +727,12 @@ class InferenceService:
             else:
                 raise ValueError("unknown inference lifecycle kind")
 
-        self.engine.transact("inference.lifecycle", apply, check_removal=False, allow_paused=True)
+        if record:
+            self.engine.record_input("inference_lifecycle", payload, transition=apply)
+        else:
+            self.engine.transact(
+                "inference.lifecycle", apply, check_removal=False, allow_paused=True
+            )
 
     def _retry_or_fallback(self, tx, request, cause):
         settings = getattr(self.settings, request["role"])
@@ -583,7 +758,12 @@ class InferenceService:
             raise ValueError("expired snapshot")
         messages = [
             {"role": "system", "content": SYSTEM.format(role=role)},
-            {"role": "user", "content": snapshot["input_json"]},
+            {
+                "role": "user",
+                "content": request.get("effective_json")
+                if request.get("effective_json") is not None
+                else snapshot["input_json"],
+            },
         ]
         # UTF-8 bytes are a conservative token upper bound for this tokenizer;
         # reserve additional space for chat-template framing. Never silently trim.
@@ -665,34 +845,81 @@ class InferenceService:
                 }
         return evidence
 
+    @staticmethod
+    def _attempt_links(request, ordinal):
+        return {
+            **{
+                key: request[key]
+                for key in (
+                    "request_id",
+                    "opportunity_id",
+                    "decision_id",
+                    "snapshot_id",
+                    "actor_id",
+                    "effective_digest",
+                )
+            },
+            "attempt": ordinal,
+        }
+
+    def _start_attempt(self, request_id, ordinal, body, queued_wall, started):
+        state = self.engine._state
+        current = _data(state)["requests"].get(request_id)
+        if (
+            self._closed
+            or state.lifecycle != "running"
+            or not current
+            or current["status"] not in {"queued", "retry"}
+            or len(current["attempts"]) + 1 != ordinal
+            or state.sim_time >= current["expires_at"]
+        ):
+            return False
+        actor = state.entities[current["actor_id"]]
+        if (
+            actor.get("removed")
+            or actor.get("available") is not True
+            or current["role"] == "mayor"
+            and (not state.mayor_available or state.server_epoch != current["server_epoch"])
+        ):
+            return False
+        settings = getattr(self.settings, current["role"])
+        self.ingest(
+            {
+                **self._attempt_links(current, ordinal),
+                "kind": "started",
+                "wall_elapsed": started - self._origin,
+                "queue_wait": started - queued_wall,
+                "prompt_digest": digest(body["messages"]),
+                "messages": body["messages"],
+                "model": settings.model,
+                "model_digest": settings.model_digest,
+                "options": body["options"],
+            }
+        )
+        return True
+
     async def _transport(self, request, body, queued_wall):
         request_id = request["request_id"]
         settings = getattr(self.settings, request["role"])
         started = time.monotonic()
 
         async def publish(value):
-            await self.messages.put(canonical({"request_id": request_id, **value}))
+            await self.messages.put(canonical({**links, **value}))
 
+        ordinal = len(request["attempts"]) + 1
+        links = self._attempt_links(request, ordinal)
+        http_request = self._client.build_request(
+            "POST",
+            settings.endpoint.rstrip("/") + "/api/chat",
+            json=body,
+            timeout=settings.wall_request_timeout_seconds,
+        )
         try:
-            await publish(
-                {
-                    "kind": "started",
-                    "wall_elapsed": started - self._origin,
-                    "queue_wait": started - queued_wall,
-                    "prompt_digest": digest(body["messages"]),
-                    "messages": body["messages"],
-                    "model": settings.model,
-                    "model_digest": settings.model_digest,
-                    "options": body["options"],
-                }
-            )
             async with asyncio.timeout(settings.wall_request_timeout_seconds):
-                async with self._client.stream(
-                    "POST",
-                    settings.endpoint.rstrip("/") + "/api/chat",
-                    json=body,
-                    timeout=settings.wall_request_timeout_seconds,
-                ) as response:
+                if not self._start_attempt(request_id, ordinal, body, queued_wall, started):
+                    return
+                response = await self._client.send(http_request, stream=True)
+                try:
                     response.raise_for_status()
                     chunks = []
                     total = 0
@@ -701,6 +928,8 @@ class InferenceService:
                         if total > settings.output_tokens * 32 + 16384:
                             raise ValueError("backend response exceeds byte bound")
                         chunks.append(chunk)
+                finally:
+                    await response.aclose()
             result = json.loads(b"".join(chunks), object_pairs_hook=_unique)
             # HTTP success does not establish the envelope's shape. Validate
             # untrusted containers before accessing fields or publishing them.
@@ -731,7 +960,16 @@ class InferenceService:
         except asyncio.CancelledError:
             self.diagnostics.append({"request_id": request_id, "kind": "transport_cancelled"})
             raise
-        except (httpx.HTTPError, TimeoutError, ValueError, KeyError, TypeError, RecursionError) as exc:
+        except (
+            httpx.HTTPError,
+            TimeoutError,
+            ValueError,
+            KeyError,
+            TypeError,
+            RecursionError,
+        ) as exc:
+            if self.engine._state.terminal_reason == "system_failure":
+                raise
             cause = (
                 "wall_request_timeout"
                 if isinstance(exc, (httpx.TimeoutException, TimeoutError))
@@ -829,6 +1067,17 @@ class InferenceService:
                 self._transport(copy.deepcopy(chosen), body, self.queued_wall[chosen["request_id"]])
             )
         await asyncio.sleep(0)
+        # A failed durable start stops the engine inside its owner-loop task.
+        # Surface that exception even when a terminal engine will never pump again.
+        for task in self.tasks.values():
+            if task.done() and not task.cancelled() and task.exception() is not None:
+                raise task.exception()
+
+    def release_hooks(self):
+        self.binding = None
+        hooks, self.run_hooks = self.run_hooks, None
+        if hooks is not None:
+            hooks.close()
 
     async def close(self):
         self._closed = True
@@ -837,8 +1086,35 @@ class InferenceService:
         if self.tasks:
             await asyncio.gather(*self.tasks.values(), return_exceptions=True)
         self.tasks.clear()
-        if self._client is not None:
-            await self._client.aclose()
+        self.queued_wall.clear()
+        while not self.messages.empty():
+            self.messages.get_nowait()
+            self.messages.task_done()
+        client, self._client = self._client, None
+        try:
+            for request in list(
+                self.engine._state.data.get("inference", {}).get("requests", {}).values()
+            ):
+                if request["status"] in FINAL:
+                    continue
+                if self.engine._state.lifecycle == "terminal":
+                    # A broken writer cannot commit a cancellation. Release the
+                    # volatile copy while preserving the last durable prefix.
+                    request.pop("effective_json", None)
+                else:
+                    self.ingest(
+                        {
+                            "kind": "world_cancelled",
+                            "request_id": request["request_id"],
+                            "cause": "service_closed",
+                        }
+                    )
+        finally:
+            try:
+                self.release_hooks()
+            finally:
+                if client is not None:
+                    await client.aclose()
 
 
 def _unique(pairs):
@@ -878,4 +1154,10 @@ async def run_live(engine, service: InferenceService, *, until: int | None = Non
             await asyncio.sleep(0.005)
     finally:
         if engine._state.lifecycle == "terminal":
-            await service.close()
+            primary = sys.exception()
+            try:
+                await service.close()
+            except Exception as exc:
+                if primary is None:
+                    raise
+                primary.add_note(f"inference cleanup also failed ({type(exc).__name__})")
