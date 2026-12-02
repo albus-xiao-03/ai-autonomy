@@ -10,15 +10,22 @@ PENDING = ".ai-autonomy-repair.json"
 _reader = None
 
 
+class VenvIdentityChanged(RuntimeError):
+    """The selected venv path was replaced during entry."""
+
+
 def identity(fd):
     stat = os.fstat(fd)
     return stat.st_dev, stat.st_ino
 
 
 def check_identity(fd, path):
-    stat = path.stat()
+    try:
+        stat = path.stat()
+    except (FileNotFoundError, NotADirectoryError) as exc:
+        raise VenvIdentityChanged(f"venv path disappeared at {path}") from exc
     if identity(fd) != (stat.st_dev, stat.st_ino):
-        raise RuntimeError(f"venv identity changed at {path}. Retry with the current venv")
+        raise VenvIdentityChanged(f"venv identity changed at {path}")
 
 
 @contextmanager
