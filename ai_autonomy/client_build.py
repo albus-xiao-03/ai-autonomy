@@ -12,21 +12,37 @@ import tempfile
 import uuid
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
+from urllib.parse import unquote, urljoin, urlsplit
 
 from .stages import run_stage
 
 BUILD_DIRECTORY = ".launcher-builds"
 
 
+def _srcset_urls(value):
+    # A candidate URL may contain commas (notably data: and encoded images).
+    # Its optional density/width descriptor ends at the next candidate separator.
+    candidates = value.lstrip(" ,\t\n\r\f")
+    while candidates:
+        parts = candidates.split(maxsplit=1)
+        url = parts[0]
+        rest = parts[1] if len(parts) > 1 else ""
+        yield url.rstrip(",")
+        if not url.endswith(","):
+            _, _, rest = rest.partition(",")
+        candidates = rest.lstrip(" ,\t\n\r\f")
+
+
 class ClientReferences(HTMLParser):
     def __init__(self):
         super().__init__()
-        self.local_modules = []
-        self.assets = []
+        self.base = None
+        self.references = []
 
     def handle_starttag(self, tag, attributes):
         attrs = dict(attributes)
+        if tag == "base" and self.base is None and attrs.get("href"):
+            self.base = attrs["href"]
         if tag == "link":
             if not set((attrs.get("rel") or "").lower().split()) & {
                 "stylesheet",
@@ -34,21 +50,29 @@ class ClientReferences(HTMLParser):
                 "modulepreload",
                 "icon",
                 "manifest",
+                "apple-touch-icon",
             }:
                 return
-            value = attrs.get("href")
+            values = [attrs.get("href"), *_srcset_urls(attrs.get("imagesrcset") or "")]
+        elif tag in {"image", "use"}:
+            values = [attrs.get("href") or attrs.get("xlink:href")]
         else:
-            value = attrs.get("src")
-        if not value:
-            return
-        url = urlsplit(value)
-        if url.scheme or url.netloc:
-            return
-        path = unquote(url.path).lstrip("/")
-        if path:
-            self.assets.append(path)
-            if tag == "script" and (attrs.get("type") or "").lower() == "module":
-                self.local_modules.append(path)
+            values = [attrs.get("src")]
+            if tag in {"img", "source"}:
+                values.extend(_srcset_urls(attrs.get("srcset") or ""))
+            if tag == "video":
+                values.append(attrs.get("poster"))
+            if tag == "object":
+                values.append(attrs.get("data"))
+        module = tag == "script" and (attrs.get("type") or "").strip().lower() == "module"
+        self.references.extend((url, module) for url in values if url)
+
+    def local_assets(self):
+        for value, module in self.references:
+            # Fragment-only SVG references live in the document itself.
+            url = urlsplit(urljoin(self.base or "", value))
+            if not url.scheme and not url.netloc and url.path and not value.startswith("#"):
+                yield unquote(url.path).lstrip("/"), module
 
 
 def validate_client(directory):
@@ -59,9 +83,10 @@ def validate_client(directory):
     refs = ClientReferences()
     refs.feed(index.read_text(encoding="utf-8"))
     refs.close()
-    if not refs.local_modules:
+    assets = list(refs.local_assets())
+    if not any(module for _, module in assets):
         raise ValueError("index.html has no local module entry")
-    for name in refs.assets:
+    for name, _ in assets:
         target = (directory / name).resolve(strict=True)
         if not target.is_relative_to(directory) or not target.is_file():
             raise ValueError(f"invalid client asset: {name}")
