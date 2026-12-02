@@ -16,6 +16,11 @@ from .observations import create_report
 from .runtime import Settings
 
 DISPATCH_VERSION = "dispatch-1.0.0"
+UTILITY_FAULTS = {
+    "gas_leak": "gas_failed",
+    "power_outage": "power_failed",
+    "communications_outage": "communications_failed",
+}
 
 
 class ServiceSettings(Settings):
@@ -95,13 +100,15 @@ def initialize_dispatch(tx, city: CityMap, settings: ServiceSettings) -> None:
 
 def _category(content: dict) -> str:
     category = content.get("incident_type")
-    if category in {"medical", "fire", "crime", "gas_leak", "power_outage"}:
+    if category in {"medical", "fire", "crime"} or category in UTILITY_FAULTS:
         return category
     symptoms = " ".join(str(value) for value in content.get("symptoms", [])).lower()
     if "odor" in symptoms or "gas" in symptoms:
         return "suspected_gas"
     if "electrical" in symptoms or "power" in symptoms:
         return "suspected_outage"
+    if "communications" in symptoms:
+        return "suspected_communications"
     return "unknown"
 
 
@@ -112,7 +119,11 @@ def _bundle(category: str, severity: int) -> dict[str, int]:
         return {"FD": 2 if severity >= 3 else 1, "EMT": 1, **({"PD": 1} if severity >= 3 else {})}
     if category == "crime":
         return {"PD": 2 if severity >= 3 else 1, **({"EMT": 1} if severity >= 3 else {})}
-    if category in {"gas_leak", "power_outage", "suspected_gas", "suspected_outage"}:
+    if category in UTILITY_FAULTS or category in {
+        "suspected_gas",
+        "suspected_outage",
+        "suspected_communications",
+    }:
         return {"FD": 1}
     return {"FD": 1, "PD": 1}
 
@@ -493,9 +504,9 @@ def register_dispatch(engine, city: CityMap, settings: ServiceSettings) -> None:
             ):
                 kind = incident.get("incident_type", incident.get("category"))
                 source = incident.get("failure_source_id")
-                if kind in {"gas_leak", "power_outage"} and source is not None:
+                if kind in UTILITY_FAULTS and source is not None:
                     target = tx.state.entities.get(incident.get("infrastructure_target_id"))
-                    fault = "gas_failed" if kind == "gas_leak" else "power_failed"
+                    fault = UTILITY_FAULTS[kind]
                     if (
                         not target
                         or target.get("removed")
@@ -741,9 +752,9 @@ def register_dispatch(engine, city: CityMap, settings: ServiceSettings) -> None:
                         "health_after": affected["health"],
                     }
                 )
-            if unit["service"] == "FD" and kind in {"fire", "gas_leak", "power_outage"}:
+            if unit["service"] == "FD" and (kind == "fire" or kind in UTILITY_FAULTS):
                 incident["spread_suppressed"] = True
-                if kind in {"gas_leak", "power_outage"}:
+                if kind in UTILITY_FAULTS:
                     target = tx.state.entities.get(incident.get("infrastructure_target_id"))
                     source = incident.get("failure_source_id")
                     incident["needs_repair"] = (
