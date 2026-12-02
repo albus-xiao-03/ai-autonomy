@@ -60,3 +60,48 @@ def replay(
             f"{len(actual)} replay / {len(expected)} recorded"
         )
     return engine
+
+
+def replay_directory(directory):
+    """Reconstruct a finalized run from recorded outcomes and transport ingress."""
+    import json
+    from pathlib import Path
+
+    from .audit import read_events
+    from .geography import CityMap
+    from .hazards import inject_hazard
+    from .hook_evidence import OutcomeCursor
+    from .scenario import RunConfig
+    from .simulation import create_simulation, source_build
+
+    directory = Path(directory)
+    events = read_events(directory)
+    manifest = json.loads((directory / "manifest.json").read_bytes())
+    metadata = manifest["metadata"]
+    if metadata["engine_build"] != source_build():
+        raise ReplayMismatch(
+            "replay requires the exact recorded Python build; use the recorded revision"
+        )
+    summary = json.loads((directory / "summary.json").read_bytes())
+    cursor = OutcomeCursor(metadata["observation_filter"], events)
+    engine = replay(
+        lambda: create_simulation(
+            RunConfig.model_validate_json(canonical(metadata["configuration"])),
+            city=CityMap.model_validate_json(canonical(metadata["map"])),
+            run_id=manifest["run_id"],
+            _replay_outcomes=cursor,
+        ),
+        events,
+        input_handlers={
+            "hazard": inject_hazard,
+            "inference_lifecycle": lambda engine, value: engine.inference_service.ingest(value),
+        },
+    )
+    if cursor.remaining:
+        raise ReplayMismatch("unused recorded hook outcomes")
+    if (
+        engine.summary()["state_digest"] != summary["state_digest"]
+        or engine._state.terminal_reason != summary["terminal_reason"]
+    ):
+        raise ReplayMismatch("recomputed final state or terminal reason differs")
+    return engine
