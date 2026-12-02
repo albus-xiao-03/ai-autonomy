@@ -8,13 +8,19 @@ import uuid
 from collections.abc import Callable
 from typing import Any
 
-from .actions import ActionProposal, ActionRegistry, ActionRejected
-from .audit import AuditFailure, MemoryAudit, canonical, digest
+from .actions import ActionProposal, ActionRegistry, ActionRejected, admission_error
+from .audit import AuditFailure, AuditWriter, MemoryAudit, canonical, digest
 from .state import WorldState
 
 
 class EngineError(RuntimeError):
     pass
+
+
+class OpportunityFailure(EngineError):
+    def __init__(self, evidence):
+        self.evidence = evidence
+        super().__init__(canonical(evidence))
 
 
 class Transaction:
@@ -23,6 +29,7 @@ class Transaction:
     def __init__(self, state: WorldState, phase: int):
         self.state = state
         self.phase = phase
+        self.fatal = None
         self.events: list[dict] = []
 
     def emit(
@@ -104,7 +111,8 @@ class Engine:
         self._finalized = False
         self.completed_steps = 0
         self.diagnostics: list[dict] = []
-        self.inputs: list[dict] = []
+        self._inputs = None if isinstance(self.audit, AuditWriter) else []
+        self._ingress_sequence = 0
         self.playback = 1.0
         self.playback_bounds = (0.01, 1.0)
         self._commands: dict[str, tuple[str, dict]] = {}
@@ -176,7 +184,9 @@ class Engine:
                 or candidate.horizon != self._state.horizon
             ):
                 raise EngineError("immutable run identity/configuration changed")
-            if check_removal and self._phase in {2, 3, 4}:
+            if tx.fatal is not None:
+                self._latch(tx, "system_failure", [tx.fatal.evidence])
+            elif check_removal and self._phase in {2, 3, 4}:
                 for hook in self.state_change_hooks:
                     hook(tx)
                 causes = self._causes(candidate, "immediate")
@@ -196,9 +206,16 @@ class Engine:
             raise
         except Exception as exc:
             self._fail(exc)
+            if tx.fatal is not None:
+                evidence = dict(tx.fatal.evidence, stage="audit", category="audit_write_failure")
+                self._state.terminal_evidence = [evidence]
+                raise OpportunityFailure(evidence) from None
             raise
         finally:
             self._in_transaction = False
+        if tx.fatal is not None:
+            self._fail(tx.fatal)
+            raise tx.fatal
         if self._state.lifecycle == "terminal":
             self._finalize()
         return result
@@ -264,7 +281,17 @@ class Engine:
             allow_paused=True,
         )
 
-    def record_input(self, kind: str, payload: dict):
+    @property
+    def inputs(self):
+        if self._inputs is not None:
+            return self._inputs
+        return [
+            event["payload"]
+            for event in self.audit.records
+            if event["event_type"] == "external.input"
+        ]
+
+    def record_input(self, kind: str, payload: dict, *, transition=None):
         self._check_owner()
         if self._state.lifecycle == "terminal":
             raise EngineError("finalized run rejects external inputs")
@@ -273,19 +300,27 @@ class Engine:
             "payload": copy.deepcopy(payload),
             "sim_time": self.now,
             "after_steps": self.completed_steps,
-            "ingress_sequence": len(self.inputs) + 1,
+            "ingress_sequence": self._ingress_sequence + 1,
         }
-        self.transact(
-            "external.input",
-            lambda tx: tx.emit(
+
+        def stage(tx):
+            tx.emit(
                 "external.input",
                 record,
                 classification="operator_input" if kind == "operator" else "analysis",
-            ),
+            )
+            if transition is not None:
+                transition(tx)
+
+        self.transact(
+            "external.input",
+            stage,
             check_removal=False,
             allow_paused=True,
         )
-        self.inputs.append(record)
+        self._ingress_sequence += 1
+        if self._inputs is not None:
+            self._inputs.append(record)
         return record
 
     def step(self) -> bool:
@@ -317,6 +352,9 @@ class Engine:
                     )
                     for key in retired:
                         snapshot = tx.state.snapshots.pop(key)
+                        tx.state.data.get("inference", {}).get("skipped_snapshots", {}).pop(
+                            key, None
+                        )
                         tx.emit(
                             "decision.snapshot_retired",
                             {
@@ -427,6 +465,14 @@ class Engine:
 
     def _action_handler(self, tx: Transaction, payload: dict):
         proposal = ActionProposal.model_validate_json(canonical(payload))
+        if reason := admission_error(proposal, tx.state):
+            tx.emit(
+                "action.rejected",
+                {"proposal": payload, "accepted": False, "reason": reason},
+                source=proposal.actor_id,
+                correlation_id=proposal.decision_id,
+            )
+            return
         identity = proposal.identity_key()
         content = proposal.semantic_digest()
         prior = tx.state.requests.get(identity)
