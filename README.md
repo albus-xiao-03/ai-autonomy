@@ -11,24 +11,27 @@ The CPU reference profile requires `LLAMA_ARG_CACHE_RAM=2048` in the Ollama
 daemon's environment. [Setup instructions](docs/setup.md) explain how to apply
 and verify that limit before starting the application.
 
-From the repository root, with the pinned Python/Node/Ollama environment:
+On the reference Linux x86_64 platform, use CPython 3.14 with pip in a virtual
+environment and the Node/npm versions in `web/package.json`. From the checkout:
 
 ```sh
-uv sync --locked
-npm ci --prefix web --ignore-scripts --no-audit --no-fund
-npm --prefix web run build
-uv run --locked python -m ai_autonomy serve --host 0.0.0.0 --port 8000
+python3.14 -m venv .venv
+. .venv/bin/activate
+python start.py
 ```
 
-Open the local server, configure the fixed run settings and start the city. In
-a Docker sandbox, host access requires publishing port 8000 as described in the
-sandbox instructions. The browser is optional:
+Open the URL printed after the server binds. The Boston setup screen works
+offline once the client is built. **New run** checks the configured Ollama model
+digests and starts the city.
+
+For a prepared environment, the direct CLI supports all five workflows:
 
 ```sh
-uv run --locked python -m ai_autonomy validate scenarios/boston-default-v1.json
-uv run --locked python -m ai_autonomy run --profile scenarios/boston-default-v1.json
-uv run --locked python -m ai_autonomy replay runs/RUN_ID
-uv run --locked python -m ai_autonomy export runs/RUN_ID runs/RUN_ID-analysis
+python -m ai_autonomy serve
+python -m ai_autonomy validate scenarios/boston-default-v1.json
+python -m ai_autonomy run --profile scenarios/boston-default-v1.json
+python -m ai_autonomy replay runs/RUN_ID
+python -m ai_autonomy export runs/RUN_ID runs/RUN_ID-analysis
 ```
 
 The default retains 100 residents with a measured reference mix of 98 rule and
