@@ -1,6 +1,6 @@
 # R1b implementation and refactoring plan
 
-**Ready for owner review · 2026-12-02 · Amended against `fa031b7` following review of revision `49548b5`. Implementation and runtime acceptance are pending.**
+**The project owner approved plan revision `2e78d4d` on 2026-12-02. Implementation awaits the owner’s separate instruction to start. Runtime acceptance is pending.**
 
 Give researchers one synchronous Python call at an otherwise admissible LLM opportunity. The simulator freezes what the actor can see, the researcher chooses whether and what to send, and the simulator retains authority over the request and any resulting action. The starting point is R1 at `1f2793d`, with both accepted specifications present at `ac8b6a6`. The R1a application cache was terminated. Filter quality, thresholds, call savings and city outcomes are experiment results outside the acceptance criteria. [Accepted R1b specification](../specs/R1b.md) · [R1a disposition](../docs/r1a-conclusion.md)
 
