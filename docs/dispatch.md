@@ -22,7 +22,8 @@ Three safety bands are selected: life-threatening (0), urgent (1), routine (2).
 Reported severity 3 or explicit reported threat to life starts at 0. Severity 2,
 medical/fire reports and suspected gas hazards start at 1; remaining severity-1
 reports start at 2. Unknown severity is conservatively 2. Unknown infrastructure
-causes remain `suspected_gas` or `suspected_outage` based on reported symptoms;
+causes remain `suspected_gas`, `suspected_outage` or `suspected_communications`
+based on reported symptoms;
 triage never looks up the true cause. Scene inspection may later establish it.
 
 Structured reports may also carry `injury` and `spreading` booleans and a strict
@@ -50,7 +51,7 @@ The selected response bundles are:
 | Medical | One EMT; severity 3 also one FD rescue |
 | Fire | One FD and one EMT; severity 3 uses two FD and one PD |
 | Crime | One PD; severity 3 uses two PD and one EMT |
-| Gas/outage symptoms or established utility hazard | One FD hazard response |
+| Gas, electrical or communications symptoms, or established utility hazard | One FD hazard response |
 | Unknown reported hazard | One FD and one PD |
 
 Resource selection checks service, capability, staffing, capacity, readiness,
@@ -92,12 +93,15 @@ report-to-completion time using `max(0.1, 1 - elapsed / (6 × aging_seconds))`,
 multiplied by staffing relative to configured unit staffing, capped at one.
 
 EMT treatment can restore up to 40 health points scaled by effectiveness. FD
-suppresses fire spread or contains immediate gas/electrical danger; it does not
+suppresses fire spread or secures a utility failure scene; it does not
 undo structural damage or supply free utility repairs. Utility containment leaves
 `needs_repair` while that incident's physical fault source remains on its target.
 Funded repair clears the flag and resolves the corresponding incident. A later
 response completion cannot reopen an already resolved, closed or canceled
 incident, and repairing one source does not clear another source's fault.
+This also applies to `communications_outage`: inspection checks its own
+`communications_failed` source, and completing an FD response does not restore
+communications or clear the funded-repair requirement.
 PD contains crime threats.
 Affected residents receive a personal response-experience contribution scaled
 by effectiveness. The case resolves after its required service slots complete,
