@@ -22,7 +22,8 @@ python start.py
 
 Open the URL printed after the server binds. The Boston setup screen works
 offline once the client is built. **New run** checks the configured Ollama model
-digests and starts the city.
+digests and starts the city. To select a local observation filter, launch with
+`python start.py --experiment experiment.toml`. [Filter examples](docs/inference.md#observation-filters)
 
 For a prepared environment, the direct CLI supports all five workflows:
 
