@@ -238,6 +238,25 @@ class MemoryAudit:
         if self._closed or self._failed or self._finalized:
             raise AuditFailure("audit is closed, failed, or finalized")
 
+    def declare_metadata(self, fields: dict) -> None:
+        """Record immutable component metadata when assembling a run by hand."""
+        self._assert_open()
+        original = self.manifest["metadata"]
+        fields = _metadata(copy.deepcopy(fields))
+        if any(key in original and original[key] != value for key, value in fields.items()):
+            raise ValueError("conflicting audit configuration metadata")
+        if fields.keys() <= original.keys():
+            return
+        manifest = {**self.manifest, "metadata": original | fields}
+        try:
+            self._persist_metadata(manifest)
+        except Exception as exc:
+            raise self._fail("configuration", exc) from exc
+        self.manifest = manifest
+
+    def _persist_metadata(self, manifest):
+        pass
+
     def _persist_batch(self, records: list[dict], commit: dict) -> None:
         pass
 
@@ -381,6 +400,9 @@ class AuditWriter(MemoryAudit):
             os.fsync(stream.fileno())
         os.replace(pending, self.directory / name)
         self._sync_directory()
+
+    def _persist_metadata(self, manifest):
+        self._atomic_json("manifest.json", manifest)
 
     def _persist_batch(self, records: list[dict], commit: dict) -> None:
         data = "".join(canonical(record) + "\n" for record in [*records, commit]).encode("utf-8")
@@ -580,6 +602,21 @@ def read_events(directory: str | Path, *, require_complete: bool = True) -> list
                 raise ValueError("invalid summary identity")
             if manifest["summary_digest"] != digest(summary):
                 raise ValueError("summary digest mismatch")
+            state = summary.get("state")
+            world = isinstance(state, dict) and isinstance(state.get("data"), dict)
+            if "hook_contract" in manifest["metadata"] and (
+                not world or "state_digest" not in summary
+            ):
+                raise ValueError("missing final state or digest for hook audit")
+            if world:
+                if (
+                    digest(state) != summary.get("state_digest")
+                    or summary["state_digest"] != last_state
+                ):
+                    raise ValueError("summary final state differs from the committed state")
+                from .hook_evidence import verify_hook_evidence
+
+                verify_hook_evidence(records, manifest["metadata"], state)
         return records
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
         raise AuditFailure(f"audit verification failed ({type(exc).__name__}): {exc}") from exc
