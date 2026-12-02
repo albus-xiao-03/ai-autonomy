@@ -12,6 +12,7 @@ from pydantic import (
     model_validator,
 )
 
+from .actions import ActionProposal
 from .hook_evidence import INFER, HookOutcome
 from .observations import ObservationProvenance
 
@@ -81,6 +82,63 @@ class EntityHistory(ExportContract):
 
 Count = Annotated[int, Field(ge=0)]
 Role = Literal["mayor", "resident"]
+
+
+class ExportLink(ExportContract):
+    source: str
+    relation: Literal["references_entity", "caused_by", "correlated_with"]
+    target: str
+
+
+class EventLabel(ExportContract):
+    event_id: str
+    sim_time: Count
+    phase: Count
+    event_type: str
+    classification: Literal["truth", "observation", "hypothesis", "operator_input", "analysis"]
+    entity_refs: list[str]
+    causal_refs: list[str]
+    correlation_id: str | None
+    payload: dict[str, JsonValue]
+
+
+class RuleSelection(ExportContract):
+    rule_version: str
+    rule_id: str
+    snapshot_id: str
+    input_digest: Sha256
+    proposal: ActionProposal
+
+
+class AcceptedDisposition(ExportContract):
+    accepted: Literal[True]
+    action_type: str
+
+
+class RejectedDisposition(ExportContract):
+    accepted: Literal[False]
+    reason: str
+    detail: str
+
+
+class AcceptedAction(AcceptedDisposition):
+    proposal: ActionProposal
+
+
+class RejectedAction(RejectedDisposition):
+    # Admission may reject before the registry supplies a detailed explanation.
+    detail: str = ""
+    proposal: ActionProposal
+
+
+class PriorAction(ExportContract):
+    digest: Sha256
+    disposition: AcceptedDisposition | RejectedDisposition
+
+
+class RepeatedAction(ExportContract):
+    reason: Literal["duplicate", "identity_conflict"]
+    prior: PriorAction
 
 
 class RowContracts(ExportContract):
