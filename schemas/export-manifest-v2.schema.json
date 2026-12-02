@@ -1,0 +1,153 @@
+{
+  "$defs": {
+    "ExportFile": {
+      "additionalProperties": false,
+      "properties": {
+        "bytes": {
+          "minimum": 0,
+          "title": "Bytes",
+          "type": "integer"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "bytes",
+        "sha256"
+      ],
+      "title": "ExportFile",
+      "type": "object"
+    },
+    "RowContracts": {
+      "additionalProperties": false,
+      "properties": {
+        "analysis_summary": {
+          "const": "2.0.0",
+          "title": "Analysis Summary",
+          "type": "string"
+        },
+        "entity_history": {
+          "const": "1.0.0",
+          "title": "Entity History",
+          "type": "string"
+        },
+        "hook_outcome": {
+          "const": "1.0.0",
+          "title": "Hook Outcome",
+          "type": "string"
+        },
+        "inference_participation": {
+          "const": "2.0.0",
+          "title": "Inference Participation",
+          "type": "string"
+        },
+        "training_decision": {
+          "const": "2.0.0",
+          "title": "Training Decision",
+          "type": "string"
+        }
+      },
+      "required": [
+        "training_decision",
+        "entity_history",
+        "analysis_summary",
+        "inference_participation",
+        "hook_outcome"
+      ],
+      "title": "RowContracts",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "complete": {
+      "title": "Complete",
+      "type": "boolean"
+    },
+    "complete_replay_records_available": {
+      "title": "Complete Replay Records Available",
+      "type": "boolean"
+    },
+    "contracts": {
+      "$ref": "#/$defs/RowContracts"
+    },
+    "counts": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "title": "Counts",
+      "type": "object"
+    },
+    "exact_decision_reconstruction_available": {
+      "title": "Exact Decision Reconstruction Available",
+      "type": "boolean"
+    },
+    "files": {
+      "items": {
+        "$ref": "#/$defs/ExportFile"
+      },
+      "title": "Files",
+      "type": "array"
+    },
+    "includes_raw_prompts": {
+      "title": "Includes Raw Prompts",
+      "type": "boolean"
+    },
+    "reconstruction_limitations": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Reconstruction Limitations",
+      "type": "array"
+    },
+    "record_type": {
+      "const": "analysis_export_manifest",
+      "title": "Record Type",
+      "type": "string"
+    },
+    "run_id": {
+      "title": "Run Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "2.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "source_last_commit_digest": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Source Last Commit Digest",
+      "type": "string"
+    },
+    "source_summary_digest": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Source Summary Digest",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "record_type",
+    "run_id",
+    "complete",
+    "source_last_commit_digest",
+    "source_summary_digest",
+    "includes_raw_prompts",
+    "exact_decision_reconstruction_available",
+    "complete_replay_records_available",
+    "reconstruction_limitations",
+    "files",
+    "counts",
+    "contracts"
+  ],
+  "title": "ExportManifestV2",
+  "type": "object"
+}
