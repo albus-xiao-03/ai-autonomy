@@ -131,6 +131,29 @@ class ActionRejected(ValueError):
         self.message = message
 
 
+def admission_error(proposal, state):
+    """Check simulator-owned identities before reserving an action ledger entry."""
+    run_id = getattr(state, "run_id", None)
+    if run_id is None:
+        return None
+    data = state.data.get("inference", {})
+    if proposal.snapshot_id in data.get("skipped_snapshots", {}):
+        return "hook_skipped"
+    prefix = f"{run_id}/inference_request/"
+    if proposal.request_id.startswith(prefix):
+        ordinal = proposal.request_id[len(prefix) :]
+        if ordinal.isascii() and ordinal.isdecimal() and not ordinal.startswith("0"):
+            request = data.get("requests", {}).get(proposal.request_id)
+            if request is None:
+                return "inference_request_unissued"
+            if any(
+                request[key] != getattr(proposal, key)
+                for key in ("actor_id", "decision_id", "snapshot_id")
+            ):
+                return "inference_admission_mismatch"
+    return None
+
+
 @dataclass(frozen=True)
 class RegisteredAction:
     name: str
@@ -198,6 +221,9 @@ class ActionRegistry:
             proposal = ActionProposal.model_validate_json(proposal.model_dump_json())
         except (ValueError, TypeError) as exc:
             raise ActionRejected("invalid_envelope", "invalid action envelope") from exc
+
+        if reason := admission_error(proposal, state):
+            raise ActionRejected(reason, reason)
 
         registered = self._actions.get(proposal.action_type)
         if registered is None:
