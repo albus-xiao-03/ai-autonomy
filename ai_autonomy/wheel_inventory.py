@@ -133,11 +133,18 @@ def installed(wheels, inherited, saved):
             raise ValueError(f"unidentified installed distribution at {incomplete}") from None
         base = Path(dist.locate_file("")).resolve()
         visible.setdefault(name, distribution(dist))
+        listed = dist.files
+        # Include inherited tools and alternate directory spellings when
+        # determining whether a metadata temporary is actually unclaimed.
+        for entry in listed or ():
+            if entry.name.endswith(".tmp"):
+                path = Path(dist.locate_file(entry)).resolve()
+                if path.is_relative_to(PREFIX):
+                    owners[str(path.relative_to(PREFIX))].add(name)
         if str(base) not in libraries:
             continue
         if name in local:
             raise ValueError(f"ambiguous local providers for {name}")
-        listed = dist.files
         if listed is None and name in wheels:
             local[name] = None
             continue
@@ -269,6 +276,11 @@ def inspect(wheels, folder, inherited, saved=None):
     baseline, conditional = project(visible, proposed, repair, saved and saved["baseline"])
     return {
         "repair": sorted(repair),
+        "claimed_metadata_temps": sorted(
+            rel
+            for rel, names in owners.items()
+            if names and rel.endswith(".tmp") and Path(rel).parent.name.endswith(".dist-info")
+        ),
         "old": old,
         "destinations": destinations,
         "modules": sorted(imports),
