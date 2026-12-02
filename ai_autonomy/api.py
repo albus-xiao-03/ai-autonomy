@@ -21,7 +21,7 @@ from .client_build import select_client
 from .engine import EngineError
 from .geography import load_map
 from .hazards import HazardCommand, inject_hazard
-from .hook_binding import HookError
+from .hook_binding import HookError, bind
 from .inference import run_live
 from .observations import query_records
 from .runtime import PositiveFloat, Settings
@@ -121,7 +121,7 @@ def presentation(engine) -> dict:
 
 class RunManager:
     def __init__(self, output_directory: str | Path, observation_filter=None):
-        self.observation_filter = observation_filter
+        self.observation_filter = bind(observation_filter)
         self.output_directory = Path(output_directory)
         self.engine = None
         self.runner = None
