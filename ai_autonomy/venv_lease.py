@@ -51,13 +51,12 @@ def open_usage(prefix, mode):
 
 
 def check_clean(prefix):
+    marker = prefix / PENDING
     try:
-        (prefix / PENDING).lstat()
+        marker.lstat()
     except FileNotFoundError:
         return
-    with (prefix / PENDING).open("rb"):
-        pass
-    raise RuntimeError(f"pending package repair in {prefix}. Run start.py to recover")
+    raise RuntimeError(f"pending package repair at {marker}. Run start.py to recover")
 
 
 def reader_fd():
