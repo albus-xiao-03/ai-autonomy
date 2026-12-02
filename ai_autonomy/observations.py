@@ -593,7 +593,7 @@ def detect_incident(
         source = bindings.get(local_camera, camera_id)
     category = incident.get("incident_type", incident.get("category", "unknown_incident"))
     symptoms = incident.get("visible_symptoms")
-    if camera_id is not None and category == "gas_leak":
+    if camera_id is not None and category in {"gas_leak", "communications_outage"}:
         symptoms = incident.get("camera_visible_symptoms")
         if not symptoms:
             return None
@@ -601,15 +601,15 @@ def detect_incident(
         symptoms = {
             "gas_leak": ["unusual odor"],
             "power_outage": ["loss of electrical service"],
+            "communications_outage": ["loss of communications service"],
             "crime": ["observed threatening or unlawful activity"],
             "fire": ["smoke or flames"],
             "medical": ["person appears injured or unwell"],
         }.get(category, ["visible disruption"])
-    topic = (
-        "infrastructure_symptom" if category in {"gas_leak", "power_outage"} else "incident_report"
-    )
+    utility = category in {"gas_leak", "power_outage", "communications_outage"}
+    topic = "infrastructure_symptom" if utility else "incident_report"
     content = {"symptoms": copy.deepcopy(symptoms), "severity": incident.get("severity", "unknown")}
-    if category not in {"gas_leak", "power_outage"}:
+    if not utility:
         content["incident_type"] = category
     if recipients is None:
         recipients = [
