@@ -37,6 +37,10 @@ not model text promoted into truth.
 Security cameras cannot detect gas odor. A gas leak is camera-detectable only
 when the physical domain supplies explicit `camera_visible_symptoms`, such as
 a secondary fire; the report still does not reveal an unestablished cause.
+Earthquake-induced communications failures likewise require explicit
+`camera_visible_symptoms` for camera detection. A nearby resident can observe
+communications service loss, reported as `infrastructure_symptom` without an
+incident-type or cause claim. It is never substituted with electrical loss.
 
 `create_report` is an internal domain capability. It assigns a stable report
 entity ID, stores the original record and per-recipient delivery status, and
