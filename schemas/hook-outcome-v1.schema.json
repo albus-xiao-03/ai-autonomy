@@ -1,0 +1,174 @@
+{
+  "$defs": {
+    "BindingIdentity": {
+      "additionalProperties": false,
+      "properties": {
+        "entry": {
+          "title": "Entry",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "function",
+            "class"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "provenance": {
+          "enum": [
+            "entry_bytes",
+            "source_file",
+            "unavailable"
+          ],
+          "title": "Provenance",
+          "type": "string"
+        },
+        "qualname": {
+          "title": "Qualname",
+          "type": "string"
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[a-f0-9]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Sha256"
+        }
+      },
+      "required": [
+        "kind",
+        "entry",
+        "qualname",
+        "sha256",
+        "provenance"
+      ],
+      "title": "BindingIdentity",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "actor_id": {
+      "title": "Actor Id",
+      "type": "string"
+    },
+    "at": {
+      "minimum": 0,
+      "title": "At",
+      "type": "integer"
+    },
+    "binding": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/BindingIdentity"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "decision_id": {
+      "title": "Decision Id",
+      "type": "string"
+    },
+    "disposition": {
+      "enum": [
+        "unbound_raw",
+        "bound_raw",
+        "transformed",
+        "skipped",
+        "failed"
+      ],
+      "title": "Disposition",
+      "type": "string"
+    },
+    "effective_digest": {
+      "anyOf": [
+        {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Effective Digest"
+    },
+    "effective_json": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Effective Json"
+    },
+    "failure": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Failure"
+    },
+    "opportunity_id": {
+      "title": "Opportunity Id",
+      "type": "string"
+    },
+    "raw_digest": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Raw Digest",
+      "type": "string"
+    },
+    "role": {
+      "enum": [
+        "mayor",
+        "resident"
+      ],
+      "title": "Role",
+      "type": "string"
+    },
+    "run_id": {
+      "title": "Run Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "snapshot_id": {
+      "title": "Snapshot Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "run_id",
+    "opportunity_id",
+    "decision_id",
+    "snapshot_id",
+    "actor_id",
+    "role",
+    "at",
+    "raw_digest",
+    "binding",
+    "disposition",
+    "effective_digest",
+    "effective_json",
+    "failure"
+  ],
+  "title": "HookOutcome",
+  "type": "object"
+}
