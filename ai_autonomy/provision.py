@@ -4,14 +4,16 @@ import fcntl
 import json
 import os
 import platform
+import re
 import shutil
+import stat
 import subprocess
 import sys
 import sysconfig
 import uuid
 from pathlib import Path
 
-from .runtime_lock import hash_file, load_runtime, parse_lock, parser_lock
+from .runtime_lock import DIGEST, hash_file, load_runtime, parse_lock, parser_lock
 from .venv_lease import PENDING, check_clean, check_identity, entry_gate, identity, open_usage
 
 SHIM = Path(__file__).with_name("isolated.py").resolve()
@@ -139,6 +141,7 @@ def inspect(work, folder):
 
 
 def create_journal(work, prefix, usage, state):
+    repair_paths(prefix, state)
     directory = prefix / (".ai-autonomy-recovery-" + uuid.uuid4().hex)
     directory.mkdir(mode=0o700)
     names = ["requirements.txt", "requirements-launcher.txt", "inherited.json"]
@@ -178,19 +181,35 @@ def create_journal(work, prefix, usage, state):
 def read_journal(prefix, usage):
     from .wheel_inventory import scheme
 
+    path = prefix / PENDING
     try:
-        (prefix / PENDING).lstat()
+        mode = path.lstat().st_mode
     except FileNotFoundError:
         return None
-    marker = json.loads((prefix / PENDING).read_bytes())
-    directory = prefix / marker["directory"]
-    if (
-        marker["format"] != 1
-        or directory.parent != prefix
-        or directory.is_symlink()
-        or not directory.name.startswith(".ai-autonomy-recovery-")
+    if not stat.S_ISREG(mode):
+        raise ValueError(f"package recovery requires a regular marker file at {path}")
+    try:
+        marker = json.loads(path.read_bytes())
+    except (ValueError, OSError, RecursionError) as exc:
+        raise ValueError(f"package recovery cannot read marker {path}: {exc}") from exc
+    if not (
+        isinstance(marker, dict)
+        and type(marker.get("format")) is int
+        and marker["format"] == 1
+        and isinstance(marker.get("directory"), str)
+        and re.fullmatch(r"\.ai-autonomy-recovery-[0-9a-f]{32}", marker["directory"])
+        and all(
+            isinstance(marker.get(key), str) and DIGEST.fullmatch(marker[key])
+            for key in ("record_sha256", "lock_sha256")
+        )
     ):
-        raise ValueError("invalid pending package repair directory")
+        raise ValueError(
+            f"invalid package recovery marker {path}: expected format 1, recovery directory, "
+            "record_sha256 and lock_sha256"
+        )
+    directory = prefix / marker["directory"]
+    if directory.is_symlink():
+        raise ValueError(f"package recovery marker {path} names a symlinked directory")
 
     def authenticate(path, expected):
         if path.is_symlink() or not path.is_file() or hash_file(path) != expected:
@@ -219,8 +238,41 @@ def read_journal(prefix, usage):
     return directory
 
 
+def repair_paths(prefix, state):
+    from .wheel_inventory import confined
+
+    targets = state["repair"]
+    old = {prefix / rel for name in targets for rel in state["old"][name]}
+    new = {prefix / rel for name in targets for rel in state["destinations"][name]}
+    cleanup = old | new
+    for path in cleanup:
+        confined(path)
+
+    # Pip refills the target metadata tree. Keep its unowned neighbors, including
+    # temporary files left by interrupted atomic writes of INSTALLER or RECORD.
+    # Only obsolete trees need to disappear for metadata discovery. Refuse an
+    # occupied obsolete tree before changing any files or publishing a new journal.
+    new_metadata = {path.parent for path in new if path.name == "METADATA"}
+    obsolete = set()
+    for path in old:
+        parents = []
+        for relative in path.relative_to(prefix).parents:
+            parent = prefix / relative
+            parents.append(parent)
+            if relative.name.endswith(".dist-info"):
+                if parent not in new_metadata:
+                    obsolete.update(parents)
+                break
+    for parent in obsolete:
+        if parent.is_dir():
+            for child in parent.iterdir():
+                if child not in cleanup and child not in obsolete:
+                    raise ValueError(f"unowned content in obsolete package metadata: {child}")
+    return cleanup, sorted(obsolete, key=lambda p: -len(p.parts))
+
+
 def apply_journal(root, work, directory, locks, run_stage):
-    from .wheel_inventory import PREFIX, confined
+    from .wheel_inventory import PREFIX
 
     saved = json.loads((directory / "inventory.json").read_text())
     observed = inspect(work, directory)
@@ -229,27 +281,14 @@ def apply_journal(root, work, directory, locks, run_stage):
         raise ValueError("a previously verified member changed during pending repair")
     # Reconcile the finite, archived set. Never let a partial or externally
     # edited RECORD expand the scope of an uninstall.
-    cleanup = set()
     for name in targets:
         authority = set(saved["old"][name]) | set(saved["destinations"][name])
         if not set(observed["old"][name]) <= authority:
             raise ValueError(f"unexpected ownership change in partial installation of {name}")
-        cleanup.update(authority)
-    for rel in cleanup:
-        confined(PREFIX / rel)
-    for rel in sorted(cleanup):
-        path = PREFIX / rel
+    cleanup, obsolete = repair_paths(PREFIX, saved)
+    for path in sorted(cleanup):
         path.unlink(missing_ok=True)
-    # Old dist-info directories may have nested license trees. Remove all
-    # emptied ancestors up to the metadata root so discovery cannot see a
-    # second, nameless distribution after a version transition.
-    metadata_dirs = {
-        parent
-        for rel in cleanup
-        for parent in (PREFIX / rel).parents
-        if any(part.endswith(".dist-info") for part in parent.parts)
-    }
-    for parent in sorted(metadata_dirs, key=lambda p: -len(p.parts)):
+    for parent in obsolete:
         try:
             parent.rmdir()
         except FileNotFoundError:
