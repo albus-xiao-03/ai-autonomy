@@ -23,9 +23,13 @@ An absolute interpreter and launcher work from any directory:
 
 ```sh
 /path/to/venv/bin/python /path/to/checkout/start.py --port 8100 --output ./runs
+/path/to/venv/bin/python /path/to/checkout/start.py --experiment experiment.toml
 ```
 
-The default output is `runs/` in the launcher's checkout. Explicit output paths resolve from the calling directory.
+The default output is `runs/` in the launcher's checkout. Explicit output and
+TOML paths resolve from the calling directory. The filter file resolves from
+the TOML directory. Python selection belongs to the process operator.
+[Observation filter contract](inference.md#observation-filters)
 
 For a sandbox use `--host 0.0.0.0 --port 8000`. On its host, publish the port
 with `sbx port publish <sandbox-name> 8000:8000/tcp4`. Port zero selects an
