@@ -32,30 +32,64 @@ def satisfies(requirement, provider):
     if requirement.url is None:
         return requirement.specifier.contains(provider["version"], prereleases=True)
     info = provider["origin"]
-    if not info or origin_key(requirement.url) != origin_key(info["url"]):
+    if not info:
         return False
-    fragment = parse_qs(urlsplit(requirement.url).fragment)
+    requested = urlsplit(requirement.url)
+    fragment = parse_qs(requested.fragment)
     if fragment.get("subdirectory", [None]) != [info.get("subdirectory")]:
         return False
-    hashes = info.get("archive_info", {}).get("hashes", {})
+    if "+" in requested.scheme:
+        vcs, transport = requested.scheme.split("+", 1)
+        repository, _, revision = requested.path.partition("@")
+        base = urlunsplit((transport, requested.netloc, repository, requested.query, ""))
+        recorded = info.get("vcs_info", {})
+        immutable = recorded.get("commit_id")
+        if (
+            vcs != recorded.get("vcs")
+            or not immutable
+            or origin_key(base) != origin_key(info["url"])
+        ):
+            return False
+        if revision == immutable:
+            return True
+        # A requested branch is evidence for that checkout's recorded commit.
+        # A locked wheel has no VCS identity unless its provenance proves one.
+        return not revision or revision == recorded.get("requested_revision")
+    if origin_key(requirement.url) != origin_key(info["url"]):
+        return False
+    if "dir_info" in info:
+        return requested.scheme == "file" and Path(unquote(requested.path)).is_dir()
+    archive = info.get("archive_info", {})
+    hashes = dict(archive.get("hashes", {}))
+    if "hash" in archive:
+        algorithm, _, value = archive["hash"].partition("=")
+        hashes.setdefault(algorithm, value)
     digest = hashes.get("sha256", "")
     if not re.fullmatch(r"[0-9a-f]{64}", digest):
         return False
-    if "sha256" in fragment and fragment["sha256"] != [digest]:
-        return False
-    if urlsplit(requirement.url).scheme == "file":
-        path = Path(unquote(urlsplit(requirement.url).path))
-        return path.is_file() and hash_file(path) == digest
+    from hashlib import algorithms_guaranteed
+
+    for algorithm in algorithms_guaranteed.intersection(fragment):
+        if fragment[algorithm] != [hashes.get(algorithm)]:
+            return False
+    if requested.scheme == "file":
+        path = Path(unquote(requested.path))
+        if path.is_file():
+            return hash_file(path) == digest
+        return fragment.get("sha256") == [digest]
     return True
 
 
 def evaluate(inventory):
-    from packaging.requirements import Requirement
+    from packaging.requirements import InvalidRequirement, Requirement
 
     extras = defaultdict(set)
-    parsed = {
-        name: [Requirement(value) for value in p["requires"]] for name, p in inventory.items()
-    }
+    parsed = {}
+    for name, provider in inventory.items():
+        try:
+            parsed[name] = [Requirement(value) for value in provider["requires"]]
+        except InvalidRequirement:
+            raise ValueError(f"{name} has an invalid dependency declaration") from None
 
     def active(consumer, requirement):
         return not requirement.marker or any(
