@@ -1,8 +1,9 @@
 # R1 independent delivery findings and corrections
 
 December 1, 2026. This report records the original six delivery corrections and
-the subsequent inspection-provenance correction. This work repairs R1; R1a
-remains terminated and no cache development was resumed. The original reviews
+the subsequent inspection-provenance and utility-classification corrections.
+This work repairs R1; R1a remains terminated and no cache development was resumed.
+The original reviews
 and all unsuccessful reproductions remain preserved under ignored `.tmp/` paths.
 
 The review examined commit `f13b5d41bcb57c2f89243bf5aee49d2e5713f2c1` and placed
@@ -10,7 +11,53 @@ delivery on HOLD despite the earlier 356-test pass. Its complete inventory is
 `.tmp/delivery-qa-Y4itpDZx/delivery-qa.json`. The additional camera-overlay
 observation is included in this correction scope.
 
-## Follow-up: inspection provenance (AT-17, AT-19)
+## Latest follow-up: earthquake utility classification (AT-16)
+
+The latest independent delivery review examined commit
+`c95aef10b64c8f6a32526fe5c9b22d7d230e21e1`, source build
+`d26bdc126ecd1918a4d3494b8970b470fce64aecc3e136675937e4c684d4c717`.
+It found that an earthquake damaging a communications utility created a
+`power_outage` incident and electrical-loss observation even while all buildings
+retained power. This violated the service-specific observation boundary as well
+as AT-16. Evidence: `.tmp/remote-delivery-wkfmpU8A/delivery-qa.json` and
+`.tmp/independent-systems-DSngKttj/{bundled_witness,earthquake_matrix}.json`.
+
+Earthquake incidents now match each utility's actual fault. Communications
+failures produce `communications_outage` and communications-loss symptoms;
+initial reports omit incident type and privileged cause. Dispatch classifies
+them as `suspected_communications`, sends the utility hazard response, checks the
+matching physical source during inspection, and preserves the repair requirement
+after containment. Funded repair retains its existing source-specific behavior.
+Cameras require explicit visible symptoms for communications failures, while
+nearby witnesses retain personal observations despite communication outages.
+The operator's seven permitted hazard categories remain unchanged.
+
+The original bundled-map resident-movement reproduction and the three-utility
+matrix pass **4/4 cases**. Before correction, the two communications cases failed
+and power/gas controls passed. The movement fixture uses a controlled inference
+response, with no live model call. Evidence:
+`.tmp/r1-utility-fix-cgrs0nu6/{before,after}.xml`.
+The unchanged regression passes **356/356 cases in 14.03 seconds**, and all
+**28 prior inspection checks pass in 54.13 seconds**. Python Ruff passes.
+Evidence: `.tmp/r1-communications-regression-eiz5ktp9/`.
+
+Independent QA found no remaining findings and passed **20/20 cases in 28.09
+seconds**: seven native scenarios with exact replay and 13 camera, source and
+settlement boundary checks. These cover all three utilities, both repair/arrival
+orders, later overlapping faults, personal observations during communications
+loss, camera modality, and suppression of obsolete scene confirmations. The
+native baseline had five failures and two passes. Evidence:
+`.tmp/r1-communications-independent-m6zhjess/review.json`.
+
+The corrected Python source build is
+`36089bd15737fd507871c3ad309f15980dec286293beb5359821ad1cc270153c`.
+No actual Ollama calls, service configuration changes, browser changes or new
+capacity measurements were needed. The delivery review's remote-GPU capacity
+pass belongs to its reviewed build; that review did not run the exact published
+CPU backend. Neither result is a new capacity qualification for this correction.
+All new test harnesses remain ignored, and R1a remains terminated.
+
+## Earlier follow-up: inspection provenance (AT-17, AT-19)
 
 The next independent review examined commit
 `cbd5314b1308eb1d8d50d4152642e2f1bdf45b68`, source build
@@ -46,7 +93,7 @@ expiry, overlapping sources, delayed historical observations, settled nonutility
 incidents, and missing or removed targets. The native baseline had four failures
 and four passes. Evidence: `.tmp/r1-inspection-independent-6qj8hpbt/review.json`.
 
-The corrected Python source build is
+That correction's Python source build was
 `d26bdc126ecd1918a4d3494b8970b470fce64aecc3e136675937e4c684d4c717`.
 No browser code changed, no real Ollama calls or service configuration were
 needed, and no sustained capacity windows were rerun for this correction. The
