@@ -86,6 +86,14 @@ any missing or damaged archived artifacts identified in the diagnostic. A
 conflicting installed consumer must be reconciled before the proposed change
 can proceed. A separate venv also isolates incompatible pins.
 
+Pip can leave a temporary metadata file behind if installation is interrupted.
+When a version change retires its `.dist-info` directory, the launcher preserves
+recognized, unclaimed temporaries under
+`<site-packages>/.ai-autonomy-retained-<transaction>/<original .dist-info>/`
+and prints the original and retained paths. The retained file keeps its bytes
+and permissions. An unexpected file or a temporary claimed by another package
+blocks the change and stays at its original path.
+
 Each launch builds into its own directory under `web/.launcher-builds/`.
 Existing servers pin their selected directories. To reclaim disk offline,
 exclude new launches, stop every launcher and direct server using this checkout
