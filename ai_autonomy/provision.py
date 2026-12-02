@@ -13,6 +13,7 @@ import sysconfig
 import uuid
 from pathlib import Path
 
+from .retained_metadata import fsync, plan_retention, retain_metadata
 from .runtime_lock import DIGEST, hash_file, load_runtime, parse_lock, parser_lock
 from .venv_lease import PENDING, check_clean, check_identity, entry_gate, identity, open_usage
 
@@ -78,14 +79,6 @@ def preflight(root):
             os.close(fd)
 
 
-def fsync(path):
-    fd = os.open(path, os.O_RDONLY)
-    try:
-        os.fsync(fd)
-    finally:
-        os.close(fd)
-
-
 def download(root, work):
     selected = {}
     for filename in ("requirements.txt", "requirements-launcher.txt"):
@@ -141,8 +134,10 @@ def inspect(work, folder):
 
 
 def create_journal(work, prefix, usage, state):
-    repair_paths(prefix, state)
-    directory = prefix / (".ai-autonomy-recovery-" + uuid.uuid4().hex)
+    journal_id = uuid.uuid4().hex
+    _, _, extras = repair_paths(prefix, state)
+    retained = plan_retention(prefix, journal_id, extras, state["claimed_metadata_temps"])
+    directory = prefix / (".ai-autonomy-recovery-" + journal_id)
     directory.mkdir(mode=0o700)
     names = ["requirements.txt", "requirements-launcher.txt", "inherited.json"]
     for lock in names[:2]:
@@ -150,7 +145,9 @@ def create_journal(work, prefix, usage, state):
         names.extend(w.filename for w in wheels.values())
     for name in names:
         shutil.copyfile(work / name, directory / name)
-    (directory / "inventory.json").write_text(json.dumps(state, sort_keys=True))
+    (directory / "inventory.json").write_text(
+        json.dumps(dict(state, retained_metadata=retained), sort_keys=True)
+    )
     names.append("inventory.json")
     record = {
         "format": 1,
@@ -250,8 +247,8 @@ def repair_paths(prefix, state):
 
     # Pip refills the target metadata tree. Keep its unowned neighbors, including
     # temporary files left by interrupted atomic writes of INSTALLER or RECORD.
-    # Only obsolete trees need to disappear for metadata discovery. Refuse an
-    # occupied obsolete tree before changing any files or publishing a new journal.
+    # Only obsolete trees need to disappear for metadata discovery. Distinguish
+    # their contents from the files this journal is authorized to unlink.
     new_metadata = {path.parent for path in new if path.name == "METADATA"}
     obsolete = set()
     for path in old:
@@ -263,12 +260,13 @@ def repair_paths(prefix, state):
                 if parent not in new_metadata:
                     obsolete.update(parents)
                 break
+    extras = set()
     for parent in obsolete:
         if parent.is_dir():
             for child in parent.iterdir():
                 if child not in cleanup and child not in obsolete:
-                    raise ValueError(f"unowned content in obsolete package metadata: {child}")
-    return cleanup, sorted(obsolete, key=lambda p: -len(p.parts))
+                    extras.add(child)
+    return cleanup, sorted(obsolete, key=lambda p: -len(p.parts)), extras
 
 
 def apply_journal(root, work, directory, locks, run_stage):
@@ -285,7 +283,10 @@ def apply_journal(root, work, directory, locks, run_stage):
         authority = set(saved["old"][name]) | set(saved["destinations"][name])
         if not set(observed["old"][name]) <= authority:
             raise ValueError(f"unexpected ownership change in partial installation of {name}")
-    cleanup, obsolete = repair_paths(PREFIX, saved)
+    cleanup, obsolete, extras = repair_paths(PREFIX, saved)
+    retain_metadata(
+        PREFIX, saved.get("retained_metadata", {}), extras, observed["claimed_metadata_temps"]
+    )
     for path in sorted(cleanup):
         path.unlink(missing_ok=True)
     for parent in obsolete:
