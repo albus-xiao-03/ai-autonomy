@@ -1,5 +1,7 @@
 # Development environment and evaluation
 
+The environment recipes and toolchain measurements below document the historical R1 build. Use the [setup guide](docs/setup.md) for the current pip locks and `python start.py` workflow.
+
 Evaluated on 2026-11-30 against `CONSTRICTION.md` and `specs/R1.md`.
 This document records the initial working constraints, project objectives,
 environment configuration and readiness evaluation. That earlier task did not
