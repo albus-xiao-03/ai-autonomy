@@ -141,3 +141,21 @@ remains retained. Reference measurements disclose those separate costs.
 
 See [exports](exports.md) for verified bundles, exact actor input provenance,
 separate later labels and the limitations of omitting prompts.
+
+## Observation-filter audits
+
+A new inference run records its hook contract and binding in both the manifest
+metadata and the committed inference configuration. Each frozen LLM opportunity
+has one ordered `inference.hook_outcome` linked to its snapshot, raw digest
+and selected input. An admitted physical send commits its external ingress,
+attempt ordinal and exact messages in one batch immediately before HTTP client
+entry. Disk-backed engines keep a committed ingress counter and load
+`engine.inputs` on explicit inspection.
+
+On a hook failure the last healthy batch records the snapshot, failure,
+cancellations and terminal evidence together. Inspect the incomplete prefix
+with `read_events(directory, require_complete=False)`. A failed write has
+only best-effort process diagnostics for the candidate. Finalized replay
+consumes the recorded outcomes at decision time and verifies events, cursor
+exhaustion and the final state digest. It needs the matching build and audit
+and runs with the original experiment and backend offline.
