@@ -155,6 +155,15 @@ def summarize_inference(
                 for req in reqs
             ),
         }
+        if "hook_contract" in data:
+            counts.update(
+                hook_evaluations=sum(
+                    op.get("hook_disposition") in {"bound_raw", "transformed", "skipped", "failed"}
+                    for op in opps
+                ),
+                hook_skips=counters["hook_skipped"],
+                hook_failures=counters["hook_failed"],
+            )
         return {
             "counts": counts,
             "rates": {
@@ -194,7 +203,7 @@ def summarize_inference(
     actors = {actor_id: group({actor_id}) for ids in data["actors"].values() for actor_id in ids}
     roles = {role: group(set(ids)) for role, ids in data["actors"].items()}
     return {
-        "schema_version": "1.0.0",
+        "schema_version": "2.0.0" if "hook_contract" in data else "1.0.0",
         "record_type": "inference_participation",
         "profile_id": data["settings"]["profile_id"],
         "profile_version": data["settings"]["profile_version"],
@@ -215,6 +224,14 @@ def summarize_inference(
         else "not supplied",
         "opportunity_links": [
             {
+                **(
+                    {
+                        k: op.get(k)
+                        for k in ("actor_id", "role", "at", "eligible", "hook_disposition")
+                    }
+                    if "hook_contract" in data
+                    else {}
+                ),
                 "opportunity_id": op["opportunity_id"],
                 "request_id": op["request_id"],
                 "disposition": op["disposition"],
