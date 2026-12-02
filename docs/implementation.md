@@ -1,5 +1,7 @@
 # R1 implementation evidence
 
+The environment recipes and toolchain measurements below document the historical R1 build. Use the [setup guide](setup.md) for the current pip locks and `python start.py` workflow.
+
 Updated 2026-12-01. The project owner instructed: “Start implementation of `R1`
 under the exact approved `plans/R1.md`.” This supplies the separate start
 instruction required by M0. The approved plan and requirements remain unchanged;
