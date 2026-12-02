@@ -30,6 +30,7 @@ def main():
         )
     from ai_autonomy.client_build import build_client, npm_preflight
     from ai_autonomy.stages import STOP_SIGNALS, run_stage, supervise_signals
+    from ai_autonomy.venv_lease import VenvIdentityChanged
 
     supervise_signals()
     stage = "prerequisite check"
@@ -74,6 +75,13 @@ def main():
             os.execve(sys.executable, command, env)
         finally:
             signal.pthread_sigmask(signal.SIG_SETMASK, previous)
+    except VenvIdentityChanged as exc:
+        # Re-run preflight using the interpreter now located at the original
+        # venv spelling. Its version, scheme and installed pip can all differ.
+        try:
+            os.execv(sys.executable, [sys.executable, *sys.argv])
+        except OSError as restart_error:
+            sys.exit(f"venv changed during {stage}: {exc}. Could not restart: {restart_error}")
     except (ValueError, OSError, RuntimeError, subprocess.SubprocessError) as exc:
         sys.exit(f"{stage} failed: {exc}")
 
