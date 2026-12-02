@@ -17,7 +17,7 @@ run. A configured backend outage never changes an LLM actor into a rule actor.
 Each admitted request owns one frozen actor snapshot, decision and logical request
 identity. Snapshot creation defines simulated expiry; queueing, retrying and
 starting HTTP never reset it. Model input is the exact recorded role instruction
-plus serialized permitted snapshot and action schemas. Reports are untrusted
+and the selected user message. The default user message is the serialized permitted snapshot. The output grammar uses the original offered action schemas. Reports are untrusted
 observation data. Model output is a closed JSON object with `action_type`,
 `targets` and `parameters`; the engine supplies actor/decision/snapshot/request
 identity and decision window from its own record. The model cannot grant itself
@@ -253,3 +253,72 @@ report preserves a corrected temporary monitoring error and distinguishes this
 browser-absent screen from complete workload qualification. Full qualification
 uses new windows with one initial cold load, an uninterrupted warm backend across
 subsequent windows, and runner-identity/OOM monitoring.
+
+## Observation filters
+
+Use `python start.py --experiment experiment.toml` or supply the same option
+to `python -m ai_autonomy serve` or `python -m ai_autonomy run --profile
+scenarios/boston-default-v1.json`. A relative experiment path starts at the
+caller's working directory. Place the following in the TOML file:
+
+```toml
+[filter]
+file = "filters/experiment.py"
+```
+
+Define one locally decorated function or class in that file. This example
+passes each actor's first observation through, skips repeated choices, and
+sends a smaller view when the available actions change:
+
+```python
+from ai_autonomy.hooks import Infer, Skip, observation_filter
+
+
+@observation_filter
+class ChangedChoices:
+    def __init__(self):
+        self.previous = None
+
+    def __call__(self, observation):
+        choices = tuple(observation["available_actions"])
+        previous, self.previous = self.previous, choices
+        if previous is None:
+            return Infer()
+        if choices == previous:
+            return Skip()
+        return Infer({"available_actions": list(choices)})
+```
+
+For a stateless baseline the entire definition can be a decorated function
+returning `Infer()`. Embedding callers can also pass an undecorated native
+function or zero-argument class to
+`create_simulation(configuration, observation_filter=ChangedChoices)`.
+The simulator creates one instance per LLM actor per run. Functions and module
+globals are shared within a binding. File-selected code runs with the
+operator's permissions in a private interpreter for that binding. Installed
+research packages and sibling imports such as `from .helpers import features`
+work at import and call time. File fingerprints identify the entry bytes.
+Helper code, parameters and external data have their own provenance.
+
+The synchronous call receives a detached actor-visible decision input. World
+unavailability, outstanding requests and queue capacity are checked first.
+During evaluation simulated time stays fixed and other owner-loop work waits.
+The researcher controls reference selection and all state updates, including
+after skips. A skip schedules the normal cadence with zero model requests.
+Rule decisions and dispatch follow their usual paths.
+
+`Infer()` selects the original snapshot bytes even after argument mutation.
+`Infer(view)` selects finite UTF-8 JSON with sorted string keys, compact
+separators, preserved array order and unescaped Unicode. Strings encode as
+JSON strings. Explicit null, false, zero and empty containers are valid views.
+Retries reuse the frozen selection. The effective digest is SHA-256 of the
+exact user-message UTF-8 bytes. The original observation continues to govern
+the offered schema, known targets and action validation. Oversized valid
+messages take the context-budget fallback before a client call.
+
+Actor and role counters report evaluations, skips, failures, admissions and
+physical attempts. An attempt starts when the owner commits its ingress and
+enters the HTTP client. Backend receipt and response are separate observations.
+The committed hook outcome also covers unbound and selected-but-unsent inputs.
+A bad return or evaluation error halts the run, cancels outstanding requests
+and records an incomplete audit with the failing opportunity's identifiers.
