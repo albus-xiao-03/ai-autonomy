@@ -186,6 +186,20 @@ def verify_skipped_action_events(events):
         raise ValueError(f"effect or unmatched action on skipped decision: {event['event_id']}")
 
 
+def verify_rule_selection(selection, snapshot):
+    proposal = selection["proposal"]
+    if (
+        selection["input_digest"] != snapshot["input_digest"]
+        or selection["snapshot_id"] != snapshot["snapshot_id"]
+        or proposal["request_id"] != snapshot["decision_id"]
+        or any(
+            proposal[key] != snapshot[key]
+            for key in ("actor_id", "decision_id", "snapshot_id", "created_at", "expires_at")
+        )
+    ):
+        raise ValueError(f"rule selection differs from snapshot: {snapshot['snapshot_id']}")
+
+
 def _verify_selections(by_kind, events, metadata, state, roles):
     from .observations import DecisionSnapshot
 
@@ -215,6 +229,7 @@ def _verify_selections(by_kind, events, metadata, state, roles):
         if (
             json.loads(snap["input_json"])["role"] != actor["kind"]
             or event["source"] != actor["id"]
+            or event["entity_refs"] != [actor["id"]]
             or event["correlation_id"] != snap["decision_id"]
             or event["sim_time"] != snap["created_at"]
         ):
@@ -222,12 +237,16 @@ def _verify_selections(by_kind, events, metadata, state, roles):
         if actor["id"] not in roles.get(actor["kind"], ()):
             if sid in outcomes or sid not in rules or actor.get("driver") != "rule":
                 raise ValueError(f"invalid rule snapshot classification: {sid}")
-            selection = rules[sid]["payload"]
-            if selection["input_digest"] != snap["input_digest"] or any(
-                selection["proposal"][k] != snap[k]
-                for k in ("actor_id", "snapshot_id", "decision_id")
+            selection = rules[sid]
+            if (
+                selection["source"] != actor["id"]
+                or selection["entity_refs"] != [actor["id"]]
+                or selection["correlation_id"] != snap["decision_id"]
+                or selection["batch_id"] != event["batch_id"]
+                or selection["sequence"] != event["sequence"] + 1
             ):
-                raise ValueError(f"rule selection differs from snapshot: {sid}")
+                raise ValueError(f"rule selection event differs from snapshot: {sid}")
+            verify_rule_selection(selection["payload"], snap)
             continue
         if sid in rules or sid not in outcomes:
             raise ValueError(f"missing hook outcome or unexpected rule selection: {sid}")
@@ -465,8 +484,10 @@ def _verify_attempts(by_kind, requests, admitted, outcomes, snapshots, config, s
             ):
                 raise ValueError(f"request attempt differs from committed response: {rid}")
         prompts[rid].append(p)
-    for rid, entries in prompts.items():
-        req = requests[rid]
+    for rid, req in requests.items():
+        entries = prompts[rid]
+        if req.get("prompt_digest") != (entries[-1]["prompt_digest"] if entries else None):
+            raise ValueError(f"request prompt digest differs from committed sends: {rid}")
         if req["completed_responses"] != sum(a["outcome"] == "response" for a in req["attempts"]):
             raise ValueError(f"request response count differs from its attempts: {rid}")
         settings = config["settings"][req["role"]]
