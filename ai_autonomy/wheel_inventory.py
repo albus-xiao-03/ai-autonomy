@@ -15,6 +15,7 @@ from .dependency_projection import distribution, project
 from .runtime_lock import hash_file, normalized
 
 PREFIX = Path(sys.prefix).resolve()
+IMPORT_SUFFIXES = sorted(machinery.all_suffixes(), key=len, reverse=True)
 
 
 def scheme():
@@ -164,6 +165,59 @@ def installed(wheels, inherited, saved):
     return local, visible, owners
 
 
+def module_path(path):
+    """Return the import name as a relative path, including package initializers."""
+    for suffix in IMPORT_SUFFIXES:
+        if path.name.endswith(suffix) and path.name != suffix:
+            stem = path.name.removesuffix(suffix)
+            return path.parent if stem == "__init__" else path.with_name(stem)
+    return None
+
+
+def verify_import_paths(imports, libraries, targets, known, owners):
+    # A regular package owns its whole subtree. A namespace package can share
+    # distinct children, but a new initializer or module could replace it.
+    packages = set()
+    modules = set()
+    for target in targets:
+        path = PREFIX / target
+        for base in libraries:
+            if path.is_relative_to(base):
+                relative = path.relative_to(base)
+                packages.update(relative.parents)
+                if module := module_path(relative):
+                    modules.add(module)
+    packages.discard(Path("."))
+    tops = {n.partition(".")[0] for n in imports}
+    for base in libraries:
+        for top in tops:
+            paths = list(base.glob(top + ".*"))
+            directory = base / top
+            if directory.is_symlink():
+                raise ValueError(f"symlinked package directory {directory}")
+            if directory.is_dir():
+                paths.extend(directory.rglob("*"))
+            for path in paths:
+                if path.is_symlink():
+                    raise ValueError(f"symlinked package content {path}")
+                if "__pycache__" in path.parts or path.is_dir() or not path.exists():
+                    continue
+                rel = confined(path)
+                if rel in known:
+                    continue
+                relative = path.relative_to(base)
+                name = module_path(relative) or relative
+                parents = set(name.parents)
+                if (
+                    len(owners.get(rel, ())) != 1
+                    or name in packages
+                    or name in modules
+                    or not parents.intersection(packages)
+                    or parents.intersection(modules)
+                ):
+                    raise ValueError(f"unexpected content in import path: {path}")
+
+
 def inspect(wheels, folder, inherited, saved=None):
     local, visible, owners = installed(wheels, inherited, saved)
     old, files, generated, proposed = {}, {}, {}, {}
@@ -210,22 +264,8 @@ def inspect(wheels, folder, inherited, saved=None):
     known = set(all_targets).union(*(paths for paths in old.values()))
     if saved:
         known.update(p for n in saved["repair"] for p in saved["old"][n])
-    # Reject code/data which could shadow or augment the verified providers.
-    for base in {scheme()[key] for key in ("purelib", "platlib")}:
-        for top in {n.partition(".")[0] for n in imports}:
-            paths = list(Path(base).glob(top + ".*"))
-            directory = Path(base) / top
-            if directory.is_dir():
-                if directory.is_symlink():
-                    raise ValueError(f"symlinked package directory {directory}")
-                paths.extend(directory.rglob("*"))
-            for path in paths:
-                if path.is_symlink():
-                    raise ValueError(f"symlinked package content {path}")
-                if "__pycache__" in path.parts or path.is_dir() or not path.exists():
-                    continue
-                if confined(path) not in known:
-                    raise ValueError(f"unexpected content in import path: {path}")
+    libraries = {Path(scheme()[key]) for key in ("purelib", "platlib")}
+    verify_import_paths(imports, libraries, all_targets, known, owners)
     baseline, conditional = project(visible, proposed, repair, saved and saved["baseline"])
     return {
         "repair": sorted(repair),
