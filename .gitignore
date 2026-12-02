@@ -226,3 +226,4 @@ __marimo__/
 /.tmp/
 node_modules/
 /runs/
+/web/.launcher-builds/
