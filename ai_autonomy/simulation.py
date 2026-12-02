@@ -81,7 +81,15 @@ def create_resident_simulation(
     return engine
 
 
-def create_simulation(configuration=None, *, city=None, audit_directory=None, run_id=None):
+def create_simulation(
+    configuration=None,
+    *,
+    city=None,
+    audit_directory=None,
+    run_id=None,
+    observation_filter=None,
+    _replay_outcomes=None,
+):
     """Compose the complete headless city; HTTP and renderer are optional clients.
 
     The returned inference service is initialized for identical live/replay
@@ -92,6 +100,8 @@ def create_simulation(configuration=None, *, city=None, audit_directory=None, ru
     from .finance import fiscal_report, initialize_finance, register_finance
     from .government import register_government
     from .hazards import initialize_hazards, register_hazards, schedule_hazard, validate_hazard_area
+    from .hook_binding import bind
+    from .hook_evidence import CONTRACT
     from .inference import InferenceService
     from .infrastructure import initialize_infrastructure, register_infrastructure
     from .projects import register_projects
@@ -107,11 +117,21 @@ def create_simulation(configuration=None, *, city=None, audit_directory=None, ru
     for command in configuration.scheduled_hazards:
         validate_hazard_area(command, city)
     run_id = run_id or uuid.uuid4().hex
+    binding = bind(observation_filter) if observation_filter is not None else None
+    binding_id = (
+        _replay_outcomes.binding
+        if _replay_outcomes is not None
+        else binding.identity
+        if binding is not None
+        else None
+    )
     metadata = {
         "engine_build": source_build(),
         "python_version": platform.python_version(),
         "configuration": configuration.model_dump(mode="json"),
         "map": city.model_dump(mode="json"),
+        "hook_contract": CONTRACT,
+        "observation_filter": binding_id,
         "synthetic": True,
     }
     audit = (
@@ -157,10 +177,40 @@ def create_simulation(configuration=None, *, city=None, audit_directory=None, ru
         tx.state.data["civic_settings"] = configuration.civic.model_dump(mode="json")
 
     engine.initialize(initialize)
-    service = InferenceService(engine, configuration.inference, city=city)
-    service.initialize()
-    engine.start()
+    service = InferenceService(
+        engine,
+        configuration.inference,
+        city=city,
+        binding=binding,
+        replay_outcomes=_replay_outcomes,
+    )
+    try:
+        service.initialize()
+        engine.start()
+    except BaseException:
+        try:
+            service.release_hooks()
+        finally:
+            audit.close()
+        raise
     engine.inference_service = service
     engine.city = city
     engine.configuration = configuration
     return engine
+
+
+async def close_run(engine):
+    """Drain transports and actor bindings, then close the audit even on error."""
+    import sys
+    from contextlib import closing
+
+    primary = sys.exception()
+    try:
+        with closing(engine.audit):
+            await engine.inference_service.close()
+    except Exception as exc:
+        if primary is None:
+            raise
+        # A secondary cleanup error must not replace an attributable hook failure
+        # or turn operator cancellation into another kind of failure.
+        primary.add_note(f"run cleanup also failed ({type(exc).__name__})")
