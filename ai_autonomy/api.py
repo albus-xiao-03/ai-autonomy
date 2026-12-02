@@ -21,11 +21,12 @@ from .client_build import select_client
 from .engine import EngineError
 from .geography import load_map
 from .hazards import HazardCommand, inject_hazard
+from .hook_binding import HookError
 from .inference import run_live
 from .observations import query_records
 from .runtime import PositiveFloat, Settings
 from .scenario import RunConfig
-from .simulation import create_simulation
+from .simulation import close_run, create_simulation
 
 
 class OperatorCommand(Settings):
@@ -55,7 +56,13 @@ def presentation(engine) -> dict:
         status = request.get("status", "unknown")
         counts[status] = counts.get(status, 0) + 1
     opportunity_counts = {}
+    hooks = {"hook_evaluations": 0, "hook_skips": 0, "hook_failures": 0}
     for opportunity in inference.get("opportunities", []):
+        decision = opportunity.get("hook_disposition")
+        if decision in {"bound_raw", "transformed", "skipped", "failed"}:
+            hooks["hook_evaluations"] += 1
+            hooks["hook_skips"] += decision == "skipped"
+            hooks["hook_failures"] += decision == "failed"
         disposition = opportunity["disposition"]
         opportunity_counts[disposition] = opportunity_counts.get(disposition, 0) + 1
     panels = {}
@@ -94,6 +101,9 @@ def presentation(engine) -> dict:
             "counts": counts,
             "opportunities": len(inference.get("opportunities", [])),
             "opportunity_counts": opportunity_counts,
+            **hooks,
+            "admitted": len(requests),
+            "attempts": sum(len(req["attempts"]) for req in requests),
             "last_capacity_loss_at": inference.get("last_capacity_loss_at"),
             "last_capacity_loss_cause": inference.get("last_capacity_loss_cause"),
             "pending": sum(
@@ -110,7 +120,8 @@ def presentation(engine) -> dict:
 
 
 class RunManager:
-    def __init__(self, output_directory: str | Path):
+    def __init__(self, output_directory: str | Path, observation_filter=None):
+        self.observation_filter = observation_filter
         self.output_directory = Path(output_directory)
         self.engine = None
         self.runner = None
@@ -129,16 +140,31 @@ class RunManager:
             run_id = uuid.uuid4().hex
             try:
                 engine = create_simulation(
-                    config, audit_directory=self.output_directory / run_id, run_id=run_id
+                    config,
+                    audit_directory=self.output_directory / run_id,
+                    run_id=run_id,
+                    observation_filter=self.observation_filter,
                 )
+            except HookError as exc:
+                detail = {
+                    "stage": exc.stage,
+                    "category": exc.category,
+                    "run_id": run_id,
+                    "actor_id": exc.actor_id,
+                    "binding": self.observation_filter.identity,
+                }
+                raise HTTPException(422, detail) from None
             except ValueError as exc:
                 raise HTTPException(422, str(exc)) from exc
             try:
                 await engine.inference_service.verify_backends()
+            except asyncio.CancelledError:
+                engine._fail(EngineError("run start cancelled during model verification"))
+                await close_run(engine)
+                raise
             except Exception as exc:
                 engine._fail(exc)
-                await engine.inference_service.close()
-                engine.audit.close()
+                await close_run(engine)
                 raise HTTPException(
                     422,
                     "inference backend/model digest verification failed; inspect incomplete run diagnostics",
@@ -158,12 +184,17 @@ class RunManager:
 
     async def _run(self, engine):
         try:
-            await run_live(engine, engine.inference_service)
-        except Exception as exc:  # noqa: BLE001 -- fatal process boundary preserves an incomplete audit
+            try:
+                await run_live(engine, engine.inference_service)
+            finally:
+                await close_run(engine)
+        except Exception as exc:  # noqa: BLE001 -- isolate a failed run from its successor
             if engine._state.terminal_reason != "system_failure":
-                engine._fail(exc)
+                if engine.audit.manifest["complete"]:
+                    engine.diagnostics.append({"stage": "cleanup", "error": type(exc).__name__})
+                else:
+                    engine._fail(exc)
         finally:
-            await engine.inference_service.close()
             self.refresh()
 
     def require(self, run_id):
@@ -199,9 +230,14 @@ _DEFAULT_FRONTEND = object()
 
 
 def create_app(
-    output_directory: str | Path = "runs", *, manager=None, frontend=_DEFAULT_FRONTEND
+    output_directory: str | Path = "runs",
+    *,
+    manager=None,
+    observation_filter=None,
+    frontend=_DEFAULT_FRONTEND,
+    close_binding=None,
 ) -> FastAPI:
-    manager = manager or RunManager(output_directory)
+    manager = manager or RunManager(output_directory, observation_filter)
 
     @asynccontextmanager
     async def lifespan(app):
@@ -209,7 +245,12 @@ def create_app(
         try:
             yield
         finally:
-            await manager.close()
+            try:
+                await manager.close()
+            finally:
+                # Uvicorn redelivers SIGTERM after lifespan cleanup.
+                if close_binding is not None:
+                    close_binding()
 
     app = FastAPI(title="AI Autonomy R1", version="1.0.0", lifespan=lifespan)
     app.state.manager = manager
