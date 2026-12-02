@@ -17,6 +17,7 @@ from .export_contracts import (
     AnalysisSummaryV1,
     AnalysisSummaryV2,
     EntityHistory,
+    EventLabel,
     ExportContract,
     ExportFailure,
     ExportFile,
@@ -29,7 +30,7 @@ from .export_contracts import (
     TrainingDecision,
     export_schemas,
 )
-from .export_verification import verify_decisions
+from .export_verification import is_later_event, verify_decisions
 from .observations import DecisionSnapshot
 from .telemetry import summarize_inference
 
@@ -87,20 +88,7 @@ def _sync(path: Path) -> None:
 
 def _event_label(event: dict) -> dict:
     """Explicit analysis labels, never placed in the saved actor input."""
-    return {
-        key: event[key]
-        for key in (
-            "event_id",
-            "sim_time",
-            "phase",
-            "event_type",
-            "classification",
-            "entity_refs",
-            "causal_refs",
-            "correlation_id",
-            "payload",
-        )
-    }
+    return {key: event[key] for key in EventLabel.model_fields}
 
 
 def _reason(exc):
@@ -179,7 +167,7 @@ def _verify_bundle(path, manifest):
     if analysis["run_id"] != manifest.run_id:
         raise ValueError("analysis run identity differs from manifest")
     if modern:
-        verify_decisions(decisions, entities, analysis, full)
+        verify_decisions(decisions, entities, links, analysis, full)
     if full:
         source, _, source_decisions, source_entities, source_links, source_analysis = _derive(
             path / "audit", True
@@ -342,8 +330,7 @@ def _derive(source, include_raw_prompts):
                 entry
                 for entry in related.values()
                 if entry["sequence"] > event["sequence"]
-                and not entry["event_type"].startswith(("decision.", "inference."))
-                and entry["event_type"] != "resident.rule_selected"
+                and is_later_event(entry["event_type"], legacy=not modern)
             ]
             selected = outcomes.get(snapshot_id)
             if modern and not include_raw_prompts and selected:
