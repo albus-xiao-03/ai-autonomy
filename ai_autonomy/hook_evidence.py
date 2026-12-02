@@ -9,7 +9,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from .audit import canonical
+from .audit import canonical, digest
 
 Digest = Annotated[str, Field(pattern="^[a-f0-9]{64}$")]
 CONTRACT = "1.0.0"
@@ -147,6 +147,45 @@ def _insert_unique(index, key, value, label):
     index[key] = value
 
 
+def verify_skipped_action_events(events):
+    """A duplicate on a skipped decision must cite an earlier ledger rejection."""
+    rejections = {}
+    for event in events:
+        payload = event["payload"]
+        decision = event["correlation_id"]
+        source = event.get("source")  # Derived event labels omit the source.
+        if event["event_type"] == "action.rejected":
+            if payload.get("reason") == "identity_conflict" and set(payload) == {"reason", "prior"}:
+                continue
+            proposal = payload.get("proposal")
+            if (
+                payload.get("accepted") is False
+                and proposal
+                and proposal["decision_id"] == decision
+                and ("source" not in event or source == proposal["actor_id"])
+            ):
+                # Admission rejections have no ledger entry or detail. Only the
+                # registry/domain rejection can be repeated through deduplication.
+                if "detail" in payload:
+                    key = (decision, source, digest(proposal))
+                    rejections[key] = {k: v for k, v in payload.items() if k != "proposal"}
+                continue
+        elif (
+            event["event_type"] == "action.duplicate"
+            and set(payload) == {"reason", "prior"}
+            and payload["reason"] == "duplicate"
+        ):
+            prior = payload["prior"]
+            disposition = prior["disposition"]
+            if (
+                set(prior) == {"disposition", "digest"}
+                and disposition.get("accepted") is False
+                and rejections.get((decision, source, prior["digest"])) == disposition
+            ):
+                continue
+        raise ValueError(f"effect or unmatched action on skipped decision: {event['event_id']}")
+
+
 def _verify_selections(by_kind, events, metadata, state, roles):
     from .observations import DecisionSnapshot
 
@@ -270,14 +309,14 @@ def _verify_selections(by_kind, events, metadata, state, roles):
     for entity in state["entities"].values():
         if entity.get("decision_id") in skipped_decisions:
             raise ValueError(f"decision-owned effect on skipped decision: {entity['decision_id']}")
-    for event in events:
-        if event["correlation_id"] in skipped_decisions and event["event_type"] not in {
-            "action.rejected",
-            "decision.snapshot",
-            "decision.snapshot_retired",
-        }:
-            raise ValueError(f"effect on skipped decision: {event['event_id']}")
-        if event["event_type"] == "action.accepted" and (
+    verify_skipped_action_events(
+        event
+        for event in events
+        if event["correlation_id"] in skipped_decisions
+        and event["event_type"] not in {"decision.snapshot", "decision.snapshot_retired"}
+    )
+    for event in by_kind["action.accepted"]:
+        if (
             event["payload"]["proposal"]["decision_id"] in skipped_decisions
             or outcomes.get(event["payload"]["proposal"]["snapshot_id"], {}).get("disposition")
             == "skipped"
@@ -288,7 +327,6 @@ def _verify_selections(by_kind, events, metadata, state, roles):
 
 
 def _verify_attempts(by_kind, requests, admitted, outcomes, snapshots, config, seed):
-    from .audit import digest
     from .inference import SYSTEM
 
     inputs, dispositions, starts, replies = {}, {}, {}, {}
