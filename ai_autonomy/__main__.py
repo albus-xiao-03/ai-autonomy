@@ -8,12 +8,13 @@ import json
 import uuid
 from pathlib import Path
 
-from .audit import canonical, read_events
-from .geography import CityMap
-from .scenario import RunConfig
+from .serve_options import add_serve_options
+from .venv_lease import acquire_reader
 
 
 def configuration(path):
+    from .scenario import RunConfig
+
     return RunConfig.model_validate_json(Path(path).read_text()) if path else RunConfig()
 
 
@@ -21,9 +22,7 @@ def main():
     parser = argparse.ArgumentParser(prog="python -m ai_autonomy")
     commands = parser.add_subparsers(dest="command", required=True)
     serve = commands.add_parser("serve", help="serve the operator API and built Three.js client")
-    serve.add_argument("--host", default="127.0.0.1")
-    serve.add_argument("--port", type=int, default=8000)
-    serve.add_argument("--output", default="runs")
+    add_serve_options(serve)
     run = commands.add_parser("run", help="run the complete city headlessly with actual Ollama")
     run.add_argument("--profile")
     run.add_argument("--output", default="runs")
@@ -38,12 +37,16 @@ def main():
     export.add_argument("destination")
     export.add_argument("--omit-prompts", action="store_true")
     args = parser.parse_args()
+    try:
+        acquire_reader()
+    except (ValueError, OSError, RuntimeError) as exc:
+        parser.exit(1, f"venv usage check failed: {exc}\n")
+    from .audit import canonical
+
     if args.command == "serve":
-        import uvicorn
+        from .operator_server import serve
 
-        from .api import create_app
-
-        uvicorn.run(create_app(args.output), host=args.host, port=args.port, ws="websockets-sansio")
+        serve(args)
     elif args.command == "validate":
         from .geography import load_map
         from .hazards import validate_hazard_area
@@ -98,8 +101,11 @@ def main():
 
         asyncio.run(live())
     elif args.command == "replay":
+        from .audit import read_events
+        from .geography import CityMap
         from .hazards import inject_hazard
         from .replay import replay
+        from .scenario import RunConfig
         from .simulation import create_simulation, source_build
 
         directory = Path(args.directory)
