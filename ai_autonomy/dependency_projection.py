@@ -1,12 +1,11 @@
 """Evaluate installed consumers against a verified wheel overlay using public PEP 508 APIs."""
 
 import json
-import re
 from collections import defaultdict
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit, urlunsplit
 
-from .runtime_lock import hash_file, normalized
+from .runtime_lock import DIGEST, hash_file, normalized
 
 
 def distribution(dist):
@@ -24,6 +23,25 @@ def origin_key(url):
     if parsed.scheme == "file" and parsed.netloc in {"", "localhost"}:
         return Path(unquote(parsed.path)).resolve().as_uri()
     return urlunsplit((parsed.scheme, parsed.netloc, parsed.path, parsed.query, ""))
+
+
+def archive_hashes(origin):
+    archive = origin.get("archive_info")
+    if not isinstance(archive, dict):
+        return {}
+    hashes = archive.get("hashes", {})
+    if not isinstance(hashes, dict):
+        return {}
+    if "hash" in archive:
+        legacy = archive["hash"]
+        if not isinstance(legacy, str):
+            return {}
+        algorithm, separator, value = legacy.partition("=")
+        if not separator or not algorithm or not value or hashes.get(algorithm, value) != value:
+            return {}
+        hashes = {**hashes, algorithm: value}
+    digest = hashes.get("sha256")
+    return hashes if isinstance(digest, str) and DIGEST.fullmatch(digest) else {}
 
 
 def satisfies(requirement, provider):
@@ -59,13 +77,9 @@ def satisfies(requirement, provider):
         return False
     if "dir_info" in info:
         return requested.scheme == "file" and Path(unquote(requested.path)).is_dir()
-    archive = info.get("archive_info", {})
-    hashes = dict(archive.get("hashes", {}))
-    if "hash" in archive:
-        algorithm, _, value = archive["hash"].partition("=")
-        hashes.setdefault(algorithm, value)
-    digest = hashes.get("sha256", "")
-    if not re.fullmatch(r"[0-9a-f]{64}", digest):
+    hashes = archive_hashes(info)
+    digest = hashes.get("sha256")
+    if not digest:
         return False
     from hashlib import algorithms_guaranteed
 
@@ -146,8 +160,8 @@ def project(before, proposed, repair, baseline=None):
         consumer, provider, constraint = json.loads(key)
         if by_url and provider in proposed:
             installed_origin = before.get(provider, {}).get("origin", {})
-            current_hash = installed_origin.get("archive_info", {}).get("hashes", {}).get("sha256")
-            target_hash = proposed[provider]["origin"]["archive_info"]["hashes"]["sha256"]
+            current_hash = archive_hashes(installed_origin).get("sha256")
+            target_hash = archive_hashes(proposed[provider]["origin"])["sha256"]
             if (
                 not ok
                 or provider in repair
