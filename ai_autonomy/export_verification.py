@@ -2,8 +2,18 @@
 
 from collections import Counter
 
-from .audit import digest
-from .hook_evidence import INFER, text_digest
+from .audit import canonical, digest
+from .export_contracts import (
+    AcceptedAction,
+    EventLabel,
+    ExportLink,
+    RejectedAction,
+    RepeatedAction,
+    RuleSelection,
+)
+from .hook_evidence import INFER, text_digest, verify_skipped_action_events
+from .inference import FINAL
+from .telemetry import participation_rates
 
 
 def _unique(items, key):
@@ -13,23 +23,213 @@ def _unique(items, key):
     return result
 
 
-def _check_omission(value):
-    if isinstance(value, dict):
-        for key, child in value.items():
-            if key in {"effective_json", "input_json", "messages"} and child is not None:
-                raise ValueError("input content present in prompt-omitted bundle")
-            _check_omission(child)
-    elif isinstance(value, list):
-        for child in value:
-            _check_omission(child)
+def is_later_event(kind, *, legacy=False):
+    return (
+        not kind.startswith(("decision.", "inference."))
+        and kind != "resident.rule_selected"
+        and (legacy or kind != "external.input")
+    )
 
 
-def verify_decisions(rows, entities, analysis, full):
+def _event_number(event_id, run_id):
+    prefix = f"{run_id}/event/"
+    number = event_id.removeprefix(prefix)
+    if number == event_id or not number.isascii() or not number.isdecimal() or number[0] == "0":
+        raise ValueError("invalid event reference in export")
+    return int(number)
+
+
+def _verify_links(links, actors, run_id):
+    correlations = {}
+    references = Counter()
+    reference_sources = set()
+    for raw in links:
+        link = ExportLink.model_validate(raw)
+        _event_number(link.source, run_id)
+        if link.relation != "correlated_with":
+            reference_sources.add(link.source)
+        if link.relation == "references_entity":
+            references[link.source, link.target] += 1
+        elif link.relation == "caused_by":
+            if link.target not in actors:
+                _event_number(link.target, run_id)
+        elif link.source in correlations:
+            raise ValueError(f"duplicate correlation for event: {link.source}")
+        else:
+            correlations[link.source] = link.target
+    expected = Counter(
+        (event, entity) for entity, row in actors.items() for event in row["event_ids"]
+    )
+    if references != expected:
+        raise ValueError("entity references disagree with links")
+    return correlations, reference_sources
+
+
+def _check_omitted_fields(record, record_id):
+    # Check fields on the producer's record, keeping nested diagnostic values
+    # such as proposal.parameters and report content opaque.
+    if any(record.get(key) is not None for key in ("messages", "input_json", "effective_json")):
+        raise ValueError(f"input field present in prompt-omitted record: {record_id}")
+
+
+def _verify_labels(row, correlations, full):
+    sid = row["snapshot_id"]
+    snapshot = _event_number(row["snapshot_event_id"], row["run_id"])
+    for projection in (row["validation_events"], row["later_outcomes"]["event_labels"]):
+        previous = 0
+        for label in projection:
+            EventLabel.model_validate(label)
+            number = _event_number(label["event_id"], row["run_id"])
+            if number <= previous:
+                raise ValueError(f"repeated or reordered event labels: {sid}")
+            previous = number
+    validations = _unique(row["validation_events"], "event_id")
+    later = _unique(row["later_outcomes"]["event_labels"], "event_id")
+    for event_id, label in validations.items():
+        if (
+            label["event_type"] not in {"action.accepted", "action.rejected"}
+            or label["payload"].get("proposal", {}).get("snapshot_id") != sid
+            or (event_id in later and later[event_id] != label)
+            or (
+                label["correlation_id"] == row["decision_id"]
+                and _event_number(event_id, row["run_id"]) > snapshot
+                and event_id not in later
+            )
+        ):
+            raise ValueError(f"validation label differs from decision: {sid}")
+    for event_id, label in later.items():
+        if _event_number(event_id, row["run_id"]) <= snapshot or (
+            label["event_type"] in {"action.accepted", "action.rejected"}
+            and label["payload"].get("proposal", {}).get("snapshot_id") == sid
+            and validations.get(event_id) != label
+        ):
+            raise ValueError(f"outcome label differs from decision: {sid}")
+    labels = later | validations
+    for event_id, label in labels.items():
+        kind = label["event_type"]
+        if not is_later_event(kind) or correlations.get(event_id) != label["correlation_id"]:
+            raise ValueError(f"invalid outcome event label: {event_id}")
+        payload = label["payload"]
+        if not full:
+            _check_omitted_fields(payload, event_id)
+        if kind == "action.duplicate" or (kind == "action.rejected" and "prior" in payload):
+            repeated = RepeatedAction.model_validate(payload)
+            accepted = payload["prior"]["disposition"]["accepted"]
+            reason = "duplicate" if kind == "action.duplicate" else "identity_conflict"
+            if type(accepted) is not bool or repeated.reason != reason:
+                raise ValueError(f"repeated action differs from event type: {event_id}")
+        elif kind in {"action.accepted", "action.rejected"}:
+            model = AcceptedAction if kind == "action.accepted" else RejectedAction
+            action = model.model_validate_json(canonical(payload))
+            if (
+                payload["accepted"] is not action.accepted
+                or action.proposal.decision_id != label["correlation_id"]
+                or (kind == "action.accepted" and action.action_type != action.proposal.action_type)
+            ):
+                raise ValueError(f"action label differs from proposal: {event_id}")
+    return labels
+
+
+def _verify_attempts(row, req, correlations, linked_sources, event_ids, full):
+    hook = row["hook_outcome"]
+    oid = hook["opportunity_id"]
+    attempts = row["model_attempts"]
+    identity = (
+        "request_id",
+        "actor_id",
+        "decision_id",
+        "snapshot_id",
+        "opportunity_id",
+        "effective_digest",
+    )
+    last_number = _event_number(row["snapshot_event_id"], row["run_id"])
+    for ordinal, attempt in enumerate(attempts, 1):
+        result = req["attempts"][ordinal - 1]
+        responses = attempt["responses"]
+        response_ids = attempt["response_event_ids"]
+        prompt_id = attempt["prompt_event_id"]
+        if not full:
+            _check_omitted_fields(attempt["options"], prompt_id)
+        prompt_number = _event_number(prompt_id, row["run_id"])
+        start_id = f"{row['run_id']}/event/{prompt_number - 1}"
+        # In the start transaction, the correlated lifecycle event immediately
+        # precedes the unlinked prompt. Its request identity survives omission.
+        if (
+            prompt_number <= last_number
+            or prompt_id in linked_sources
+            or correlations.get(start_id) != req["request_id"]
+        ):
+            raise ValueError(f"prompt event differs from request start: {oid}")
+        if len(response_ids) != len(responses) or len(responses) > 1:
+            raise ValueError(f"invalid response event references for attempt {ordinal}: {oid}")
+        ids = [start_id, prompt_id, *response_ids]
+        ingress = [f"{row['run_id']}/event/{prompt_number - 2}"]
+        last_number = prompt_number
+        if response_ids:
+            rid = response_ids[0]
+            last_number = _event_number(rid, row["run_id"])
+            if last_number <= prompt_number or correlations.get(rid) != req["request_id"]:
+                raise ValueError(f"response differs from request or attempt order: {oid}")
+            ingress.append(f"{row['run_id']}/event/{last_number - 1}")
+        # Every lifecycle start/reply follows an unlinked external.input in
+        # that batch. No event may serve twice across these distinct roles.
+        ids.extend(ingress)
+        if (
+            linked_sources.intersection(ingress)
+            or len(ids) != len(set(ids))
+            or event_ids.intersection(ids)
+        ):
+            raise ValueError(f"reused attempt event reference: {oid}")
+        event_ids.update(ids)
+        outcome = result["outcome"]
+        if outcome == "response":
+            if not responses or responses[0]["wall_inference"] != result["wall_inference"]:
+                raise ValueError(f"response differs from attempt outcome: {oid}")
+        elif outcome == "transport_error":
+            if responses or result["wall_inference"] is None:
+                raise ValueError(f"inconsistent transport error on attempt: {oid}")
+        # An in-flight attempt may outlive its request (e.g. expiry). The
+        # owner records any late reply without completing the logical attempt.
+        elif (
+            outcome is not None
+            or result["wall_inference"] is not None
+            or ordinal != len(attempts)
+            or req["status"] not in FINAL
+        ):
+            raise ValueError(f"invalid unfinished attempt outcome: {oid}")
+        if (
+            any(attempt[k] != req[k] for k in identity)
+            or attempt["attempt"] != ordinal
+            or result["attempt"] != ordinal
+            or any(
+                response[k] != attempt[k] for response in responses for k in (*identity, "attempt")
+            )
+        ):
+            raise ValueError(f"attempt differs from admission: {oid}")
+        if full:
+            messages = attempt["messages"]
+            if (
+                digest(messages) != attempt["prompt_digest"]
+                or len(messages) != 2
+                or [m["role"] for m in messages] != ["system", "user"]
+                or text_digest(messages[1]["content"]) != hook["effective_digest"]
+            ):
+                raise ValueError(f"attempt differs from selected input: {oid}")
+
+
+def verify_decisions(rows, entities, links, analysis, full):
     participation = analysis["inference"]
     roles = participation["actor_roles"]
     opportunities = participation["opportunity_links"]
     opps = _unique(opportunities, "opportunity_id")
     actors = _unique(entities, "entity_id")
+    correlations, reference_sources = _verify_links(links, actors, analysis["run_id"])
+    if not full:
+        for actor, row in actors.items():
+            _check_omitted_fields(row["final_record"], actor)
+        for evidence in analysis["terminal_evidence"]:
+            if isinstance(evidence, dict):
+                _check_omitted_fields(evidence, analysis["run_id"])
     llm_actors = {
         key: row["final_record"]["kind"]
         for key, row in actors.items()
@@ -54,17 +254,24 @@ def verify_decisions(rows, entities, analysis, full):
                 count["technical_loss"] += 1
         elif op["disposition"] not in {"admitted", "hook_skipped"}:
             raise ValueError("invalid finalized opportunity disposition")
-    if not full:
-        _check_omission(rows)
-        _check_omission(analysis)
-        _check_omission(entities)
     _unique(rows, "snapshot_id")
     _unique(rows, "decision_id")
-    _unique(rows, "snapshot_event_id")
+    labels = {}
+    for row in rows:
+        for event_id, label in _verify_labels(row, correlations, full).items():
+            if labels.setdefault(event_id, label) != label:
+                raise ValueError(f"contradictory copies of event label: {event_id}")
+    event_ids = _unique(rows, "snapshot_event_id").keys() | labels.keys() | reference_sources
+    linked_sources = reference_sources | correlations.keys()
     issued = set()
+    skipped = set()
     recorded_order = []
     binding = next((row["hook_outcome"]["binding"] for row in rows if row["hook_outcome"]), None)
-    effect_decisions = {entity["final_record"].get("decision_id") for entity in entities}
+    owned = {}
+    for entity in actors.values():
+        record = entity["final_record"]
+        if "decision_id" in record:
+            owned.setdefault(record["decision_id"], {})[record["id"]] = record
     for row in rows:
         sid = row["snapshot_id"]
         actor = row["actor_id"]
@@ -72,6 +279,12 @@ def verify_decisions(rows, entities, analysis, full):
         hook = row["hook_outcome"]
         attempts = row["model_attempts"]
         facts = row["later_outcomes"]
+        if _unique(facts["decision_owned_final_entities"], "id") != owned.get(
+            row["decision_id"], {}
+        ):
+            raise ValueError(f"decision-owned entities differ from final records: {sid}")
+        if correlations.get(row["snapshot_event_id"]) != row["decision_id"]:
+            raise ValueError(f"snapshot event differs from decision: {sid}")
         if row["role"] != actors[actor]["final_record"]["kind"]:
             raise ValueError(f"decision role differs from entity: {sid}")
         if (
@@ -91,6 +304,7 @@ def verify_decisions(rows, entities, analysis, full):
             ):
                 raise ValueError(f"missing hook outcome or invalid rule selection: {sid}")
             rule = row["rule_selection"]
+            RuleSelection.model_validate_json(canonical(rule))
             if rule["input_digest"] != row["input_digest"] or rule["snapshot_id"] != sid:
                 raise ValueError(f"rule selection differs from snapshot: {sid}")
             continue
@@ -119,17 +333,17 @@ def verify_decisions(rows, entities, analysis, full):
             count["hook_evaluations"] += 1
         if hook["disposition"] == "skipped":
             count["hook_skips"] += 1
-            labels = facts["event_labels"] + row["validation_events"]
             if (
                 req
                 or attempts
                 or op["request_id"] is not None
                 or op["disposition"] != "hook_skipped"
                 or facts["decision_owned_final_entities"]
-                or any(e["event_type"] != "action.rejected" for e in labels)
-                or row["decision_id"] in effect_decisions
+                or any(e["correlation_id"] != row["decision_id"] for e in facts["event_labels"])
+                or any(e["event_type"] != "action.rejected" for e in row["validation_events"])
             ):
                 raise ValueError(f"model activity or effect on skipped decision: {sid}")
+            skipped.add(row["decision_id"])
             continue
         if (
             hook["disposition"] not in INFER
@@ -174,63 +388,23 @@ def verify_decisions(rows, entities, analysis, full):
             accepted_effectful=int(
                 req["status"] == "accepted" and req.get("model_action") != "no_action"
             ),
-            pending=int(
-                req["status"]
-                not in {"accepted", "domain_rejected", "fallback", "expired", "cancelled"}
-            ),
+            pending=int(req["status"] not in FINAL),
         )
-        for ordinal, attempt in enumerate(attempts, 1):
-            if (
-                any(
-                    attempt[k] != req[k]
-                    for k in (
-                        "request_id",
-                        "actor_id",
-                        "decision_id",
-                        "snapshot_id",
-                        "opportunity_id",
-                        "effective_digest",
-                    )
-                )
-                or attempt["attempt"] != ordinal
-                or req["attempts"][ordinal - 1]["attempt"] != ordinal
-                or len(attempt["response_event_ids"]) != len(attempt["responses"])
-                or (
-                    req["attempts"][ordinal - 1]["outcome"] == "response"
-                    and not attempt["responses"]
-                )
-                or any(
-                    any(
-                        r[k] != attempt[k]
-                        for k in (
-                            "attempt",
-                            "request_id",
-                            "actor_id",
-                            "decision_id",
-                            "snapshot_id",
-                            "opportunity_id",
-                            "effective_digest",
-                        )
-                    )
-                    for r in attempt["responses"]
-                )
-            ):
-                raise ValueError(f"attempt differs from admission: {oid}")
-            if full:
-                messages = attempt["messages"]
-                if (
-                    digest(messages) != attempt["prompt_digest"]
-                    or len(messages) != 2
-                    or [m["role"] for m in messages] != ["system", "user"]
-                    or text_digest(messages[1]["content"]) != hook["effective_digest"]
-                ):
-                    raise ValueError(f"attempt differs from selected input: {oid}")
+        _verify_attempts(row, req, correlations, linked_sources, event_ids, full)
     if recorded_order != [
         op["opportunity_id"]
         for op in opportunities
         if op["disposition"] in {"admitted", "hook_skipped"}
     ]:
         raise ValueError("missing or reordered hook outcomes")
+    # A submitted proposal can name a future decision and an older snapshot.
+    # Its rejection then lives on a different row from the later duplicate.
+    skipped_labels = (label for label in labels.values() if label["correlation_id"] in skipped)
+    verify_skipped_action_events(
+        sorted(
+            skipped_labels, key=lambda label: _event_number(label["event_id"], analysis["run_id"])
+        )
+    )
 
     def check(stats, expected, key):
         for name in stats["counts"]:
@@ -238,6 +412,9 @@ def verify_decisions(rows, entities, analysis, full):
                 raise ValueError(
                     f"participation {name} differs from decisions/opportunities: {key}"
                 )
+        for name, value in participation_rates(expected).items():
+            if stats["rates"][name] != value:
+                raise ValueError(f"participation rate {name} differs from verified counts: {key}")
 
     for actor, count in counts.items():
         check(participation["actors"][actor], count, actor)
