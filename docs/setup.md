@@ -1,92 +1,95 @@
 # Setup and local operation
 
-The pinned environment is Debian 13 on x86_64, CPython 3.14.10, Node.js 24.22.3,
-npm 11.21.3, uv 0.13.10 and Chromium 156.0.8078.114 as the initial
-development platform. The environment was checked on 2026-11-30. Other platforms
-and browser versions have not been evaluated. Functional setup and measured
-workload support are separate; the reference report supplies hardware, browser,
-model participation, playback and frame-rate limits. See the completed
-[reference capacity report](capacity-r1.md) and [independent acceptance](r1-acceptance.md).
-
-## Install the pinned dependencies
-
-Use the runtime installation instructions and exact system package versions in
-[DEVELOPMENT.md](../DEVELOPMENT.md) when preparing an equivalent Debian sandbox.
-That document's environment-only restriction describes the earlier task; the
-owner's implementation and full-run instructions authorize the complete R1 build.
-Its old
-`requirements-dev.txt` remains a record of the initial tooling environment.
-For this checkout use the project lock instead:
+The launcher targets Debian 13 x86_64, CPython 3.14 (reference patch 3.14.10),
+Node 24.22.3 and npm 11.21.3. Install those runtimes and create a venv with pip.
+From the checkout run:
 
 ```sh
-python3 --version
-uv --version
-node --version
-npm --version
-chromium --version
-uv sync --locked
-uv pip check --python .venv/bin/python
-npm ci --prefix web --ignore-scripts --no-audit --no-fund
+python3.14 -m venv .venv
+. .venv/bin/activate
+python start.py
 ```
 
-Run these commands from the repository root. `.python-version` selects the
-exact Python patch version; `pyproject.toml` restricts compatibility to Python
-3.14 and requires the selected uv version. Node/npm versions are recorded in
-`web/package.json`; verify them explicitly because npm engine mismatches are
-normally warnings. Use a fresh login shell if an installed tool is absent from
-PATH. No shell completions belong in the persistent environment file.
+The launcher verifies or installs the hash-locked runtime with the selected
+interpreter, installs the locked frontend dependencies and builds the production
+client. Open the reported browser URL (default `http://127.0.0.1:8000`).
+Use **New run** to configure the seed, map, population, roles and horizon.
+Setup can open with Ollama offline. Submission checks each configured LLM
+role's model and digest. Model installation, pulls and service configuration
+are separate operator steps. The measured R1 CPU profile requires the Ollama
+cache setting below. [Reference capacity](capacity-r1.md)
 
-`uv.lock` locks Python runtime and development dependencies, their source URLs
-and artifact hashes. `web/package-lock.json` locks browser dependencies and
-transitive packages with integrity hashes, including optional packages for
-other platforms. Lock entries for another platform do not imply support for it.
-`npm ci --ignore-scripts` is sufficient for the tested dependency stack; the
-selected native Vite dependency is distributed as an optional platform package.
-Dependency changes require an intentional manifest and lock update followed by
-compatibility checks. Do not run an unlocked update as part of normal setup.
-
-The Python project is a uv virtual project (`package = false`). Run modules from
-the checkout with `.venv/bin/python` or `uv run --locked python`. No permanent
-package-wide test harness is included.
-
-## Run the complete application
+An absolute interpreter and launcher work from any directory:
 
 ```sh
-npm --prefix web run build
-uv run --locked python -m ai_autonomy validate scenarios/boston-default-v1.json
-uv run --locked python -m ai_autonomy serve --host 0.0.0.0 --port 8000
+/path/to/venv/bin/python /path/to/checkout/start.py --port 8100 --output ./runs
 ```
 
-The built client and API share port 8000. Open the server in a browser and use
-New run to select the fixed seed, map, population, model roles, horizon, finances
-and behavior. Advanced configuration exposes the complete strict JSON object.
-Each role with LLM actors must match its actual Ollama model digest before live
-progression. Select the bundled map or load a validated local map JSON file;
-custom profiles can supply the same geometry in `map_data`.
-The diorama is bundled offline; only configured model endpoints require HTTP.
+The default output is `runs/` in the launcher's checkout. Explicit output paths resolve from the calling directory.
 
-For hot reload, run the Python server and `npm --prefix web run dev`; Vite
-proxies `/api` and WebSockets to port 8000. In a Docker sandbox, host access
-requires `sbx port publish <sandbox-name> 8000:8000/tcp4` on the host. The server
-binds all interfaces with the command above; it does not publish the port itself.
+For a sandbox use `--host 0.0.0.0 --port 8000`. On its host, publish the port
+with `sbx port publish <sandbox-name> 8000:8000/tcp4`. Port zero selects an
+available port. SIGINT and SIGTERM shut down the foreground server and close
+the active run.
 
-Headless operation uses the same full engine and actual role inference:
+## Direct CLI and lock maintenance
+
+A headless installation needs only a prepared Python venv and the checkout.
+Install the locked runtime and run the module from the repository root:
 
 ```sh
-uv run --locked python -m ai_autonomy run --profile scenarios/boston-default-v1.json --output runs
-uv run --locked python -m ai_autonomy replay runs/RUN_ID
-uv run --locked python -m ai_autonomy export runs/RUN_ID runs/RUN_ID-analysis
-uv run --locked python -m ai_autonomy export runs/RUN_ID runs/RUN_ID-redacted --omit-prompts
+python -m pip install --only-binary=:all: --require-hashes -r requirements.txt
+python -m ai_autonomy validate scenarios/boston-default-v1.json
+python -m ai_autonomy run --profile scenarios/boston-default-v1.json --output runs
+python -m ai_autonomy replay runs/RUN_ID
+python -m ai_autonomy export runs/RUN_ID runs/RUN_ID-analysis
+python -m ai_autonomy export runs/RUN_ID runs/RUN_ID-omitted --omit-prompts
+python -m ai_autonomy serve --host 127.0.0.1 --port 8000
 ```
 
-Replay requires the exact recorded Python source build and configuration, and
-does not contact Ollama. It verifies the complete audit before advancing the
-same engine with recorded arrivals, timeouts, actions and controls. Export
-destinations must be new directories. Prompt-omitted analysis intentionally
-cannot reproduce exact model input or independently replay the original run.
-See [operator API](operator.md), [runtime settings](runtime.md), and
-[exports](exports.md). The default horizon is thirty simulated days; performance
-reference windows are shorter and documented separately.
+For a direct command from another directory, set `PYTHONPATH` to the absolute
+checkout. Replay requires the recorded engine build. Full and prompt-omitted
+exports require new destination directories. Direct serve pins manual
+`web/dist` when present, otherwise the last published launcher generation.
+With neither present it serves the API. For client development use
+`npm --prefix web run dev` alongside the API.
+
+For development tools use `python -m pip install --require-hashes -r requirements-dev.txt`.
+The runtime and dev locks derive from `pyproject.toml`. To update or check them
+on the reference platform, use a separate CPython 3.14 venv with pip 26.3:
+
+```sh
+python -m pip install pip==26.3
+python tools/lock.py generate
+python tools/lock.py check
+```
+
+Check mode verifies direct-input identities and resolves both closures offline
+against authenticated wheels after acquisition. Review generated lock changes
+before committing. The launcher uses the runtime lock and the pinned
+`packaging` parser in `requirements-launcher.txt`.
+
+## Concurrent use and recovery
+
+A direct CLI reader needs read/execute access to its prepared venv and write
+access to its chosen output. Linux file locks on the existing venv directory and
+`pyvenv.cfg` coordinate use across checkouts. A venv-in-use diagnostic means a
+change needs exclusive access. Finish the active command or stop the server
+before retrying. On interruption rerun the launcher. It verifies the saved
+repair inventory and original wheels before completing the pending install,
+then evaluates the current checkout. Preserve the recovery record and restore
+any missing or damaged archived artifacts identified in the diagnostic. A
+conflicting installed consumer must be reconciled before the proposed change
+can proceed. A separate venv also isolates incompatible pins.
+
+Each launch builds into its own directory under `web/.launcher-builds/`.
+Existing servers pin their selected directories. To reclaim disk offline,
+exclude new launches, stop every launcher and direct server using this checkout
+and wait for stage guardians and their workers to exit. Read the generation
+name in `web/.launcher-builds/current`. Preserve that generation, the pointer,
+and `web/dist`. Remove only abandoned staging directories and obsolete
+unreferenced generations while the checkout is quiescent. Defer cleanup if
+ownership is uncertain.
 
 ## Selected stack
 
@@ -163,7 +166,7 @@ unchanged source/model identity and no new OOM event. The
 [capacity report](capacity-r1.md) defines the measured scope; a cache setting
 alone does not establish support for another workload or environment.
 
-## Compatibility evidence and limits
+## Historical R1 compatibility evidence and limits
 
 Temporary checks and build products are preserved in
 `.tmp/m0-dependencies-NYslAR/`; none are part of the permanent test suite.
@@ -189,7 +192,7 @@ request required by [CONSTRICTION.md](../CONSTRICTION.md). Current acceptance an
 profile evidence is recorded in
 [implementation progress](implementation.md) and the [decision register](decisions.md).
 
-## Complete application clean-install check
+## Historical R1 clean-install check
 
 Independent QA repeated setup in a fresh ignored source copy and Python
 environment after the complete application and custom-map support were present.
