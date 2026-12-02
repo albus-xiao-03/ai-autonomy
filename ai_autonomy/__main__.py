@@ -5,7 +5,9 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import sys
 import uuid
+from contextlib import ExitStack
 from pathlib import Path
 
 from .serve_options import add_serve_options
@@ -24,6 +26,7 @@ def main():
     serve = commands.add_parser("serve", help="serve the operator API and built Three.js client")
     add_serve_options(serve)
     run = commands.add_parser("run", help="run the complete city headlessly with actual Ollama")
+    run.add_argument("--experiment", help="operator-supplied experiment TOML")
     run.add_argument("--profile")
     run.add_argument("--output", default="runs")
     validate = commands.add_parser("validate", help="validate all fixed run settings")
@@ -38,15 +41,38 @@ def main():
     export.add_argument("--omit-prompts", action="store_true")
     args = parser.parse_args()
     try:
-        acquire_reader()
+        usage_fd = acquire_reader()
     except (ValueError, OSError, RuntimeError) as exc:
         parser.exit(1, f"venv usage check failed: {exc}\n")
+    from .engine import OpportunityFailure
+    from .hook_binding import HookError, load_experiment
+
+    try:
+        with ExitStack() as cleanup:
+            binding = None
+            if args.command in {"run", "serve"}:
+                binding = load_experiment(args.experiment, usage_fd=usage_fd)
+                if binding is not None:
+                    cleanup.callback(binding.close)
+            execute(args, parser, binding)
+    except HookError as exc:
+        diagnostic = {"stage": exc.stage, "category": exc.category}
+        if exc.actor_id is not None:
+            diagnostic["actor_id"] = exc.actor_id
+        print(json.dumps(diagnostic), file=sys.stderr)
+        raise SystemExit(1) from None
+    except OpportunityFailure as exc:
+        print(json.dumps(exc.evidence), file=sys.stderr)
+        raise SystemExit(1) from None
+
+
+def execute(args, parser, binding):
     from .audit import canonical
 
     if args.command == "serve":
         from .operator_server import serve
 
-        serve(args)
+        serve(args, binding)
     elif args.command == "validate":
         from .geography import load_map
         from .hazards import validate_hazard_area
@@ -67,16 +93,34 @@ def main():
             )
         )
     elif args.command == "run":
+        from .hook_binding import HookError
         from .inference import run_live
-        from .simulation import create_simulation
+        from .simulation import close_run, create_simulation
+        from .telemetry import summarize_inference
 
         async def live():
             run_id = uuid.uuid4().hex
-            engine = create_simulation(
-                configuration(args.profile),
-                audit_directory=Path(args.output) / run_id,
-                run_id=run_id,
-            )
+            try:
+                engine = create_simulation(
+                    configuration(args.profile),
+                    audit_directory=Path(args.output) / run_id,
+                    run_id=run_id,
+                    observation_filter=binding,
+                )
+            except HookError as exc:
+                print(
+                    json.dumps(
+                        {
+                            "stage": exc.stage,
+                            "category": exc.category,
+                            "run_id": run_id,
+                            "actor_id": exc.actor_id,
+                            "binding": binding.identity if binding else None,
+                        }
+                    ),
+                    file=sys.stderr,
+                )
+                raise SystemExit(1) from None
             try:
                 await engine.inference_service.verify_backends()
                 await run_live(engine, engine.inference_service)
@@ -85,8 +129,8 @@ def main():
                     engine._fail(exc)
                 raise
             finally:
-                await engine.inference_service.close()
-                engine.audit.close()
+                await close_run(engine)
+            participation = summarize_inference(engine._state)
             print(
                 canonical(
                     {
@@ -95,37 +139,22 @@ def main():
                         "sim_time": engine.now,
                         "terminal_reason": engine._state.terminal_reason,
                         "complete": engine.audit.manifest["complete"],
+                        "participation": {
+                            group: {key: row["counts"] for key, row in participation[group].items()}
+                            for group in ("actors", "roles")
+                        },
                     }
                 )
             )
 
         asyncio.run(live())
     elif args.command == "replay":
-        from .audit import read_events
-        from .geography import CityMap
-        from .hazards import inject_hazard
-        from .replay import replay
-        from .scenario import RunConfig
-        from .simulation import create_simulation, source_build
+        from .replay import ReplayMismatch, replay_directory
 
-        directory = Path(args.directory)
-        records = read_events(directory)
-        manifest = json.loads((directory / "manifest.json").read_text())
-        metadata = manifest["metadata"]
-        if metadata["engine_build"] != source_build():
-            parser.error(
-                "replay requires the exact recorded Python build; use the recorded revision"
-            )
-        config = RunConfig.model_validate_json(canonical(metadata["configuration"]))
-        city = CityMap.model_validate_json(canonical(metadata["map"]))
-        engine = replay(
-            lambda: create_simulation(config, city=city, run_id=manifest["run_id"]),
-            records,
-            input_handlers={
-                "hazard": inject_hazard,
-                "inference_lifecycle": lambda e, value: e.inference_service.ingest(value),
-            },
-        )
+        try:
+            engine = replay_directory(args.directory)
+        except ReplayMismatch as exc:
+            parser.exit(1, f"replay failed: {exc}\n")
         print(
             canonical(
                 {
