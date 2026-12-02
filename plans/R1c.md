@@ -1,6 +1,6 @@
 # R1c implementation and refactoring plan
 
-**Ready for owner review · 2026-12-02 · Revised against `5772a07`. Implementation and runtime acceptance are pending.** R1c delivers `python start.py` from a checkout with a prepared virtual environment and Node/npm. Success means the operator can open the existing Boston New run screen. The operator starts simulated time there. R1c can ship directly on R1. The experiment option and its acceptance exercise form a small integration step once R1b is available. [Accepted R1c specification](../specs/R1c.md) · [R1b plan](R1b.md)
+**The project owner approved plan revision `1f0598d` on 2026-12-02. Implementation and runtime acceptance are pending.** R1c delivers `python start.py` from a checkout with a prepared virtual environment and Node/npm. Success means the operator can open the existing Boston New run screen. The operator starts simulated time there. R1c can ship directly on R1. The experiment option and its acceptance exercise form a small integration step once R1b is available. [Accepted R1c specification](../specs/R1c.md) · [R1b plan](R1b.md)
 
 ## Current behavior and refactoring decisions
 
