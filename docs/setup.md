@@ -1,8 +1,9 @@
 # Setup and local operation
 
 On Debian 13 x86_64, install CPython 3.15.2, Node 26.14.0 and npm 12.2.3.
-The launcher also supports CPython 3.14 (tested with 3.14.10), Node 24.22.3
-and npm 11.21.3. Create a virtual environment with pip in the checkout.
+The launcher also supports CPython 3.14 (tested with 3.14.10). Node 26.3.0 and
+26.3.1 work with their bundled npm 11.16.0. Node 24.22.3 and npm 11.21.3 are
+also supported. Create a virtual environment with pip in the checkout.
 When switching Python minors, choose a fresh venv directory.
 
 ```sh
@@ -128,7 +129,7 @@ ownership is uncertain.
 | pytest / Ruff | 9.2.0 / 0.17.6 | Existing verification and lint tools |
 
 The Linux x86_64 wheel locks cover both supported CPython minors.
-Vite's Node constraint, `^20.19.0 || >=22.12.0`, includes both supported
+Vite's Node constraint, `^20.19.0 || >=22.12.0`, includes all supported
 Node versions. The npm lockfile records the transitive releases selected within
 upstream version ranges. [PyPI](https://pypi.org/) · [npm registry](https://registry.npmjs.org/)
 
