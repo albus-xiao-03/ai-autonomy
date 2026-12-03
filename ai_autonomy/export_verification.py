@@ -20,8 +20,8 @@ from .hook_evidence import (
     verify_rule_selection,
     verify_skipped_action_events,
 )
-from .inference import FINAL
-from .telemetry import participation_rates
+from .inference import FINAL, TRANSPORT_FAILURE_CAUSES
+from .telemetry import participation_causes, participation_rates
 
 
 def _unique(items, key):
@@ -256,6 +256,9 @@ def _verify_attempts(row, req, correlations, linked_sources, event_ids, role_mod
         "effective_digest",
     )
     last_number = _event_number(row["snapshot_event_id"], row["run_id"])
+    proposal = None
+    received = False
+    response_wall_time = None
     for ordinal, attempt in enumerate(attempts, 1):
         if attempt["prompt_digest"] != req.get("prompt_digest"):
             raise ValueError(f"attempt prompt digest differs from final request: {oid}")
@@ -303,9 +306,19 @@ def _verify_attempts(row, req, correlations, linked_sources, event_ids, role_mod
         if outcome == "response":
             if not responses or responses[0]["wall_inference"] != result["wall_inference"]:
                 raise ValueError(f"response differs from attempt outcome: {oid}")
+            output_tokens = attempt["options"].get("num_predict")
+            if type(output_tokens) is not int or output_tokens <= 0:
+                raise ValueError(f"invalid model output budget on committed attempt: {oid}")
+            proposal = recorded_model_proposal(req, responses[0], output_tokens)
+            if proposal is not None and ordinal < len(attempts):
+                raise ValueError(f"retry after a valid model response: {oid}")
+            received = True
+            response_wall_time = responses[0]["wall_time"]
         elif outcome == "transport_error":
             if responses or result["wall_inference"] is None:
                 raise ValueError(f"inconsistent transport error on attempt: {oid}")
+            received = True
+            response_wall_time = None
         # An in-flight attempt may outlive its request (e.g. expiry). The
         # owner records any late reply without completing the logical attempt.
         elif (
@@ -333,6 +346,70 @@ def _verify_attempts(row, req, correlations, linked_sources, event_ids, role_mod
                 or text_digest(messages[1]["content"]) != hook["effective_digest"]
             ):
                 raise ValueError(f"attempt differs from selected input: {oid}")
+    if (
+        received != (req["received_at"] is not None)
+        or received != (req["receipt_wall_time"] is not None)
+        or (response_wall_time is not None and req["receipt_wall_time"] != response_wall_time)
+    ):
+        raise ValueError(f"request receipt differs from completed attempts: {oid}")
+    return proposal
+
+
+def _verify_request_cause(row, req, proposal, analysis, correlated_events, sent_inputs):
+    rid = req["request_id"]
+    finished = req["finished_at"]
+    received = req["received_at"]
+    final_time = analysis["sim_time"]
+    if not req["created_at"] <= finished <= final_time or (
+        received is not None and not req["created_at"] <= received <= finished
+    ):
+        raise ValueError(f"invalid final request timing: {rid}")
+    cause = req["fallback_cause"]
+    if req["status"] == "fallback":
+        attempts = req["attempts"]
+        outcome = attempts[-1]["outcome"] if attempts else None
+        if cause == "context_budget":
+            # The system message and token budget are fixed per role. Any send
+            # using these same frozen user bytes establishes that they fit.
+            compatible = (req["role"], req["effective_digest"]) not in sent_inputs
+        elif cause == "queue_timeout":
+            # A failed send can put the request back in the queue. Its next
+            # admission may time out before another start.
+            compatible = not attempts
+            if attempts and outcome is not None and proposal is None:
+                attempt = row["model_attempts"][-1]
+                reply = attempt["response_event_ids"]
+                cutoff = _event_number(
+                    reply[0] if reply else attempt["prompt_event_id"], row["run_id"]
+                )
+                # After the reply there must be a timeout and a final disposition.
+                # A transport_error has no projected reply ID, so count it too.
+                compatible = sum(n > cutoff for n in correlated_events) >= (2 if reply else 3)
+        else:
+            # The attempt projection retains transport_error but drops its cause.
+            # A counted model response retains enough data to repeat its parse.
+            compatible = (
+                cause in TRANSPORT_FAILURE_CAUSES
+                and received == finished
+                and (
+                    outcome == "transport_error"
+                    or (outcome == "response" and cause == "malformed_output" and proposal is None)
+                )
+            )
+        if not compatible or finished >= req["expires_at"]:
+            raise ValueError(f"fallback cause differs from its request attempts: {rid}")
+    elif req["status"] == "expired":
+        if cause != "simulated_expiry" or (
+            req["validated_at"] is None and finished < req["expires_at"]
+        ):
+            raise ValueError(f"expiry differs from its request disposition: {rid}")
+    elif req["status"] == "cancelled":
+        cause = req["cancellation_cause"]
+        if not cause or (
+            cause.startswith("termination:")
+            and (cause != f"termination:{analysis['terminal_reason']}" or finished != final_time)
+        ):
+            raise ValueError(f"cancellation cause differs from its request disposition: {rid}")
 
 
 def _verify_rule_action(row, final_time):
@@ -410,6 +487,8 @@ def verify_decisions(rows, entities, links, analysis, full):
     event_ids = _unique(rows, "snapshot_event_id").keys() | labels.keys() | reference_sources
     linked_sources = reference_sources | correlations.keys()
     requests = {}
+    requests_by_actor = defaultdict(list)
+    proposals = {}
     role_models = {}
     skipped = set()
     recorded_order = []
@@ -511,6 +590,7 @@ def verify_decisions(rows, entities, links, analysis, full):
         ):
             raise ValueError(f"admission differs from opportunity/attempts: {oid}")
         requests[req["request_id"]] = req
+        requests_by_actor[actor].append(req)
         completions = sum(result["outcome"] == "response" for result in req["attempts"])
         if req["completed_responses"] != completions:
             raise ValueError(f"completed responses disagree with attempts: {oid}")
@@ -532,7 +612,9 @@ def verify_decisions(rows, entities, links, analysis, full):
             ),
             pending=int(req["status"] not in FINAL),
         )
-        _verify_attempts(row, req, correlations, linked_sources, event_ids, role_models, full)
+        proposals[req["request_id"]] = _verify_attempts(
+            row, req, correlations, linked_sources, event_ids, role_models, full
+        )
     if recorded_order != [
         op["opportunity_id"]
         for op in opportunities
@@ -550,15 +632,17 @@ def verify_decisions(rows, entities, links, analysis, full):
     winners = verify_action_dispositions(
         ordered_labels, snapshots, requests, skipped, run_id=analysis["run_id"]
     )
+    request_events = defaultdict(list)
+    for event_id, target in correlations.items():
+        if target in requests:
+            request_events[target].append(_event_number(event_id, analysis["run_id"]))
+    sent_inputs = {
+        (req["role"], req["effective_digest"]) for req in requests.values() if req["attempts"]
+    }
     for rid, req in requests.items():
-        if not req["attempts"] or req["attempts"][-1]["outcome"] != "response":
-            continue
+        proposal = proposals[rid]
         row = snapshots[req["snapshot_id"]]
-        attempt = row["model_attempts"][-1]
-        output_tokens = attempt["options"].get("num_predict")
-        if type(output_tokens) is not int or output_tokens <= 0:
-            raise ValueError(f"invalid model output budget on committed attempt: {rid}")
-        proposal = recorded_model_proposal(req, attempt["responses"][0], output_tokens)
+        _verify_request_cause(row, req, proposal, analysis, request_events[rid], sent_inputs)
         verify_model_action(
             req,
             proposal,
@@ -568,7 +652,7 @@ def verify_decisions(rows, entities, links, analysis, full):
             analysis["terminal_reason"],
         )
 
-    def check(stats, expected, key):
+    def check(stats, expected, key, group_requests):
         for name in stats["counts"]:
             if stats["counts"][name] != expected[name]:
                 raise ValueError(
@@ -577,11 +661,14 @@ def verify_decisions(rows, entities, links, analysis, full):
         for name, value in participation_rates(expected).items():
             if stats["rates"][name] != value:
                 raise ValueError(f"participation rate {name} differs from verified counts: {key}")
+        for name, causes in participation_causes(group_requests).items():
+            if stats[name] != causes:
+                raise ValueError(f"participation {name} differs from request causes: {key}")
 
     for actor, count in counts.items():
-        check(participation["actors"][actor], count, actor)
+        check(participation["actors"][actor], count, actor, requests_by_actor[actor])
     if set(participation["roles"]) != {"mayor", "resident"}:
         raise ValueError("missing inference role")
     for role, stats in participation["roles"].items():
         total = sum((count for actor, count in counts.items() if roles[actor] == role), Counter())
-        check(stats, total, role)
+        check(stats, total, role, (req for req in requests.values() if req["role"] == role))
