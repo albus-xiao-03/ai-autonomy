@@ -1,11 +1,12 @@
 # Setup and local operation
 
-The launcher targets Debian 13 x86_64, CPython 3.14 (reference patch 3.14.10),
-Node 24.22.3 and npm 11.21.3. Install those runtimes and create a venv with pip.
-From the checkout run:
+On Debian 13 x86_64, install CPython 3.15.2, Node 26.14.0 and npm 12.2.3.
+The launcher also supports CPython 3.14 (tested with 3.14.10), Node 24.22.3
+and npm 11.21.3. Create a virtual environment with pip in the checkout.
+When switching Python minors, choose a fresh venv directory.
 
 ```sh
-python3.14 -m venv .venv
+python3.15 -m venv .venv
 . .venv/bin/activate
 python start.py
 ```
@@ -59,13 +60,21 @@ With neither present it serves the API. For client development use
 `npm --prefix web run dev` alongside the API.
 
 For development tools use `python -m pip install --require-hashes -r requirements-dev.txt`.
-The runtime and dev locks derive from `pyproject.toml`. To update or check them
-on the reference platform, use a separate CPython 3.14 venv with pip 26.3:
+The same requirements files work on both Python minors. The runtime lock selects
+the matching native wheels for `pydantic-core` and `websockets`.
+
+The runtime and dev locks derive from `pyproject.toml`. To regenerate them,
+prepare separate CPython 3.15 and 3.14 virtual environments on Linux x86_64.
+Install pip 26.3 in both. With the 3.15 environment active, set `PY314` to the
+3.14 environment's Python executable, then generate and verify the locks.
 
 ```sh
+PY314=/path/to/python3.14-venv/bin/python
 python -m pip install pip==26.3
-python tools/lock.py generate
+"$PY314" -m pip install pip==26.3
+python tools/lock.py generate --other-python "$PY314"
 python tools/lock.py check
+"$PY314" tools/lock.py check
 ```
 
 Check mode verifies direct-input identities and resolves both closures offline
@@ -107,26 +116,25 @@ ownership is uncertain.
 
 | Dependency | Exact pin | Purpose |
 | --- | --- | --- |
-| FastAPI | 0.165.0 | HTTP/WebSocket boundary, separate from engine ownership |
+| FastAPI | 0.165.1 | HTTP/WebSocket boundary, separate from engine ownership |
 | Pydantic | 2.14.4 | Typed validation and exported JSON Schema |
 | httpx | 0.29.0 | Asynchronous Ollama HTTP transport |
 | uvicorn | 0.55.0 | ASGI service transport |
 | websockets | 17.4 | Explicit WebSocket support without the broad uvicorn standard extra |
 | Three.js / `@types/three` | 0.187.0 | Browser rendering and matching declarations |
 | TypeScript | 7.0.2 | Browser type checking |
-| Vite | 8.4.0 | Browser development/build tooling |
-| `@types/node` | 24.19.4 | Node 24 tooling declarations |
+| Vite | 8.4.1 | Browser development/build tooling |
+| `@types/node` | 26.6.11 | Node 26 tooling declarations |
 | pytest / Ruff | 9.2.0 / 0.17.6 | Existing verification and lint tools |
 
-The choices use package metadata retrieved from
-[PyPI](https://pypi.org/) and the [npm registry](https://registry.npmjs.org/),
-then executable compatibility checks. Vite's declared Node constraint is
-`^20.19.0 || >=22.12.0`, which includes the selected Node runtime. The Python
-resolver selected CPython 3.14-compatible artifacts. Only the Linux x86_64
-installation was executed. HTTP/WS imports do not authorize transport code to
-mutate simulation state. The service selects uvicorn's `websockets-sansio`
-implementation; the older `websockets` implementation emits a
-deprecation warning in this version.
+The Linux x86_64 wheel locks cover both supported CPython minors.
+Vite's Node constraint, `^20.19.0 || >=22.12.0`, includes both supported
+Node versions. The npm lockfile records the transitive releases selected within
+upstream version ranges. [PyPI](https://pypi.org/) · [npm registry](https://registry.npmjs.org/)
+
+HTTP/WS imports do not authorize transport code to mutate simulation state.
+The service selects uvicorn's `websockets-sansio` implementation; the older
+`websockets` implementation emits a deprecation warning in this version.
 
 ## Local Ollama
 
