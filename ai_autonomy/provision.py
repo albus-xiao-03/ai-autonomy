@@ -46,14 +46,14 @@ def pip(work, *args):
 def preflight(root):
     if (
         sys.implementation.name != "cpython"
-        or sys.version_info[:2] != (3, 14)
+        or sys.version_info[:2] not in {(3, 14), (3, 15)}
         or sys.platform != "linux"
         or platform.machine() != "x86_64"
         or sysconfig.get_config_var("Py_GIL_DISABLED")
     ):
         raise RuntimeError(
             f"detected {platform.python_implementation()} {platform.python_version()} "
-            f"{sys.platform}/{platform.machine()}. Use Linux x86_64 CPython 3.14"
+            f"{sys.platform}/{platform.machine()}. Use Linux x86_64 CPython 3.14 or 3.15"
         )
     if sys.prefix == sys.base_prefix:
         raise RuntimeError(f"system Python at {sys.executable}. Create and select a venv with pip")
