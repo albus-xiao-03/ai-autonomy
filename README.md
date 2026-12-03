@@ -12,7 +12,8 @@ daemon's environment. [Setup instructions](docs/setup.md) explain how to apply
 and verify that limit before starting the application.
 
 On Linux x86_64, use CPython 3.15.2, Node 26.14.0 and npm 12.2.3. The launcher
-also supports CPython 3.14 and the earlier Node 24.22.3 and npm 11.21.3 releases.
+also supports CPython 3.14, Node 26.3.0 and 26.3.1 with their bundled npm
+11.16.0, and Node 24.22.3 with npm 11.21.3.
 From the checkout, create a virtual environment with pip and start the launcher.
 
 ```sh
