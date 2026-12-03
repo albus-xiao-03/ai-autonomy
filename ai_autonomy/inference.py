@@ -51,12 +51,52 @@ class ModelChoice(ActionParameters):
     parameters: dict[str, JsonValue]
 
 
+def model_action_proposal(request, response, output_tokens):
+    """Decode a model reply into the exact envelope scheduled for validation."""
+    choice_data = json.loads(response["raw_response"], object_pairs_hook=_unique)
+    choice = ModelChoice.model_validate_json(canonical(choice_data))
+    if response.get("output_tokens", 0) > output_tokens:
+        raise ValueError("backend exceeded output token budget")
+    return ActionProposal.model_validate_json(
+        canonical(
+            {
+                "schema_version": "1.0.0",
+                "actor_id": request["actor_id"],
+                "request_id": request["request_id"],
+                "snapshot_id": request["snapshot_id"],
+                "decision_id": request["decision_id"],
+                "created_at": request["created_at"],
+                "expires_at": request["expires_at"],
+                "action_type": choice.action_type,
+                "targets": choice.targets,
+                "parameters": choice.parameters,
+            }
+        )
+    )
+
+
 def _utc() -> str:
     return datetime.now(UTC).isoformat(timespec="microseconds").replace("+00:00", "Z")
 
 
 def _data(state) -> dict:
     return state.data["inference"]
+
+
+def action_request_outcome(disposition):
+    """Map a commit-time action result to the request status and finalization cause."""
+    reason = disposition.get("reason")
+    if reason in {"decision_expired", "unknown_snapshot"}:
+        return "expired", "simulated_expiry"
+    if reason in {
+        "actor_unavailable",
+        "resident_unavailable",
+        "mayor_unavailable",
+        "stale_server_epoch",
+        "terminal",
+    }:
+        return "cancelled", reason
+    return ("accepted" if disposition["accepted"] else "domain_rejected"), None
 
 
 class InferenceService:
@@ -533,24 +573,14 @@ class InferenceService:
         ):
             return
         request["validated_at"] = tx.state.sim_time
-        reason = disposition.get("reason")
-        if reason in {"decision_expired", "unknown_snapshot"}:
-            self._finish(tx, request, "expired", "simulated_expiry")
-        elif reason in {
-            "actor_unavailable",
-            "resident_unavailable",
-            "mayor_unavailable",
-            "stale_server_epoch",
-            "terminal",
-        }:
-            self._finish(tx, request, "cancelled", reason)
-        else:
+        status, cause = action_request_outcome(disposition)
+        if status in {"accepted", "domain_rejected"}:
             request["timely_validation"] = tx.state.sim_time < request["expires_at"]
             request["model_action"] = proposal.action_type
-            request["domain_reason"] = reason
+            request["domain_reason"] = disposition.get("reason")
             if disposition["accepted"]:
                 request["committed_at"] = tx.state.sim_time
-            self._finish(tx, request, "accepted" if disposition["accepted"] else "domain_rejected")
+        self._finish(tx, request, status, cause)
 
     def ingest(self, payload: dict, *, record: bool = True):
         """Owner admission/replay entry. Raw model response is the external input."""
@@ -686,34 +716,9 @@ class InferenceService:
                     return
                 request["completed_responses"] += 1
                 try:
-                    raw = payload["raw_response"]
-                    choice_data = json.loads(raw, object_pairs_hook=_unique)
-                    canonical(choice_data)
-                    choice = ModelChoice.model_validate_json(canonical(choice_data))
                     settings = getattr(self.settings, request["role"])
-                    if payload.get("output_tokens", 0) > settings.output_tokens:
-                        raise ValueError("backend exceeded output token budget")
+                    proposal = model_action_proposal(request, payload, settings.output_tokens)
                 except ValueError, TypeError, RecursionError:
-                    self._retry_or_fallback(tx, request, "malformed_output")
-                    return
-                try:
-                    proposal = ActionProposal.model_validate_json(
-                        canonical(
-                            {
-                                "schema_version": "1.0.0",
-                                "actor_id": request["actor_id"],
-                                "action_type": choice.action_type,
-                                "request_id": request["request_id"],
-                                "snapshot_id": request["snapshot_id"],
-                                "decision_id": request["decision_id"],
-                                "created_at": request["created_at"],
-                                "expires_at": request["expires_at"],
-                                "targets": choice.targets,
-                                "parameters": choice.parameters,
-                            }
-                        )
-                    )
-                except ValueError:
                     self._retry_or_fallback(tx, request, "malformed_output")
                     return
                 request["status"] = "awaiting_validation"
