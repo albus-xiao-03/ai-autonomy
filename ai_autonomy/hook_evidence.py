@@ -107,6 +107,17 @@ def verify_hook_evidence(events, metadata, state):
         return {}
     if len(configs) != 1:
         raise ValueError("missing or duplicate inference configuration")
+    terminal = by_kind["run.terminal"]
+    if (
+        len(terminal) != 1
+        or terminal[0]["sim_time"] != state["sim_time"]
+        or terminal[0]["payload"]
+        != {
+            "reason": state["terminal_reason"],
+            "evidence": state["terminal_evidence"],
+        }
+    ):
+        raise ValueError("run terminal event differs from the finalized state")
     config = configs[0]
     for item in (metadata, config, data):
         if (
@@ -138,10 +149,11 @@ def verify_hook_evidence(events, metadata, state):
     snapshots, outcomes, admitted, winners = _verify_selections(
         by_kind, events, metadata, state, roles
     )
-    _verify_attempts(
+    model_proposals = _verify_attempts(
         by_kind, data["requests"], admitted, outcomes, snapshots, config, state["seed"]
     )
-    _verify_submitted_actions(by_kind, data["requests"], winners, config["settings"], state)
+    _verify_submitted_actions(by_kind, data["requests"], winners, model_proposals, state)
+    _verify_capacity_causes(events, by_kind["inference.capacity_degraded"], data)
     return outcomes
 
 
@@ -239,6 +251,54 @@ def verify_model_action(request, model_proposal, winner, events, final_time, ter
         ):
             return
     raise ValueError(f"scheduled model proposal differs from its recorded action: {rid}")
+
+
+def _verify_capacity_causes(events, notices, data):
+    """Reconcile capacity warnings and the last recorded loss with their triggering outcomes."""
+    degraded = False
+    last_loss_at = last_cause = recovered_at = None
+    expected = []
+    for event in events:
+        kind = event["event_type"]
+        payload = event["payload"]
+        if kind == "inference.capacity_recovered":
+            if (
+                not degraded
+                or payload["at"] != event["sim_time"]
+                or payload["last_loss_at"] != last_loss_at
+            ):
+                raise ValueError(
+                    f"capacity recovery differs from recorded loss: {event['event_id']}"
+                )
+            degraded = False
+            recovered_at = event["sim_time"]
+            continue
+        if kind == "inference.disposition" and payload["status"] in {"fallback", "expired"}:
+            cause = payload["fallback_cause"]
+        elif kind == "inference.opportunity" and payload["disposition"] in {
+            "busy",
+            "overload_rejected",
+        }:
+            cause = payload["disposition"]
+        else:
+            continue
+        last_loss_at, last_cause = event["sim_time"], cause
+        if not degraded:
+            # _capacity_loss publishes the warning immediately before the
+            # first losing opportunity or request disposition in the batch.
+            expected.append(
+                (event["sequence"] - 1, event["batch_id"], {"at": last_loss_at, "cause": cause})
+            )
+            degraded = True
+    if expected != [(e["sequence"], e["batch_id"], e["payload"]) for e in notices]:
+        raise ValueError("capacity degradation warning differs from its triggering loss")
+    if (
+        data["degraded"] is not degraded
+        or data["last_capacity_loss_at"] != last_loss_at
+        or data["last_capacity_loss_cause"] != last_cause
+        or data["last_capacity_recovered_at"] != recovered_at
+    ):
+        raise ValueError("final capacity state differs from recorded losses and recoveries")
 
 
 def verify_rule_selection(selection, snapshot):
@@ -517,7 +577,7 @@ def _verify_request_validation(request, event):
         )
 
 
-def _verify_submitted_actions(by_kind, requests, winners, settings, state):
+def _verify_submitted_actions(by_kind, requests, winners, model_proposals, state):
     """Identify the first eligible envelope scheduled for each issued action."""
     conflicts = defaultdict(list)
     for event in by_kind["action.rejected"]:
@@ -530,18 +590,11 @@ def _verify_submitted_actions(by_kind, requests, winners, settings, state):
         body = ingress["payload"]
         if ingress["kind"] == "action":
             proposal = body
-        elif ingress["kind"] == "inference_lifecycle" and body["kind"] == "response":
+        elif event["batch_id"] in model_proposals:
             rid = body["request_id"]
             req = requests[rid]
-            ordinal = body["attempt"]
-            if req["attempts"][ordinal - 1]["outcome"] != "response":
-                continue  # A late physical reply scheduled no action.
-            model_proposal = recorded_model_proposal(
-                req, body, settings[req["role"]]["output_tokens"]
-            )
-            if ordinal == len(req["attempts"]):
-                if req["received_at"] != event["sim_time"]:
-                    raise ValueError(f"model receipt time differs from its lifecycle event: {rid}")
+            model_proposal = model_proposals[event["batch_id"]]
+            if body["attempt"] == len(req["attempts"]):
                 verify_model_action(
                     req,
                     model_proposal,
@@ -550,8 +603,6 @@ def _verify_submitted_actions(by_kind, requests, winners, settings, state):
                     state["sim_time"],
                     state["terminal_reason"],
                 )
-            if model_proposal is None:
-                continue
             proposal = model_proposal.model_dump(mode="json")
         else:
             continue
@@ -573,11 +624,8 @@ def _verify_submitted_actions(by_kind, requests, winners, settings, state):
             raise ValueError(f"registry action differs from the first submitted proposal: {rid}")
 
 
-def _verify_attempts(by_kind, requests, admitted, outcomes, snapshots, config, seed):
-    from .inference import SYSTEM
-
-    inputs, dispositions, starts, replies = {}, {}, {}, {}
-    prompts, ordinals = defaultdict(list), defaultdict(int)
+def _lifecycle_indexes(by_kind, requests):
+    inputs, dispositions, retries, late = {}, {}, {}, {}
     admissions = {
         event["payload"]["request_id"]: event["sequence"]
         for event in by_kind["inference.opportunity"]
@@ -588,6 +636,9 @@ def _verify_attempts(by_kind, requests, admitted, outcomes, snapshots, config, s
             raise ValueError(f"invalid ingress sequence: {event['event_id']}")
         if event["payload"]["kind"] == "inference_lifecycle":
             _insert_unique(inputs, event["batch_id"], event, "inference ingress in batch")
+    for kind, index in (("inference.retry", retries), ("inference.late_disposition", late)):
+        for event in by_kind[kind]:
+            _insert_unique(index, event["batch_id"], event, kind)
     for event in by_kind["inference.disposition"]:
         rid = event["payload"]["request_id"]
         _insert_unique(dispositions, rid, event, "final inference disposition")
@@ -595,22 +646,66 @@ def _verify_attempts(by_kind, requests, admitted, outcomes, snapshots, config, s
             event["payload"] != requests.get(rid)
             or event["correlation_id"] != rid
             or event["source"] != requests[rid]["actor_id"]
+            or event["sim_time"] != requests[rid]["finished_at"]
+            or event["sequence"] <= admissions[rid]
         ):
             raise ValueError(f"request differs from its committed disposition: {rid}")
     if dispositions.keys() != requests.keys():
         raise ValueError("missing request disposition in finalized audit")
+
+    return admissions, inputs, dispositions, retries, late
+
+
+def _match_lifecycle_notice(index, event, expected):
+    notice = index.pop(event["batch_id"], None)
+    if (
+        not notice
+        or notice["sequence"] <= event["sequence"]
+        or notice["source"] != "engine"
+        or notice["correlation_id"] is not None
+        or notice["payload"] != expected
+    ):
+        raise ValueError(f"retry or late notice differs from lifecycle: {event['event_id']}")
+
+
+def _clock_finished_request(req, final, terminal):
+    if req["status"] == "cancelled":
+        return (
+            terminal is not None
+            and final["sequence"] < terminal["sequence"]
+            and req["cancellation_cause"] == "termination:" + terminal["payload"]["reason"]
+        )
+    return (
+        req["status"] == "expired"
+        and req["fallback_cause"] == "simulated_expiry"
+        and final["phase"] == 4
+        and final["sim_time"] == req["expires_at"]
+    )
+
+
+def _verify_lifecycle(by_kind, requests, admitted, settings):
+    """Match each ingress to the transition and any retry or finish in its transaction."""
+    from .inference import PRE_SEND_STATES, validate_lifecycle_message
+
+    admissions, inputs, dispositions, retries, late = _lifecycle_indexes(by_kind, requests)
+    starts, replies = {}, {}
+    stages = dict.fromkeys(admitted, "admitted")
+    ordinals = defaultdict(int)
+    lifecycle_finishes = set()
+    model_proposals, last_receipt, last_queued = {}, {}, {}
     for event in by_kind["inference.lifecycle"]:
         payload = event["payload"]
-        rid = payload["request_id"]
-        ingress = inputs.pop(event["batch_id"], None)
+        kind, rid, batch = payload["kind"], payload["request_id"], event["batch_id"]
+        ingress = inputs.pop(batch, None)
         if (
             rid not in admitted
             or not ingress
             or ingress["payload"]["payload"] != payload
-            or not admissions[rid] < ingress["sequence"] < event["sequence"]
+            or admissions[rid] >= ingress["sequence"]
+            or ingress["sequence"] + 1 != event["sequence"]
             or event["source"] != requests[rid]["actor_id"]
             or event["correlation_id"] != rid
-            or payload["kind"]
+            or kind
             not in {
                 "queued",
                 "started",
@@ -622,30 +717,132 @@ def _verify_attempts(by_kind, requests, admitted, outcomes, snapshots, config, s
             }
         ):
             raise ValueError(f"unmatched lifecycle admission or input: {rid}")
-        if payload["kind"] == "started":
-            _insert_unique(starts, event["batch_id"], event, "start in batch")
-            ordinals[rid] += 1
-        if payload["kind"] in {"started", "response", "transport_error"}:
-            if (
-                type(payload.get("attempt")) is not int
-                or not 0 < payload["attempt"] == ordinals[rid]
-            ):
-                raise ValueError(f"invalid committed attempt ordinal: {rid}")
-            if payload["kind"] != "started":
-                _insert_unique(replies, (rid, payload["attempt"]), payload, "attempt reply")
-        if payload["kind"] in {"started", "response", "transport_error"} and any(
-            payload.get(key) != requests[rid][key]
-            for key in (
-                "actor_id",
-                "decision_id",
-                "snapshot_id",
-                "opportunity_id",
-                "effective_digest",
+        req = requests[rid]
+        validate_lifecycle_message(payload, req, ordinals[rid])
+        if kind in {"response", "transport_error"}:
+            # A late or world-guarded arrival still consumes the one physical
+            # reply for this send. Only a processed reply updates the request.
+            _insert_unique(replies, (rid, payload["attempt"]), {}, "attempt reply")
+        if kind == "started":
+            # The client boundary is committed by the paired prompt in this batch.
+            _insert_unique(starts, batch, event, "start in batch")
+        final = dispositions[rid]
+        finishes = final["batch_id"] == batch
+        if finishes and (final["sequence"] < event["sequence"] or req["validated_at"] is not None):
+            raise ValueError(f"lifecycle transaction differs from disposition origin: {rid}")
+        if event["sequence"] > final["sequence"]:
+            _match_lifecycle_notice(
+                late, event, {"request_id": rid, "status": req["status"], "arrival_kind": kind}
             )
+            continue
+
+        role_settings = settings[req["role"]]
+        # Availability guards precede worker events, including a pending reply.
+        # An intervening world change can cancel any ingress before it is applied.
+        guarded = (
+            finishes
+            and req["status"] == "cancelled"
+            and (
+                req["cancellation_cause"] == "actor_unavailable"
+                or req["role"] == "mayor"
+                and req["cancellation_cause"] == "server_loss"
+            )
+        )
+        if guarded:
+            lifecycle_finishes.add(rid)
+            continue
+        expected = None
+        if kind == "world_cancelled":
+            expected = ("cancelled", payload["cause"])
+        elif kind in {"context_budget", "queue_timeout", "response", "transport_error"} and (
+            event["sim_time"] >= req["expires_at"]
         ):
-            raise ValueError(f"lifecycle identity differs from request: {rid}")
-    if inputs:
-        raise ValueError("unmatched inference ingress")
+            expected = ("expired", "simulated_expiry")
+        elif kind in {"queued", "started", "context_budget", "queue_timeout"}:
+            if stages[rid] not in PRE_SEND_STATES:
+                raise ValueError(f"pre-send lifecycle after active or validated response: {rid}")
+            if kind == "context_budget" and ordinals[rid]:
+                raise ValueError(f"frozen input already fit a committed attempt: {rid}")
+            if kind == "started":
+                ordinals[rid] += 1
+                if type(payload.get("attempt")) is not int or payload["attempt"] != ordinals[rid]:
+                    raise ValueError(f"invalid committed attempt ordinal: {rid}")
+                stages[rid] = "active"
+            elif kind == "queued":
+                stages[rid] = "queued"
+                last_queued[rid] = payload["wall_elapsed"]
+            else:
+                expected = ("fallback", kind)
+        else:
+            attempt = payload["attempt"]
+            if stages[rid] != "active":
+                raise ValueError(f"reply without matching active attempt: {rid}")
+            replies[rid, attempt] = payload
+            last_receipt[rid] = (event["sim_time"], payload["wall_time"])
+            cause = None
+            if kind == "response":
+                proposal = recorded_model_proposal(req, payload, role_settings["output_tokens"])
+                if proposal is None:
+                    cause = "malformed_output"
+                else:
+                    model_proposals[batch] = proposal
+            else:
+                cause = payload["cause"]
+            if cause is None:
+                stages[rid] = "awaiting_validation"
+            elif attempt <= role_settings["maximum_retries"]:
+                _match_lifecycle_notice(
+                    retries, event, {"request_id": rid, "cause": cause, "next_attempt": attempt + 1}
+                )
+                stages[rid] = "retry"
+            else:
+                expected = ("fallback", cause)
+
+        if expected is not None:
+            status, cause = expected
+            actual_cause = (
+                req["cancellation_cause"] if status == "cancelled" else req["fallback_cause"]
+            )
+            if not finishes or req["status"] != status or actual_cause != cause:
+                raise ValueError(f"request disposition differs from triggering lifecycle: {rid}")
+            lifecycle_finishes.add(rid)
+        elif finishes:
+            raise ValueError(
+                f"unexpected final request disposition in lifecycle transaction: {rid}"
+            )
+    if inputs or retries or late:
+        raise ValueError("unmatched inference ingress, retry or late disposition")
+
+    terminals = {event["batch_id"]: event for event in by_kind["run.terminal"]}
+    for rid, final in dispositions.items():
+        req = requests[rid]
+        if (req["received_at"], req["receipt_wall_time"]) != last_receipt.get(rid, (None, None)):
+            raise ValueError(f"request receipt differs from its processed lifecycle reply: {rid}")
+        if req.get("queued_wall_elapsed") != last_queued.get(rid):
+            raise ValueError(f"request queue entry differs from its lifecycle: {rid}")
+        if (
+            rid not in lifecycle_finishes
+            and req["validated_at"] is None
+            and not _clock_finished_request(req, final, terminals.get(final["batch_id"]))
+        ):
+            raise ValueError(
+                f"request disposition has no matching lifecycle, expiry or terminal: {rid}"
+            )
+    return starts, replies, model_proposals
+
+
+def _verify_attempts(by_kind, requests, admitted, outcomes, snapshots, config, seed):
+    from .inference import SYSTEM, _user_message, exceeds_input_budget
+
+    starts, replies, model_proposals = _verify_lifecycle(
+        by_kind, requests, admitted, config["settings"]
+    )
+    prompts = defaultdict(list)
+    selected = {
+        sid: _user_message(outcome, snapshots[sid]["payload"])
+        for sid, outcome in outcomes.items()
+        if outcome["disposition"] in INFER
+    }
     required_prompt_fields = {
         "actor_id",
         "attempt",
@@ -677,14 +874,9 @@ def _verify_attempts(by_kind, requests, admitted, outcomes, snapshots, config, s
             raise ValueError(f"prompt differs from committed start: {rid}")
         req = requests[rid]
         outcome = outcomes[req["snapshot_id"]]
-        content = (
-            outcome["effective_json"]
-            if outcome["disposition"] == "transformed"
-            else snapshots[req["snapshot_id"]]["payload"]["input_json"]
-        )
         expected = [
             {"role": "system", "content": SYSTEM.format(role=req["role"])},
-            {"role": "user", "content": content},
+            {"role": "user", "content": selected[req["snapshot_id"]]},
         ]
         if (
             p["attempt"] != len(prompts[rid]) + 1
@@ -703,14 +895,11 @@ def _verify_attempts(by_kind, requests, admitted, outcomes, snapshots, config, s
             or attempt["wall_queue_wait"] != start["queue_wait"]
         ):
             raise ValueError(f"request attempt differs from committed start: {rid}")
-        if attempt["outcome"] is not None:
-            reply = replies.get((rid, p["attempt"]))
-            if (
-                not reply
-                or reply["kind"] != attempt["outcome"]
-                or reply["wall_inference"] != attempt["wall_inference"]
-            ):
-                raise ValueError(f"request attempt differs from committed response: {rid}")
+        reply = replies.get((rid, p["attempt"]), {})
+        if attempt["outcome"] != reply.get("kind") or attempt["wall_inference"] != reply.get(
+            "wall_inference"
+        ):
+            raise ValueError(f"request attempt differs from committed reply: {rid}")
         prompts[rid].append(p)
     for rid, req in requests.items():
         entries = prompts[rid]
@@ -719,6 +908,16 @@ def _verify_attempts(by_kind, requests, admitted, outcomes, snapshots, config, s
         if req["completed_responses"] != sum(a["outcome"] == "response" for a in req["attempts"]):
             raise ValueError(f"request response count differs from its attempts: {rid}")
         settings = config["settings"][req["role"]]
+        budget_fallback = req["fallback_cause"] == "context_budget"
+        if (entries or budget_fallback) and budget_fallback != exceeds_input_budget(
+            req["role"],
+            selected[req["snapshot_id"]],
+            settings["context_tokens"],
+            settings["output_tokens"],
+        ):
+            raise ValueError(
+                f"request attempts or context-budget cause differ from frozen input: {rid}"
+            )
         options = {
             "num_ctx": settings["context_tokens"],
             "num_predict": settings["output_tokens"],
@@ -736,3 +935,4 @@ def _verify_attempts(by_kind, requests, admitted, outcomes, snapshots, config, s
             raise ValueError(f"attempt model or options differ from admission: {rid}")
     if starts or any(len(prompts[rid]) != len(req["attempts"]) for rid, req in requests.items()):
         raise ValueError("request attempt count differs from committed sends")
+    return model_proposals
