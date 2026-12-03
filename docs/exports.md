@@ -61,6 +61,14 @@ labels must not be concatenated into the input when evaluating a model's
 historical information. Broader complaint, policy, project, ledger and service
 relationships remain accessible through retained entity records and event links.
 
+For a fallback, the source audit ties the final cause to the lifecycle event
+that triggered it. Both v2 export readers check the cause against the request's
+attempt history and reconcile the totals for each actor and role. A context
+budget failure precedes the first send. A queue timeout can also occur while
+waiting for a retry. To distinguish an HTTP failure from a wall request timeout
+for a recorded `transport_error`, the full audit carries the transport event
+and its specific cause.
+
 ## Raw-prompt omission and replay
 
 With `include_raw_prompts=False` (CLI `--omit-prompts`), snapshot `input_json`,
