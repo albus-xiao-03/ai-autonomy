@@ -139,11 +139,16 @@ def admission_error(proposal, state):
     data = state.data.get("inference", {})
     if proposal.snapshot_id in data.get("skipped_snapshots", {}):
         return "hook_skipped"
+    return request_admission_error(proposal, run_id, data.get("requests", {}))
+
+
+def request_admission_error(proposal, run_id, requests):
+    """Resolve allocator-owned request IDs against their admitted decision."""
     prefix = f"{run_id}/inference_request/"
     if proposal.request_id.startswith(prefix):
         ordinal = proposal.request_id[len(prefix) :]
         if ordinal.isascii() and ordinal.isdecimal() and not ordinal.startswith("0"):
-            request = data.get("requests", {}).get(proposal.request_id)
+            request = requests.get(proposal.request_id)
             if request is None:
                 return "inference_request_unissued"
             if any(
