@@ -11,11 +11,12 @@ The CPU reference profile requires `LLAMA_ARG_CACHE_RAM=2048` in the Ollama
 daemon's environment. [Setup instructions](docs/setup.md) explain how to apply
 and verify that limit before starting the application.
 
-On the reference Linux x86_64 platform, use CPython 3.14 with pip in a virtual
-environment and the Node/npm versions in `web/package.json`. From the checkout:
+On Linux x86_64, use CPython 3.15.2, Node 26.14.0 and npm 12.2.3. The launcher
+also supports CPython 3.14 and the earlier Node 24.22.3 and npm 11.21.3 releases.
+From the checkout, create a virtual environment with pip and start the launcher.
 
 ```sh
-python3.14 -m venv .venv
+python3.15 -m venv .venv
 . .venv/bin/activate
 python start.py
 ```
@@ -37,10 +38,10 @@ python -m ai_autonomy export runs/RUN_ID runs/RUN_ID-analysis
 
 The default retains 100 residents with a measured reference mix of 98 rule and
 two LLM residents, plus the LLM mayor. Both model roles use the pinned local
-`qwen3:0.6b` digest. Three 56-simulated-minute reference runs at requested 1×,
-1.5× and 2× passed the fixed participation, rendering and steady pacing gates.
-At requested 2×, achieved pace was 1.83× in the steady window and 1.79× over the
-whole run. These measurements apply to the declared hardware and workload;
+`qwen3:0.6b` digest. Three 56-simulated-minute reference runs on Python 3.14
+at requested 1×, 1.5× and 2× passed the fixed participation, rendering and steady
+pacing gates. At requested 2×, achieved pace was 1.83× in the steady window and
+1.79× over the whole run. These measurements apply to the declared hardware and workload;
 changing fixed settings requires a new run. The 30-day default horizon is
 simulated time, not a month-long performance claim.
 
