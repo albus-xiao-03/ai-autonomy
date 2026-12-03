@@ -105,7 +105,8 @@ def npm_preflight(root):
             raise ValueError(f"{tool} absent from PATH; install {tool} {required}")
         executable = str(Path(executable).absolute())
         detected = subprocess.check_output([executable, "--version"], text=True).strip()
-        if detected.removeprefix("v") != required:
+        # The engine declarations are alternatives of exact version pins.
+        if detected.removeprefix("v") not in (pin.strip() for pin in required.split("||")):
             raise ValueError(f"detected {tool} {detected}; use {tool} {required} on PATH")
         binaries[tool] = executable
     return binaries["npm"]
