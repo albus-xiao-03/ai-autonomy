@@ -15,7 +15,14 @@ import tomllib
 from functools import partial, partialmethod
 from multiprocessing.connection import Connection
 from pathlib import Path
-from types import FunctionType
+from types import (
+    BuiltinFunctionType,
+    ClassMethodDescriptorType,
+    FunctionType,
+    MethodType,
+    MethodWrapperType,
+    WrapperDescriptorType,
+)
 from uuid import uuid4
 
 from . import hooks
@@ -40,8 +47,88 @@ class _AsyncOrGenerator(TypeError):
     pass
 
 
+def _descriptor_value(descriptor, instance, owner):
+    get = getattr(type(descriptor), "__get__", None)
+    return get(descriptor, instance, owner) if get else descriptor
+
+
+def _constructor(cls):
+    # Like inspect.signature, prefer the metaclass call, then the closest
+    # Python __new__ or __init__. Let inspect handle builtin constructors.
+    def python_method(method):
+        # @warnings.deprecated, for example, wraps the inherited object.__new__.
+        unwrapped = inspect.unwrap(method, stop=lambda f: hasattr(f, "__signature__"))
+        builtin = (
+            BuiltinFunctionType,
+            ClassMethodDescriptorType,
+            MethodWrapperType,
+            WrapperDescriptorType,
+        )
+        return None if isinstance(unwrapped, builtin) else method
+
+    call = python_method(inspect.getattr_static(type(cls), "__call__"))
+    if call is not None:
+        return _descriptor_value(call, cls, type(cls))
+    new = python_method(cls.__new__)
+    init = python_method(inspect.getattr_static(cls, "__init__"))
+    for base in cls.__mro__:
+        if new is not None and "__new__" in vars(base):
+            return partial(new, cls)
+        if init is not None and "__init__" in vars(base):
+            return _descriptor_value(init, cls, type(cls))
+    return cls
+
+
+def _arity_target(target):
+    # Even annotationlib's STRING format can run annotation expressions.
+    # Inspect the same parameter layout and defaults on an annotation-free
+    # function, preserving the receiver and partial arguments for signature.bind.
+    if inspect.ismethod(target):
+        return MethodType(_arity_target(target.__func__), target.__self__)
+    if getattr(target, "__signature__", None) is not None:
+        return target
+    if hasattr(target, "__wrapped__"):
+        wrapped = inspect.unwrap(target, stop=lambda f: hasattr(f, "__signature__"))
+        if wrapped is not target:
+            return _arity_target(wrapped)
+    if inspect.isfunction(target):
+        method = getattr(target, "__partialmethod__", None)
+        if not isinstance(method, partialmethod) and getattr(target, "__text_signature__", None):
+            # inspect parses the published signature before it reads annotations.
+            return target
+        shape = FunctionType(
+            target.__code__,
+            target.__globals__,
+            target.__name__,
+            target.__defaults__,
+            target.__closure__,
+            kwdefaults=target.__kwdefaults__,
+        )
+        # partialmethod generates a wrapper with an explicit description of
+        # its bound arguments when it wraps a non-descriptor callable.
+        if isinstance(method, partialmethod):
+            shape.__partialmethod__ = partialmethod(
+                _arity_target(method.func), *method.args, **method.keywords
+            )
+        return shape
+    if isinstance(target, partial):
+        return partial(_arity_target(target.func), *target.args, **target.keywords)
+    if inspect.isclass(target):
+        constructor = _constructor(target)
+        return target if constructor is target else _arity_target(constructor)
+    if callable(target) and not inspect.isroutine(target):
+        if getattr(target, "__text_signature__", None):
+            return target
+        method = inspect.getattr_static(type(target), "__call__")
+        return _arity_target(_descriptor_value(method, target, type(target)))
+    return target
+
+
 def _signature(target, *arguments):
     implementation = target.func if isinstance(target, partial) else target
+    method = getattr(implementation, "__partialmethod__", None)
+    if isinstance(method, partialmethod):
+        implementation = method.func
     if not inspect.isroutine(implementation) and not inspect.isclass(implementation):
         implementation = type(implementation).__call__
     for fn in (target, inspect.unwrap(implementation)):
@@ -54,7 +141,7 @@ def _signature(target, *arguments):
             )
         ):
             raise _AsyncOrGenerator
-    inspect.signature(target).bind(*arguments)
+    inspect.signature(_arity_target(target)).bind(*arguments)
 
 
 def _validate_instance_call(owner, instance=None):
