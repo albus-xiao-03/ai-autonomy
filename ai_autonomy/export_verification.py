@@ -11,7 +11,15 @@ from .export_contracts import (
     RepeatedAction,
     RuleSelection,
 )
-from .hook_evidence import INFER, text_digest, verify_rule_selection, verify_skipped_action_events
+from .hook_evidence import (
+    INFER,
+    recorded_model_proposal,
+    text_digest,
+    verify_action_dispositions,
+    verify_model_action,
+    verify_rule_selection,
+    verify_skipped_action_events,
+)
 from .inference import FINAL
 from .telemetry import participation_rates
 
@@ -150,68 +158,86 @@ def _check_omitted_fields(record, record_id):
         raise ValueError(f"input field present in prompt-omitted record: {record_id}")
 
 
-def _verify_labels(row, correlations, references, full):
-    sid = row["snapshot_id"]
-    snapshot = _event_number(row["snapshot_event_id"], row["run_id"])
-    for projection in (row["validation_events"], row["later_outcomes"]["event_labels"]):
-        previous = 0
-        for label in projection:
-            EventLabel.model_validate(label)
-            number = _event_number(label["event_id"], row["run_id"])
-            if number <= previous:
-                raise ValueError(f"repeated or reordered event labels: {sid}")
-            previous = number
-    validations = _unique(row["validation_events"], "event_id")
-    later = _unique(row["later_outcomes"]["event_labels"], "event_id")
-    for event_id, label in validations.items():
+def _verify_event_label(label, correlations, references, full):
+    event_id = label["event_id"]
+    kind = label["event_type"]
+    if (
+        not is_later_event(kind)
+        or correlations.get(event_id) != label["correlation_id"]
+        or references.get(event_id, []) != label["entity_refs"]
+    ):
+        raise ValueError(f"invalid outcome event label: {event_id}")
+    payload = label["payload"]
+    if not full:
+        _check_omitted_fields(payload, event_id)
+    if kind == "action.duplicate" or (kind == "action.rejected" and "prior" in payload):
+        repeated = RepeatedAction.model_validate(payload)
+        accepted = payload["prior"]["disposition"]["accepted"]
+        reason = "duplicate" if kind == "action.duplicate" else "identity_conflict"
+        if type(accepted) is not bool or repeated.reason != reason:
+            raise ValueError(f"repeated action differs from event type: {event_id}")
+    elif kind in {"action.accepted", "action.rejected"}:
+        model = AcceptedAction if kind == "action.accepted" else RejectedAction
+        action = model.model_validate_json(canonical(payload))
         if (
-            label["event_type"] not in {"action.accepted", "action.rejected"}
-            or label["payload"].get("proposal", {}).get("snapshot_id") != sid
-            or (event_id in later and later[event_id] != label)
-            or (
-                label["correlation_id"] == row["decision_id"]
-                and _event_number(event_id, row["run_id"]) > snapshot
-                and event_id not in later
-            )
+            payload["accepted"] is not action.accepted
+            or action.proposal.decision_id != label["correlation_id"]
+            or (kind == "action.accepted" and action.action_type != action.proposal.action_type)
         ):
-            raise ValueError(f"validation label differs from decision: {sid}")
-    owned = {entity["id"] for entity in row["later_outcomes"]["decision_owned_final_entities"]}
-    for event_id, label in later.items():
-        if label["correlation_id"] != row["decision_id"] and owned.isdisjoint(label["entity_refs"]):
-            raise ValueError(f"outcome event has no link to this decision: {event_id}")
-        if _event_number(event_id, row["run_id"]) <= snapshot or (
-            label["event_type"] in {"action.accepted", "action.rejected"}
-            and label["payload"].get("proposal", {}).get("snapshot_id") == sid
-            and validations.get(event_id) != label
-        ):
-            raise ValueError(f"outcome label differs from decision: {sid}")
-    labels = later | validations
+            raise ValueError(f"action label differs from proposal: {event_id}")
+
+
+def _verify_labels(snapshots, decisions, entities, correlations, references, full):
+    labels = {}
+    for sid, row in snapshots.items():
+        for projection in (row["validation_events"], row["later_outcomes"]["event_labels"]):
+            previous = 0
+            for label in projection:
+                EventLabel.model_validate(label)
+                event_id = label["event_id"]
+                number = _event_number(event_id, row["run_id"])
+                if number <= previous:
+                    raise ValueError(f"repeated or reordered event labels: {sid}")
+                previous = number
+                if event_id in labels:
+                    if canonical(labels[event_id]) != canonical(label):
+                        raise ValueError(f"contradictory copies of event label: {event_id}")
+                else:
+                    _verify_event_label(label, correlations, references, full)
+                    labels[event_id] = label
+
+    # Rebuild both projections from all retained events. An external proposal
+    # may cite one snapshot while correlating with another row's decision.
+    validations = defaultdict(set)
+    later = defaultdict(set)
+    snapshot_order = {
+        did: _event_number(row["snapshot_event_id"], row["run_id"])
+        for did, row in decisions.items()
+    }
     for event_id, label in labels.items():
-        kind = label["event_type"]
-        if (
-            not is_later_event(kind)
-            or correlations.get(event_id) != label["correlation_id"]
-            or references.get(event_id, []) != label["entity_refs"]
-        ):
-            raise ValueError(f"invalid outcome event label: {event_id}")
         payload = label["payload"]
-        if not full:
-            _check_omitted_fields(payload, event_id)
-        if kind == "action.duplicate" or (kind == "action.rejected" and "prior" in payload):
-            repeated = RepeatedAction.model_validate(payload)
-            accepted = payload["prior"]["disposition"]["accepted"]
-            reason = "duplicate" if kind == "action.duplicate" else "identity_conflict"
-            if type(accepted) is not bool or repeated.reason != reason:
-                raise ValueError(f"repeated action differs from event type: {event_id}")
-        elif kind in {"action.accepted", "action.rejected"}:
-            model = AcceptedAction if kind == "action.accepted" else RejectedAction
-            action = model.model_validate_json(canonical(payload))
+        if label["event_type"] in {"action.accepted", "action.rejected"} and "proposal" in payload:
+            sid = payload["proposal"]["snapshot_id"]
+            if sid not in snapshots:
+                raise ValueError(f"validation event names an unknown snapshot: {event_id}")
+            validations[sid].add(event_id)
+        related = {label["correlation_id"]}
+        related.update(
+            entities[ref]["final_record"].get("decision_id") for ref in label["entity_refs"]
+        )
+        for did in related:
             if (
-                payload["accepted"] is not action.accepted
-                or action.proposal.decision_id != label["correlation_id"]
-                or (kind == "action.accepted" and action.action_type != action.proposal.action_type)
+                did in decisions
+                and _event_number(event_id, decisions[did]["run_id"]) > snapshot_order[did]
             ):
-                raise ValueError(f"action label differs from proposal: {event_id}")
+                later[did].add(event_id)
+    for sid, row in snapshots.items():
+        if {e["event_id"] for e in row["validation_events"]} != validations[sid]:
+            raise ValueError(f"validation labels differ from proposals citing snapshot: {sid}")
+        if {e["event_id"] for e in row["later_outcomes"]["event_labels"]} != later[
+            row["decision_id"]
+        ]:
+            raise ValueError(f"later labels differ from decision and owned-entity links: {sid}")
     return labels
 
 
@@ -377,17 +403,13 @@ def verify_decisions(rows, entities, links, analysis, full):
                 count["technical_loss"] += 1
         elif op["disposition"] not in {"admitted", "hook_skipped"}:
             raise ValueError("invalid finalized opportunity disposition")
-    _unique(rows, "snapshot_id")
-    _unique(rows, "decision_id")
-    labels = {}
-    for row in rows:
-        for event_id, label in _verify_labels(row, correlations, references, full).items():
-            if labels.setdefault(event_id, label) != label:
-                raise ValueError(f"contradictory copies of event label: {event_id}")
+    snapshots = _unique(rows, "snapshot_id")
+    decisions = _unique(rows, "decision_id")
+    labels = _verify_labels(snapshots, decisions, actors, correlations, references, full)
     _verify_snapshot_links(rows, actors, correlations, references, labels, analysis["run_id"])
     event_ids = _unique(rows, "snapshot_event_id").keys() | labels.keys() | reference_sources
     linked_sources = reference_sources | correlations.keys()
-    issued = set()
+    requests = {}
     role_models = {}
     skipped = set()
     recorded_order = []
@@ -470,7 +492,7 @@ def verify_decisions(rows, entities, links, analysis, full):
             or op["disposition"] != "admitted"
             or not req
             or req["request_id"] != op["request_id"]
-            or req["request_id"] in issued
+            or req["request_id"] in requests
             or req["hook_disposition"] != hook["disposition"]
             or any(
                 req[k] != hook[k]
@@ -488,7 +510,7 @@ def verify_decisions(rows, entities, links, analysis, full):
             or len(attempts) != len(req["attempts"])
         ):
             raise ValueError(f"admission differs from opportunity/attempts: {oid}")
-        issued.add(req["request_id"])
+        requests[req["request_id"]] = req
         completions = sum(result["outcome"] == "response" for result in req["attempts"])
         if req["completed_responses"] != completions:
             raise ValueError(f"completed responses disagree with attempts: {oid}")
@@ -519,12 +541,32 @@ def verify_decisions(rows, entities, links, analysis, full):
         raise ValueError("missing or reordered hook outcomes")
     # A submitted proposal can name a future decision and an older snapshot.
     # Its rejection then lives on a different row from the later duplicate.
-    skipped_labels = (label for label in labels.values() if label["correlation_id"] in skipped)
-    verify_skipped_action_events(
-        sorted(
-            skipped_labels, key=lambda label: _event_number(label["event_id"], analysis["run_id"])
-        )
+    ordered_labels = sorted(
+        labels.values(), key=lambda label: _event_number(label["event_id"], analysis["run_id"])
     )
+    verify_skipped_action_events(
+        label for label in ordered_labels if label["correlation_id"] in skipped
+    )
+    winners = verify_action_dispositions(
+        ordered_labels, snapshots, requests, skipped, run_id=analysis["run_id"]
+    )
+    for rid, req in requests.items():
+        if not req["attempts"] or req["attempts"][-1]["outcome"] != "response":
+            continue
+        row = snapshots[req["snapshot_id"]]
+        attempt = row["model_attempts"][-1]
+        output_tokens = attempt["options"].get("num_predict")
+        if type(output_tokens) is not int or output_tokens <= 0:
+            raise ValueError(f"invalid model output budget on committed attempt: {rid}")
+        proposal = recorded_model_proposal(req, attempt["responses"][0], output_tokens)
+        verify_model_action(
+            req,
+            proposal,
+            winners.get(rid),
+            row["later_outcomes"]["event_labels"],
+            analysis["sim_time"],
+            analysis["terminal_reason"],
+        )
 
     def check(stats, expected, key):
         for name in stats["counts"]:
