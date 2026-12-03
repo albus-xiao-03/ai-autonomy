@@ -9,6 +9,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from .actions import ActionProposal, request_admission_error
 from .audit import canonical, digest
 
 Digest = Annotated[str, Field(pattern="^[a-f0-9]{64}$")]
@@ -134,10 +135,13 @@ def verify_hook_evidence(events, metadata, state):
     ):
         raise ValueError("inference configuration differs from actor set or settings")
 
-    snapshots, outcomes, admitted = _verify_selections(by_kind, events, metadata, state, roles)
+    snapshots, outcomes, admitted, winners = _verify_selections(
+        by_kind, events, metadata, state, roles
+    )
     _verify_attempts(
         by_kind, data["requests"], admitted, outcomes, snapshots, config, state["seed"]
     )
+    _verify_submitted_actions(by_kind, data["requests"], winners, config["settings"], state)
     return outcomes
 
 
@@ -184,6 +188,57 @@ def verify_skipped_action_events(events):
             ):
                 continue
         raise ValueError(f"effect or unmatched action on skipped decision: {event['event_id']}")
+
+
+def recorded_model_proposal(request, response, output_tokens):
+    """Recover only a response that passed the live parser and output budget."""
+    from .inference import model_action_proposal
+
+    try:
+        return model_action_proposal(request, response, output_tokens)
+    except ValueError, TypeError, RecursionError:
+        return None
+
+
+def verify_model_action(request, model_proposal, winner, events, final_time, terminal_reason):
+    """Check the scheduled proposal or the ledger conflict produced by its execution."""
+    if model_proposal is None or request["status"] not in {"accepted", "domain_rejected"}:
+        return
+    rid = request["request_id"]
+    received = request["received_at"]
+    if received is None or not request["created_at"] <= received <= request["validated_at"]:
+        raise ValueError(f"model receipt differs from request validation: {rid}")
+    scheduled = received + 1
+    # A horizon or operator stop closes a whole timestamp. Mayor removal can
+    # preempt phase four before the model's action executes at that same time.
+    if final_time < scheduled or (
+        final_time == scheduled and terminal_reason not in {"horizon", "operator_stop"}
+    ):
+        return
+    if winner is None or winner["sim_time"] > scheduled:
+        raise ValueError(f"missing registry action for scheduled model proposal: {rid}")
+    payload = winner["payload"]
+    prior = {
+        "digest": digest(payload["proposal"]),
+        "disposition": {key: value for key, value in payload.items() if key != "proposal"},
+    }
+    if model_proposal.semantic_digest() == prior["digest"]:
+        return
+    # A separately submitted envelope can reserve the identity before the
+    # model's phase-four action. Its conflict must cite that precise winner.
+    winner_number = int(winner["event_id"].rsplit("/", 1)[1])
+    conflict = canonical({"reason": "identity_conflict", "prior": prior})
+    for event in events:
+        if (
+            event["sim_time"] == scheduled
+            and event["event_type"] == "action.rejected"
+            and event["correlation_id"] == request["decision_id"]
+            and event.get("source", request["actor_id"]) == request["actor_id"]
+            and int(event["event_id"].rsplit("/", 1)[1]) > winner_number
+            and canonical(event["payload"]) == conflict
+        ):
+            return
+    raise ValueError(f"scheduled model proposal differs from its recorded action: {rid}")
 
 
 def verify_rule_selection(selection, snapshot):
@@ -334,15 +389,188 @@ def _verify_selections(by_kind, events, metadata, state, roles):
         if event["correlation_id"] in skipped_decisions
         and event["event_type"] not in {"decision.snapshot", "decision.snapshot_retired"}
     )
-    for event in by_kind["action.accepted"]:
-        if (
-            event["payload"]["proposal"]["decision_id"] in skipped_decisions
-            or outcomes.get(event["payload"]["proposal"]["snapshot_id"], {}).get("disposition")
-            == "skipped"
-        ):
-            raise ValueError(f"accepted skipped decision: {event['event_id']}")
+    winners = verify_action_dispositions(
+        events,
+        {sid: event["payload"] for sid, event in snapshots.items()},
+        requests,
+        skipped_decisions,
+        run_id=state["run_id"],
+        ledger=state["requests"],
+    )
 
-    return snapshots, outcomes, admitted
+    return snapshots, outcomes, admitted, winners
+
+
+def verify_action_dispositions(events, snapshots, requests, skipped, *, run_id, ledger=None):
+    """Join fresh registry decisions to their snapshots and the requests they finalized."""
+    winners = {}
+    entries = set()
+    for event in events:
+        kind = event["event_type"]
+        payload = event["payload"]
+        if kind == "inference.disposition":
+            # Source events are ordered. A validation finishes its request in the
+            # very same transaction. A later external action cannot reopen it.
+            winner = winners.get(payload["request_id"])
+            if (winner is not None) != (payload["validated_at"] is not None) or (
+                winner is not None and winner["batch_id"] != event["batch_id"]
+            ):
+                raise ValueError(
+                    f"action and request finalized in different batches: {event['event_id']}"
+                )
+            continue
+        if kind not in {"action.accepted", "action.rejected"} or (
+            kind == "action.rejected" and "prior" in payload
+        ):
+            continue
+        accepted = kind == "action.accepted"
+        proposal = ActionProposal.model_validate_json(canonical(payload["proposal"]))
+        if (
+            payload["accepted"] is not accepted
+            or event["correlation_id"] != proposal.decision_id
+            or event.get("source", proposal.actor_id) != proposal.actor_id
+        ):
+            raise ValueError(f"action event differs from proposal: {event['event_id']}")
+        if not accepted and "detail" not in payload:
+            # A pre-registry admission rejection neither reserves the identity
+            # nor delivers a validation result to the inference service.
+            if payload["reason"] not in {
+                "hook_skipped",
+                "inference_request_unissued",
+                "inference_admission_mismatch",
+            }:
+                raise ValueError(f"unknown action admission rejection: {event['event_id']}")
+            continue
+        if request_admission_error(proposal, run_id, requests):
+            raise ValueError(f"action result without matching admission: {event['event_id']}")
+        if accepted:
+            snapshot = snapshots.get(proposal.snapshot_id)
+            if (
+                snapshot is None
+                or proposal.decision_id in skipped
+                or payload["action_type"] != proposal.action_type
+                or not proposal.created_at <= event["sim_time"] < proposal.expires_at
+                or any(
+                    getattr(proposal, k) != snapshot[k]
+                    for k in ("actor_id", "decision_id", "created_at", "expires_at")
+                )
+            ):
+                raise ValueError(f"accepted action differs from its snapshot: {event['event_id']}")
+        identity = proposal.identity_key()
+        if identity in entries:
+            raise ValueError(f"duplicate registry decision for actor/request: {identity}")
+        entries.add(identity)
+        if ledger is not None and ledger.get(identity) != {
+            "digest": proposal.semantic_digest(),
+            "disposition": {k: value for k, value in payload.items() if k != "proposal"},
+        }:
+            raise ValueError(f"action differs from committed action ledger: {event['event_id']}")
+        if proposal.request_id in requests:
+            winners[proposal.request_id] = event
+    if ledger is not None and entries != ledger.keys():
+        raise ValueError("action ledger differs from recorded registry decisions")
+    for rid, request in requests.items():
+        _verify_request_validation(request, winners.get(rid))
+    return winners
+
+
+def _verify_request_validation(request, event):
+    from .inference import FINAL, action_request_outcome
+
+    status = request["status"]
+    at = request["validated_at"]
+    if (
+        status not in FINAL
+        or request["finished_at"] is None
+        or request["technical_loss"] is not (status in {"fallback", "expired"})
+        or (status != "cancelled" and request["cancellation_cause"] is not None)
+        or (status not in {"fallback", "expired"} and request["fallback_cause"] is not None)
+    ):
+        raise ValueError(f"inconsistent final request disposition: {request['request_id']}")
+    if at is None:
+        if (
+            status in {"accepted", "domain_rejected"}
+            or request["committed_at"] is not None
+            or request["timely_validation"]
+            or request.get("model_action") is not None
+            or request.get("domain_reason") is not None
+            or (event is not None and event["sim_time"] < request["finished_at"])
+        ):
+            raise ValueError(f"request lacks its action validation: {request['request_id']}")
+        return
+    if event is None or at != event["sim_time"] or at != request["finished_at"]:
+        raise ValueError(f"missing matching action validation: {request['request_id']}")
+    payload = event["payload"]
+    expected, cause = action_request_outcome(payload)
+    ordinary = expected in {"accepted", "domain_rejected"}
+    if (
+        status != expected
+        or request.get("model_action") != (payload["proposal"]["action_type"] if ordinary else None)
+        or request.get("domain_reason") != (payload.get("reason") if ordinary else None)
+        or request["committed_at"] != (at if expected == "accepted" else None)
+        or request["timely_validation"] is not (ordinary and at < request["expires_at"])
+        or (expected == "cancelled" and request["cancellation_cause"] != cause)
+        or (expected == "expired" and request["fallback_cause"] != cause)
+    ):
+        raise ValueError(
+            f"request disposition differs from action validation: {request['request_id']}"
+        )
+
+
+def _verify_submitted_actions(by_kind, requests, winners, settings, state):
+    """Identify the first eligible envelope scheduled for each issued action."""
+    conflicts = defaultdict(list)
+    for event in by_kind["action.rejected"]:
+        if event["payload"].get("reason") == "identity_conflict":
+            conflicts[event["correlation_id"]].append(event)
+
+    first = {}
+    for event in by_kind["external.input"]:
+        ingress = event["payload"]
+        body = ingress["payload"]
+        if ingress["kind"] == "action":
+            proposal = body
+        elif ingress["kind"] == "inference_lifecycle" and body["kind"] == "response":
+            rid = body["request_id"]
+            req = requests[rid]
+            ordinal = body["attempt"]
+            if req["attempts"][ordinal - 1]["outcome"] != "response":
+                continue  # A late physical reply scheduled no action.
+            model_proposal = recorded_model_proposal(
+                req, body, settings[req["role"]]["output_tokens"]
+            )
+            if ordinal == len(req["attempts"]):
+                if req["received_at"] != event["sim_time"]:
+                    raise ValueError(f"model receipt time differs from its lifecycle event: {rid}")
+                verify_model_action(
+                    req,
+                    model_proposal,
+                    winners.get(rid),
+                    conflicts[req["decision_id"]],
+                    state["sim_time"],
+                    state["terminal_reason"],
+                )
+            if model_proposal is None:
+                continue
+            proposal = model_proposal.model_dump(mode="json")
+        else:
+            continue
+
+        # Both paths enqueue the same phase-four handler for the next tick.
+        # For a given actor, equal domain keys are processed in ingress order.
+        rid = proposal["request_id"]
+        winner = winners.get(rid)
+        if (
+            winner is not None
+            and event["sim_time"] + 1 == winner["sim_time"]
+            and all(
+                proposal[k] == requests[rid][k] for k in ("actor_id", "decision_id", "snapshot_id")
+            )
+        ):
+            first.setdefault(rid, proposal)
+    for rid, winner in winners.items():
+        if canonical(first.get(rid)) != canonical(winner["payload"]["proposal"]):
+            raise ValueError(f"registry action differs from the first submitted proposal: {rid}")
 
 
 def _verify_attempts(by_kind, requests, admitted, outcomes, snapshots, config, seed):
