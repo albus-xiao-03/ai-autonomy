@@ -48,6 +48,17 @@ def participation_rates(counts: dict) -> dict:
     }
 
 
+def participation_causes(requests) -> dict:
+    """Count the recorded causes for one actor or role's requests."""
+    cancellations, fallbacks = Counter(), Counter()
+    for request in requests:
+        if cause := request["cancellation_cause"]:
+            cancellations[cause] += 1
+        if cause := request["fallback_cause"]:
+            fallbacks[cause] += 1
+    return {"cancellation_by_cause": dict(cancellations), "fallback_by_cause": dict(fallbacks)}
+
+
 def summarize_inference(
     state,
     records: list[dict] | None = None,
@@ -187,12 +198,7 @@ def summarize_inference(
         return {
             "counts": counts,
             "rates": participation_rates(counts),
-            "cancellation_by_cause": dict(
-                Counter(req["cancellation_cause"] for req in reqs if req["cancellation_cause"])
-            ),
-            "fallback_by_cause": dict(
-                Counter(req["fallback_cause"] for req in reqs if req["fallback_cause"])
-            ),
+            **participation_causes(reqs),
             "wall_seconds": {
                 "queue_wait": distribution(attempt["wall_queue_wait"] for attempt in attempts),
                 "inference": distribution(
