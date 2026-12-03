@@ -22,14 +22,14 @@ def main():
         parser.error("--experiment requires a nonempty TOML path")
     experiment = Path(args.experiment).resolve() if args.experiment is not None else None
     if (
-        sys.version_info[:2] != (3, 14)
+        sys.version_info[:2] not in {(3, 14), (3, 15)}
         or sys.implementation.name != "cpython"
         or sys.platform != "linux"
     ):
         parser.exit(
             1,
             f"prerequisite check failed: detected {sys.implementation.name} "
-            f"{sys.version.split()[0]} on {sys.platform}. Use Linux x86_64 CPython 3.14.\n",
+            f"{sys.version.split()[0]} on {sys.platform}. Use Linux x86_64 CPython 3.14 or 3.15.\n",
         )
     from ai_autonomy.client_build import build_client, npm_preflight
     from ai_autonomy.stages import STOP_SIGNALS, run_stage, supervise_signals
