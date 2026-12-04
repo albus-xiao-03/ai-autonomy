@@ -1,9 +1,44 @@
 # Inference lifecycle and qualification
 
-Implementation status: M7a adapter and telemetry implemented after the M3 gate.
-Independent component QA and sustained representative live measurements pass.
-This document does not claim a qualified complete-workload playback envelope.
-The approved plan's full M7/M10 gates remain required.
+Live runs take both role prompts, both model declarations and every queue limit from the selected run manifest. The checker can inspect that revision offline or exercise each model before a run. [Run manifest](run-manifest.md)
+
+## Check the role prompts
+
+```sh
+python -m ai_autonomy check-prompts --manifest scenarios/boston-run.toml
+python -m ai_autonomy check-prompts --manifest scenarios/boston-run.toml --probe-models
+```
+
+The report gives each role's source file, instruction SHA-256, inspection findings, validation samples and behavioral coverage. Exit 0 means all requested checks passed. Exit 1 identifies a detected defect or an instruction requiring review. Exit 2 means a requested model probe could not run. A defect takes precedence over unavailable coverage. The offline command labels model behavior unverified.
+
+The checker recognizes English instructions for one JSON object, the three field names, offered actions, permitted targets, matching parameter schemas and selection of an offered `no_action` with empty targets and parameters. Each check includes an excerpt. For example, appending “Return a JSON array”, “Respond in free prose” or “Output multiple JSON objects” to an otherwise complete example fails inspection. “Do not return a JSON array” is compatible. Removing the shape instructions leaves expectations marked for review. Other languages or phrasings can require manual inspection.
+
+The fixed compact-city fixture offers a resident a move between known buildings and a mayor a public communication. Both also receive an observation offering only `no_action`. The checker runs sample replies through the production parser, action registry and registered handlers on a fresh world copy for every trial. Cases include an unoffered move, a numeric destination ID, a move to B with only A declared, closed access to B, and a changed mayor server epoch. The target mismatch produces `undeclared_target`. The same move with B declared succeeds. Each live probe uses the original prompt and fixture observation with the manifest's endpoint, verified model, options, byte budget and wall timeout. It sends no output grammar. A pass covers those observations and responses.
+
+## Exact instructions and model selection
+
+The manifest's `[prompts]` entries are paths relative to the TOML. Both are required, including for a run with zero LLM residents. They may name the same file. Decoding preserves UTF-8 characters, CRLF, final spaces and the last newline. The system message contains that text alone. A separate user message contains the admitted observation or the R1b filter's selected JSON. A skipped opportunity allocates no request. Admission reserves the selected output tokens plus 512 tokens for framing and counts every UTF-8 message-content byte as one input token. Equality with the budget fits. Retries reuse the first attempt's UTF-8 request bytes including the grammar, model, options and both messages.
+
+The active role's endpoint must advertise the selected name and complete SHA-256 digest at preflight. The optional `model_aliases` list permits specific reported names when the same endpoint unambiguously advertised the same digest for each of them. An inactive resident role is recorded as unprobed. The runtime checks the provider's top-level `model` before reading a reply as an actor decision. A different, absent or malformed identity yields `model_identity` and uses the configured retry/fallback policy. The recorded evidence identifies the startup catalog, requested endpoint, name, digest, provider-reported name or failure status, and attempt. The catalog attests to what the endpoint advertised at startup. Ollama's chat response supplies a name.
+
+`scenario.inference.concurrency` is the global physical limit. Each named entry under `scenario.inference.endpoint_pools` has a positive `concurrency` and a list of HTTP(S) `origins`. Assign every role endpoint to exactly one pool. Put different DNS names for the same underlying service in the same pool. The resolver normalizes scheme, host and default port. Roles using different models at a shared origin compete for that pool's slots. Each admitted physical task occupies one global slot and one pool slot until retirement. Queued work retains its decision, order, deadline and actor reservation. A free pool can send another actor's request while an earlier request waits on a full pool. The owner alternates among runnable roles and ingests completions in observed order.
+
+## R1 fix B service measurements
+
+Two Copley runs exercised the 98 rule residents, two LLM residents and mayor profile with global and shared-endpoint limits of two and requested 2× playback. Each stopped after the first resident and mayor decisions. The CPU service ran Ollama 0.40.19, one runner with two slots, eight configured threads, and 16,384 tokens per slot. Both roles selected `qwen3:0.6b` with startup digest `7df6b6e09427a769808717c0a93cadc4ae99ed4eb8bf5ca557c90846becea435`. Both returned that name. Each run committed one resident move and one mayor no-action, acknowledged pause and resume at simulated second 2, and reproduced every logical event and final state digest in matching-build replay.
+
+| Pinned Python build (prefix) | Client HTTP overlap | Observed runner processing overlap | Mayor / resident slot and task | Final simulated second | Audit events |
+| --- | ---: | ---: | --- | ---: | ---: |
+| `6982a22bdc51` | 12.636 s | 4.822 s | 1/573 and 0/557 | 27 | 241 |
+| `215ff9f41c6c` | 1.654 s | 0.769 s | 0/643 and 1/644 | 6 | 104 |
+
+The runner intervals span its logged new-prompt and slot-retirement events. A thread polled the debug log at a nominal 1 ms interval using the same monotonic clock as the HTTP spans. The driver joined each returned token count **and** provider evaluation duration to one runner timing record. Poll scheduling and log flush affect the interval estimates. The two pairs establish service execution overlap on this deployment. Service state and other requests varied between captures. The samples do not measure sustained throughput or establish a playback envelope.
+
+The pinned manifest revision for both pairs was `2fb6b599322ca2a48c5c024e9f5fe573a3f9172d298a091143ba31dafaf9a5f5`. Wire bytes, raw responses, runner logs with timestamps, controls, build, manifest and the full audit are under `.tmp/B-copley-runner-6GZWEsdX/` and `.tmp/B-service-final-6EdPSlZo/`. Full and omission exports of the first recording each verified 11 decision rows, 427 entities and 515 links. The full copy replayed with HTTP disabled.
+
+The unconstrained probe initially found Markdown and malformed targets. With the published prompt text one four-sample run passed all four. A later repeat passed three and caught a trailing Markdown fence after the mayor's otherwise valid object. Both artifacts retain the actual replies. The checker assigned exit 1 to the repeat. The runtime's grammar, identity checks and domain validation remain active for live decisions. Evidence is in `.tmp/B-checker-real-CSBVaNZS/report.json` and `.tmp/B-service-final-6EdPSlZo/checker.json`.
+
+Controlled HTTP runs held the first request open, observed the second actor at global limit two, and required it to wait at global limit one or shared pool limit one. A mayor at another endpoint bypassed two residents contending for a pool slot. Cases covered alias origins, reversed completion, queue overload before hook evaluation, wall timeouts, retry byte equality, budget equality and one-byte excess, simulated expiry, stop with a late response, all four filter selections and matching replay. Additional cases changed the provider-reported name, removed it, used an invalid JSON type or an unverified alias, and supplied stale or ambiguous catalog entries. Model and parser failures produced zero accepted actions from the defective replies. See `.tmp/B-final-matrix-GFvZB3xT/`, `.tmp/B-extended-Vbab961d/` and `.tmp/B-checker-fixtures-uurzdaDU/`.
 
 ## Ownership and input contract
 
@@ -101,24 +136,9 @@ and cannot replace, actual live model timing and participation.
 
 ## Implemented service API
 
-`InferenceService(engine, settings, snapshot_factory=None, city=None)` registers
-opportunity, expiry and clock handlers plus action-outcome and terminal hooks.
-`initialize()` selects the mayor and fixed LLM residents, schedules staggered
-cadences, and records the explicit profile. Supply the run's immutable `CityMap`
-when using a map other than the bundled Boston map. A `snapshot_factory` is an
-internal component/fixture hook and is never an operator capability.
+The file-taking live factory calls `verify_models(settings, resident_active=...)` before constructing the engine. It passes the frozen role text, startup verification and resolved city to `InferenceService`. A run with zero LLM residents verifies only the mayor. The internal service registers opportunity, expiry, clock, action-outcome and terminal handlers. During replay it receives the original prompt bytes and recorded verification evidence.
 
-`verify_backends()` checks the model digest for each role with configured LLM
-actors against Ollama tags before timed execution. An all-rule resident run
-still verifies the mayor model and does not contact an unused resident backend.
-Before initialization, the same check derives the default assignments from the
-initialized actor records; after initialization, its recorded actor selection
-is authoritative. `pump()` drains transport messages on the owner thread,
-records lifecycle inputs, checks world availability/queue timeouts, and launches
-bounded HTTP tasks with alternating role preference. `ingest(payload)` is the
-same lifecycle entry used by replay. It internally schedules parsed actions for
-phase 4; it never calls the public action submission path, so replay does not
-record both a raw response and a duplicate externally supplied actor action.
+`pump()` drains worker messages on the owner thread, records lifecycle inputs, checks availability and queue timeouts, and launches eligible tasks. `ingest(payload)` applies this same transition during replay. A valid reply schedules one actor action at a future phase 4 boundary.
 
 `run_live(engine, service)` advances a one-second logical clock heartbeat according
 to explicit playback pacing, whether inference is pending, failed or idle.
@@ -256,14 +276,14 @@ subsequent windows, and runner-identity/OOM monitoring.
 
 ## Observation filters
 
-Use `python start.py --experiment experiment.toml` or supply the same option
-to `python -m ai_autonomy serve` or `python -m ai_autonomy run --profile
-scenarios/boston-default-v1.json`. A relative experiment path starts at the
-caller's working directory. Place the following in the TOML file:
+Select a local entry in the run manifest before launching. Compute its SHA-256
+with `sha256sum filters/experiment.py` in the manifest directory.
 
 ```toml
 [filter]
+mode = "file"
 file = "filters/experiment.py"
+sha256 = "<64 lowercase hexadecimal characters from sha256sum>"
 ```
 
 Define one locally decorated function or class in that file. This example
@@ -292,7 +312,8 @@ class ChangedChoices:
 For a stateless baseline the entire definition can be a decorated function
 returning `Infer()`. Embedding callers can also pass an undecorated native
 function or zero-argument class to
-`create_simulation(configuration, observation_filter=ChangedChoices)`.
+`await create_simulation(manifest_path, observation_filter=ChangedChoices)`. Select
+`mode = "native"` and declare the native identity in the file. [Native binding fields](run-manifest.md)
 The simulator creates one instance per LLM actor per run. Functions and module
 globals are shared within a binding. File-selected code runs with the
 operator's permissions in a private interpreter for that binding. Installed
