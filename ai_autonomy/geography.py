@@ -12,10 +12,14 @@ import json
 import math
 from collections import defaultdict
 from collections.abc import Iterable
+from functools import cached_property
+from itertools import pairwise
 from pathlib import Path
 from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from . import planar
 
 MapId = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_-]*$", max_length=128)]
 FiniteCoordinate = Annotated[float, Field(allow_inf_nan=False, ge=-100_000, le=100_000)]
@@ -260,8 +264,211 @@ def distance(first: Point, second: Point) -> float:
     return math.hypot(first.x - second.x, first.z - second.z)
 
 
-def load_map(path: Path | str = DEFAULT_MAP_PATH) -> CityMap:
-    """Load the bundled map offline, rejecting duplicate keys before validation."""
+class Envelope(GeoRecord):
+    min_x: FiniteCoordinate
+    max_x: FiniteCoordinate
+    min_z: FiniteCoordinate
+    max_z: FiniteCoordinate
+
+    def covers(self, point: Point) -> bool:
+        return self.min_x <= point.x <= self.max_x and self.min_z <= point.z <= self.max_z
+
+
+Ring = Annotated[tuple[Point, ...], Field(min_length=3)]
+Polyline = Annotated[tuple[Point, ...], Field(min_length=2)]
+
+
+class PolygonPart(GeoRecord):
+    id: MapId
+    name: str
+    source_id: str
+    outer: Ring
+    holes: tuple[Ring, ...]
+
+    @cached_property
+    def solid(self):
+        return tuple(tuple((p.x, p.z) for p in ring) for ring in (self.outer, *self.holes))
+
+    @model_validator(mode="after")
+    def topology(self) -> Self:
+        if not planar.valid_rings(self.solid):
+            raise ValueError(f"invalid rings in {self.id}")
+        return self
+
+
+class Street(GeoRecord):
+    id: MapId
+    physical_id: MapId
+    vertices: Polyline
+    source_ids: Annotated[tuple[str, ...], Field(min_length=1)]
+    names: Annotated[tuple[str, ...], Field(min_length=1)]
+    width_meters: PositiveLength
+    routable: bool
+
+
+class StreetEdge(Road):
+    physical_id: MapId
+    vertices: Polyline
+
+    @property
+    def polyline(self):
+        return self.vertices
+
+
+class BoundBuilding(Building):
+    footprint_ids: Annotated[tuple[MapId, ...], Field(min_length=1)]
+    approach: Polyline
+
+
+class ExtractDigests(GeoRecord):
+    structures: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+    roads: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+    water: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+    open_space: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+
+
+class SourceProvenance(GeoRecord):
+    credit: str
+    crs: str
+    origin_easting: Annotated[float, Field(allow_inf_nan=False)]
+    origin_northing: Annotated[float, Field(allow_inf_nan=False)]
+    extracts: ExtractDigests
+
+
+class DetailedCityMap(CityMap):
+    schema_version: Literal["2.0.0"]
+    frame: Annotated[str, Field(min_length=1)]
+    envelope: Envelope
+    provenance: SourceProvenance
+    footprints: tuple[PolygonPart, ...]
+    open_space: tuple[PolygonPart, ...]
+    water_features: tuple[PolygonPart, ...]
+    streets: tuple[Street, ...]
+    roads: Annotated[tuple[StreetEdge, ...], Field(min_length=1)]
+    buildings: Annotated[tuple[BoundBuilding, ...], Field(min_length=1)]
+
+    @cached_property
+    def footprint_index(self):
+        return {f.id: f for f in self.footprints}
+
+    @cached_property
+    def road_aliases(self):
+        # A source record may produce multiple clipped fragments of a multipart road.
+        aliases = defaultdict(set)
+        for edge in self.roads:
+            aliases[edge.id].add(edge.physical_id)
+        for street in self.streets:
+            for key in (street.id, street.physical_id, *street.source_ids):
+                aliases[key].add(street.physical_id)
+        return aliases
+
+    @model_validator(mode="after")
+    def detail_bindings(self) -> Self:
+        env = self.envelope
+        if env.min_x >= env.max_x or env.min_z >= env.max_z:
+            raise ValueError("empty district envelope")
+        physical = {s.physical_id: s for s in self.streets}
+        ids = [
+            r.id
+            for group in (
+                self.footprints,
+                self.streets,
+                self.open_space,
+                self.water_features,
+                self.neighborhoods,
+                self.nodes,
+                self.roads,
+                self.cameras,
+                self.buildings,
+            )
+            for r in group
+        ]
+        if len(ids) != len(set(ids)) or len(physical) != len(self.streets):
+            raise ValueError("duplicate physical or local identity")
+        for shape in (*self.footprints, *self.open_space, *self.water_features):
+            if any(not env.covers(p) for p in shape.outer):
+                raise ValueError(f"{shape.id} exceeds district envelope")
+        for street in self.streets:
+            if len(street.names) != len(street.source_ids) or any(
+                not env.covers(p) for p in street.vertices
+            ):
+                raise ValueError(f"invalid street geometry or crosswalk for {street.id}")
+        nodes = node_positions(self)
+        segments = defaultdict(list)
+        for edge in self.roads:
+            if edge.physical_id not in physical or not physical[edge.physical_id].routable:
+                raise ValueError(f"edge {edge.id} has no routable physical road")
+            if edge.vertices[0] != nodes[edge.start] or edge.vertices[-1] != nodes[edge.end]:
+                raise ValueError(f"edge {edge.id} has reversed or detached endpoints")
+            if any(not env.covers(p) for p in edge.vertices) or not math.isclose(
+                sum(distance(a, b) for a, b in pairwise(edge.vertices)),
+                edge.length_meters,
+                abs_tol=1e-7,
+                rel_tol=1e-10,
+            ):
+                raise ValueError(f"edge {edge.id} has invalid arc length or geometry")
+            segments[edge.physical_id].append(edge)
+        for street in self.streets:
+            if not street.routable:
+                continue
+            path = [street.vertices[0]]
+            length = 0.0
+            for edge in segments[street.physical_id]:
+                if edge.vertices[0] != path[-1]:
+                    raise ValueError(f"out-of-order parts for street {street.id}")
+                path.extend(edge.vertices[1:])
+                length += edge.length_meters
+            if (
+                len(path) < 2
+                or path[-1] != street.vertices[-1]
+                or abs(length - sum(distance(a, b) for a, b in pairwise(street.vertices))) > 0.05
+            ):
+                raise ValueError(f"edges do not reconstruct street {street.id}")
+            # Centimeter-rounded access splits may displace a new vertex by up to 7.1 mm.
+            for original, other in ((street.vertices, path), (path, street.vertices)):
+                lines = [((a.x, a.z), (b.x, b.z)) for a, b in pairwise(other)]
+                if any(
+                    min(planar.point_distance((p.x, p.z), a, b) for a, b in lines) > 0.05
+                    for p in original
+                ):
+                    raise ValueError(f"edges depart from street {street.id}")
+
+        bound = set()
+        for site in self.buildings:
+            for part in site.footprint_ids:
+                if part in bound or part not in self.footprint_index:
+                    raise ValueError(f"invalid or shared source part {part}")
+                bound.add(part)
+            if not any(
+                planar.contains(
+                    self.footprint_index[part].solid, (site.position.x, site.position.z)
+                )
+                for part in site.footprint_ids
+            ):
+                raise ValueError(f"{site.id} anchor outside its footprint")
+            if (
+                site.approach[0] != site.position
+                or site.approach[-1] != nodes[site.node_id]
+                or not all(env.covers(p) for p in site.approach)
+            ):
+                raise ValueError(f"{site.id} approach must run from anchor to access node")
+        return self
+
+
+def map_envelope(city: CityMap) -> Envelope:
+    if isinstance(city, DetailedCityMap):
+        return city.envelope
+    positions = [item.position for item in (*city.nodes, *city.buildings)]
+    return Envelope(
+        min_x=min(p.x for p in positions),
+        max_x=max(p.x for p in positions),
+        min_z=min(p.z for p in positions),
+        max_z=max(p.z for p in positions),
+    )
+
+
+def parse_map(raw: bytes | str) -> CityMap:
+    """Validate recorded or file-backed JSON with the declared schema only."""
 
     def unique(pairs: list[tuple[str, object]]) -> dict[str, object]:
         value: dict[str, object] = {}
@@ -271,9 +478,28 @@ def load_map(path: Path | str = DEFAULT_MAP_PATH) -> CityMap:
             value[key] = item
         return value
 
-    raw = Path(path).read_bytes()
-    json.loads(raw, object_pairs_hook=unique)
-    return CityMap.model_validate_json(raw)
+    payload = json.loads(raw, object_pairs_hook=unique)
+    version = payload.get("schema_version") if isinstance(payload, dict) else None
+    model = DetailedCityMap if version == "2.0.0" else CityMap
+    return model.model_validate_json(raw)
+
+
+def load_map(path: Path | str = DEFAULT_MAP_PATH) -> CityMap:
+    return parse_map(Path(path).read_bytes())
+
+
+def resolve_map(map_id: str, map_version: str, map_data: CityMap | None = None) -> CityMap:
+    if map_data is None:
+        paths = {
+            ("boston-compact", "1.0.0"): DEFAULT_MAP_PATH,
+            ("boston-copley", "1.0.0"): DEFAULT_MAP_PATH.with_name("boston-copley-v1.json"),
+        }
+        if (map_id, map_version) not in paths:
+            raise ValueError("unknown bundled map identity")
+        map_data = load_map(paths[map_id, map_version])
+    if (map_data.map_id, map_data.map_version) != (map_id, map_version):
+        raise ValueError("selected map has a different identity")
+    return map_data
 
 
 def node_positions(city: CityMap) -> dict[str, Point]:
@@ -297,9 +523,22 @@ def shortest_route(
     if start_node not in node_ids or end_node not in node_ids:
         raise ValueError("route endpoints must be known map nodes")
     blocked = set(blocked_edges)
+    multipliers = edge_multipliers or {}
+    if isinstance(city, DetailedCityMap):
+        unknown = (blocked | set(multipliers)) - set(city.road_aliases)
+        if unknown:
+            raise ValueError(f"unknown road restriction: {sorted(unknown)}")
+        closed = {p for key in blocked for p in city.road_aliases[key]}
+        delays = {}
+        for key, value in multipliers.items():
+            if type(value) not in {float, int} or not math.isfinite(value) or value < 1:
+                raise ValueError("route multiplier must be finite and at least 1")
+            for phys in city.road_aliases[key]:
+                delays[phys] = max(value, delays.get(phys, 1.0))
+        blocked = {e.id for e in city.roads if e.physical_id in closed}
+        multipliers = {e.id: delays[e.physical_id] for e in city.roads if e.physical_id in delays}
     if blocked - {road.id for road in city.roads}:
         raise ValueError("blocked route references an unknown road")
-    multipliers = edge_multipliers or {}
     if set(multipliers) - {road.id for road in city.roads} or any(
         type(value) not in {int, float} or not math.isfinite(value) or value < 1
         for value in multipliers.values()
@@ -359,9 +598,10 @@ def camera_covers(
     return camera_id not in unavailable and distance(camera.position, point) <= camera.radius_meters
 
 
-def map_schema() -> dict:
+def map_schema(version: str = "1.0.0") -> dict:
+    model = {"1.0.0": CityMap, "2.0.0": DetailedCityMap}[version]
     return {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "$id": "urn:ai-autonomy:schema:city-map:1.0.0",
-        **CityMap.model_json_schema(),
+        "$id": f"urn:ai-autonomy:schema:city-map:{version}",
+        **model.model_json_schema(),
     }
