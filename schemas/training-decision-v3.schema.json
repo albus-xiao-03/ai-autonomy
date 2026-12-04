@@ -1,0 +1,1412 @@
+{
+  "$defs": {
+    "BindingIdentity": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "function",
+            "class"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "entry": {
+          "title": "Entry",
+          "type": "string"
+        },
+        "qualname": {
+          "title": "Qualname",
+          "type": "string"
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[a-f0-9]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Sha256"
+        },
+        "provenance": {
+          "enum": [
+            "entry_bytes",
+            "source_file",
+            "unavailable"
+          ],
+          "title": "Provenance",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "entry",
+        "qualname",
+        "sha256",
+        "provenance"
+      ],
+      "title": "BindingIdentity",
+      "type": "object"
+    },
+    "BoundOutcomes": {
+      "additionalProperties": false,
+      "properties": {
+        "classification": {
+          "const": "privileged_later_analysis_not_actor_input",
+          "title": "Classification",
+          "type": "string"
+        },
+        "link_semantics": {
+          "title": "Link Semantics",
+          "type": "string"
+        },
+        "event_labels": {
+          "items": {
+            "additionalProperties": {
+              "$ref": "#/$defs/JsonValue"
+            },
+            "type": "object"
+          },
+          "title": "Event Labels",
+          "type": "array"
+        },
+        "decision_owned_final_entities": {
+          "items": {
+            "additionalProperties": {
+              "$ref": "#/$defs/JsonValue"
+            },
+            "type": "object"
+          },
+          "title": "Decision Owned Final Entities",
+          "type": "array"
+        },
+        "inference_disposition": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RecordedRequestResult"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "terminal_reason": {
+          "title": "Terminal Reason",
+          "type": "string"
+        },
+        "terminal_evidence": {
+          "items": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "title": "Terminal Evidence",
+          "type": "array"
+        }
+      },
+      "required": [
+        "classification",
+        "link_semantics",
+        "event_labels",
+        "decision_owned_final_entities",
+        "inference_disposition",
+        "terminal_reason",
+        "terminal_evidence"
+      ],
+      "title": "BoundOutcomes",
+      "type": "object"
+    },
+    "FullBoundAttempt": {
+      "additionalProperties": false,
+      "properties": {
+        "actor_id": {
+          "title": "Actor Id",
+          "type": "string"
+        },
+        "snapshot_id": {
+          "title": "Snapshot Id",
+          "type": "string"
+        },
+        "decision_id": {
+          "title": "Decision Id",
+          "type": "string"
+        },
+        "opportunity_id": {
+          "title": "Opportunity Id",
+          "type": "string"
+        },
+        "effective_digest": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Effective Digest",
+          "type": "string"
+        },
+        "attempt": {
+          "minimum": 0,
+          "title": "Attempt",
+          "type": "integer"
+        },
+        "request_id": {
+          "title": "Request Id",
+          "type": "string"
+        },
+        "prompt_digest": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Prompt Digest",
+          "type": "string"
+        },
+        "model": {
+          "title": "Model",
+          "type": "string"
+        },
+        "model_digest": {
+          "title": "Model Digest",
+          "type": "string"
+        },
+        "options": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              }
+            ]
+          },
+          "title": "Options",
+          "type": "object"
+        },
+        "prompt_event_id": {
+          "title": "Prompt Event Id",
+          "type": "string"
+        },
+        "response_event_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Response Event Ids",
+          "type": "array"
+        },
+        "responses": {
+          "items": {
+            "$ref": "#/$defs/RecordedResponse"
+          },
+          "title": "Responses",
+          "type": "array"
+        },
+        "endpoint": {
+          "title": "Endpoint",
+          "type": "string"
+        },
+        "pool": {
+          "title": "Pool",
+          "type": "string"
+        },
+        "body_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Body Sha256",
+          "type": "string"
+        },
+        "instruction_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Instruction Sha256",
+          "type": "string"
+        },
+        "messages": {
+          "items": {
+            "$ref": "#/$defs/SentMessage"
+          },
+          "title": "Messages",
+          "type": "array"
+        }
+      },
+      "required": [
+        "actor_id",
+        "snapshot_id",
+        "decision_id",
+        "opportunity_id",
+        "effective_digest",
+        "attempt",
+        "request_id",
+        "prompt_digest",
+        "model",
+        "model_digest",
+        "options",
+        "prompt_event_id",
+        "response_event_ids",
+        "responses",
+        "endpoint",
+        "pool",
+        "body_sha256",
+        "instruction_sha256",
+        "messages"
+      ],
+      "title": "FullBoundAttempt",
+      "type": "object"
+    },
+    "FullBoundDecision": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "3.0.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "record_type": {
+          "const": "training_decision",
+          "title": "Record Type",
+          "type": "string"
+        },
+        "run_id": {
+          "title": "Run Id",
+          "type": "string"
+        },
+        "actor_id": {
+          "title": "Actor Id",
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "mayor",
+            "resident"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "decision_id": {
+          "title": "Decision Id",
+          "type": "string"
+        },
+        "snapshot_id": {
+          "title": "Snapshot Id",
+          "type": "string"
+        },
+        "snapshot_event_id": {
+          "title": "Snapshot Event Id",
+          "type": "string"
+        },
+        "created_at": {
+          "minimum": 0,
+          "title": "Created At",
+          "type": "integer"
+        },
+        "expires_at": {
+          "minimum": 0,
+          "title": "Expires At",
+          "type": "integer"
+        },
+        "input_digest": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Input Digest",
+          "type": "string"
+        },
+        "input_json": {
+          "title": "Input Json",
+          "type": "string"
+        },
+        "provenance": {
+          "items": {
+            "$ref": "#/$defs/ObservationProvenance"
+          },
+          "title": "Provenance",
+          "type": "array"
+        },
+        "model_attempts": {
+          "items": {
+            "$ref": "#/$defs/FullBoundAttempt"
+          },
+          "title": "Model Attempts",
+          "type": "array"
+        },
+        "rule_selection": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "$ref": "#/$defs/JsonValue"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Rule Selection"
+        },
+        "validation_events": {
+          "items": {
+            "additionalProperties": {
+              "$ref": "#/$defs/JsonValue"
+            },
+            "type": "object"
+          },
+          "title": "Validation Events",
+          "type": "array"
+        },
+        "later_outcomes": {
+          "$ref": "#/$defs/BoundOutcomes"
+        },
+        "raw_prompts_omitted": {
+          "const": false,
+          "title": "Raw Prompts Omitted",
+          "type": "boolean"
+        },
+        "hook_outcome": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HookOutcome"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "schema_version",
+        "record_type",
+        "run_id",
+        "actor_id",
+        "role",
+        "decision_id",
+        "snapshot_id",
+        "snapshot_event_id",
+        "created_at",
+        "expires_at",
+        "input_digest",
+        "input_json",
+        "provenance",
+        "model_attempts",
+        "rule_selection",
+        "validation_events",
+        "later_outcomes",
+        "raw_prompts_omitted",
+        "hook_outcome"
+      ],
+      "title": "FullBoundDecision",
+      "type": "object"
+    },
+    "HookOutcome": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "run_id": {
+          "title": "Run Id",
+          "type": "string"
+        },
+        "opportunity_id": {
+          "title": "Opportunity Id",
+          "type": "string"
+        },
+        "decision_id": {
+          "title": "Decision Id",
+          "type": "string"
+        },
+        "snapshot_id": {
+          "title": "Snapshot Id",
+          "type": "string"
+        },
+        "actor_id": {
+          "title": "Actor Id",
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "mayor",
+            "resident"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "at": {
+          "minimum": 0,
+          "title": "At",
+          "type": "integer"
+        },
+        "raw_digest": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Raw Digest",
+          "type": "string"
+        },
+        "binding": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BindingIdentity"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "disposition": {
+          "enum": [
+            "unbound_raw",
+            "bound_raw",
+            "transformed",
+            "skipped",
+            "failed"
+          ],
+          "title": "Disposition",
+          "type": "string"
+        },
+        "effective_digest": {
+          "anyOf": [
+            {
+              "pattern": "^[a-f0-9]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Effective Digest"
+        },
+        "effective_json": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Effective Json"
+        },
+        "failure": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Failure"
+        }
+      },
+      "required": [
+        "schema_version",
+        "run_id",
+        "opportunity_id",
+        "decision_id",
+        "snapshot_id",
+        "actor_id",
+        "role",
+        "at",
+        "raw_digest",
+        "binding",
+        "disposition",
+        "effective_digest",
+        "effective_json",
+        "failure"
+      ],
+      "title": "HookOutcome",
+      "type": "object"
+    },
+    "JsonValue": {},
+    "ObservationProvenance": {
+      "additionalProperties": false,
+      "properties": {
+        "observation_id": {
+          "minLength": 1,
+          "title": "Observation Id",
+          "type": "string"
+        },
+        "report_id": {
+          "minLength": 1,
+          "title": "Report Id",
+          "type": "string"
+        },
+        "received_at": {
+          "minimum": 0,
+          "title": "Received At",
+          "type": "integer"
+        },
+        "digest": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Digest",
+          "type": "string"
+        }
+      },
+      "required": [
+        "observation_id",
+        "report_id",
+        "received_at",
+        "digest"
+      ],
+      "title": "ObservationProvenance",
+      "type": "object"
+    },
+    "OmittedBoundAttempt": {
+      "additionalProperties": false,
+      "properties": {
+        "actor_id": {
+          "title": "Actor Id",
+          "type": "string"
+        },
+        "snapshot_id": {
+          "title": "Snapshot Id",
+          "type": "string"
+        },
+        "decision_id": {
+          "title": "Decision Id",
+          "type": "string"
+        },
+        "opportunity_id": {
+          "title": "Opportunity Id",
+          "type": "string"
+        },
+        "effective_digest": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Effective Digest",
+          "type": "string"
+        },
+        "attempt": {
+          "minimum": 0,
+          "title": "Attempt",
+          "type": "integer"
+        },
+        "request_id": {
+          "title": "Request Id",
+          "type": "string"
+        },
+        "prompt_digest": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Prompt Digest",
+          "type": "string"
+        },
+        "model": {
+          "title": "Model",
+          "type": "string"
+        },
+        "model_digest": {
+          "title": "Model Digest",
+          "type": "string"
+        },
+        "options": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              }
+            ]
+          },
+          "title": "Options",
+          "type": "object"
+        },
+        "prompt_event_id": {
+          "title": "Prompt Event Id",
+          "type": "string"
+        },
+        "response_event_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Response Event Ids",
+          "type": "array"
+        },
+        "responses": {
+          "items": {
+            "$ref": "#/$defs/RecordedResponse"
+          },
+          "title": "Responses",
+          "type": "array"
+        },
+        "endpoint": {
+          "title": "Endpoint",
+          "type": "string"
+        },
+        "pool": {
+          "title": "Pool",
+          "type": "string"
+        },
+        "body_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Body Sha256",
+          "type": "string"
+        },
+        "instruction_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Instruction Sha256",
+          "type": "string"
+        },
+        "messages": {
+          "title": "Messages",
+          "type": "null"
+        }
+      },
+      "required": [
+        "actor_id",
+        "snapshot_id",
+        "decision_id",
+        "opportunity_id",
+        "effective_digest",
+        "attempt",
+        "request_id",
+        "prompt_digest",
+        "model",
+        "model_digest",
+        "options",
+        "prompt_event_id",
+        "response_event_ids",
+        "responses",
+        "endpoint",
+        "pool",
+        "body_sha256",
+        "instruction_sha256",
+        "messages"
+      ],
+      "title": "OmittedBoundAttempt",
+      "type": "object"
+    },
+    "OmittedBoundDecision": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "3.0.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "record_type": {
+          "const": "training_decision",
+          "title": "Record Type",
+          "type": "string"
+        },
+        "run_id": {
+          "title": "Run Id",
+          "type": "string"
+        },
+        "actor_id": {
+          "title": "Actor Id",
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "mayor",
+            "resident"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "decision_id": {
+          "title": "Decision Id",
+          "type": "string"
+        },
+        "snapshot_id": {
+          "title": "Snapshot Id",
+          "type": "string"
+        },
+        "snapshot_event_id": {
+          "title": "Snapshot Event Id",
+          "type": "string"
+        },
+        "created_at": {
+          "minimum": 0,
+          "title": "Created At",
+          "type": "integer"
+        },
+        "expires_at": {
+          "minimum": 0,
+          "title": "Expires At",
+          "type": "integer"
+        },
+        "input_digest": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Input Digest",
+          "type": "string"
+        },
+        "input_json": {
+          "title": "Input Json",
+          "type": "null"
+        },
+        "provenance": {
+          "items": {
+            "$ref": "#/$defs/ObservationProvenance"
+          },
+          "title": "Provenance",
+          "type": "array"
+        },
+        "model_attempts": {
+          "items": {
+            "$ref": "#/$defs/OmittedBoundAttempt"
+          },
+          "title": "Model Attempts",
+          "type": "array"
+        },
+        "rule_selection": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "$ref": "#/$defs/JsonValue"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Rule Selection"
+        },
+        "validation_events": {
+          "items": {
+            "additionalProperties": {
+              "$ref": "#/$defs/JsonValue"
+            },
+            "type": "object"
+          },
+          "title": "Validation Events",
+          "type": "array"
+        },
+        "later_outcomes": {
+          "$ref": "#/$defs/BoundOutcomes"
+        },
+        "raw_prompts_omitted": {
+          "const": true,
+          "title": "Raw Prompts Omitted",
+          "type": "boolean"
+        },
+        "hook_outcome": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OmittedOutcome"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "schema_version",
+        "record_type",
+        "run_id",
+        "actor_id",
+        "role",
+        "decision_id",
+        "snapshot_id",
+        "snapshot_event_id",
+        "created_at",
+        "expires_at",
+        "input_digest",
+        "input_json",
+        "provenance",
+        "model_attempts",
+        "rule_selection",
+        "validation_events",
+        "later_outcomes",
+        "raw_prompts_omitted",
+        "hook_outcome"
+      ],
+      "title": "OmittedBoundDecision",
+      "type": "object"
+    },
+    "OmittedOutcome": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "run_id": {
+          "title": "Run Id",
+          "type": "string"
+        },
+        "opportunity_id": {
+          "title": "Opportunity Id",
+          "type": "string"
+        },
+        "decision_id": {
+          "title": "Decision Id",
+          "type": "string"
+        },
+        "snapshot_id": {
+          "title": "Snapshot Id",
+          "type": "string"
+        },
+        "actor_id": {
+          "title": "Actor Id",
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "mayor",
+            "resident"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "at": {
+          "minimum": 0,
+          "title": "At",
+          "type": "integer"
+        },
+        "raw_digest": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Raw Digest",
+          "type": "string"
+        },
+        "binding": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BindingIdentity"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "disposition": {
+          "enum": [
+            "unbound_raw",
+            "bound_raw",
+            "transformed",
+            "skipped",
+            "failed"
+          ],
+          "title": "Disposition",
+          "type": "string"
+        },
+        "effective_digest": {
+          "anyOf": [
+            {
+              "pattern": "^[a-f0-9]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Effective Digest"
+        },
+        "effective_json": {
+          "title": "Effective Json",
+          "type": "null"
+        },
+        "failure": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Failure"
+        }
+      },
+      "required": [
+        "schema_version",
+        "run_id",
+        "opportunity_id",
+        "decision_id",
+        "snapshot_id",
+        "actor_id",
+        "role",
+        "at",
+        "raw_digest",
+        "binding",
+        "disposition",
+        "effective_digest",
+        "effective_json",
+        "failure"
+      ],
+      "title": "OmittedOutcome",
+      "type": "object"
+    },
+    "Provider": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "enum": [
+            "exact",
+            "alias",
+            "missing",
+            "malformed",
+            "mismatch",
+            "unavailable"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "reported_model": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reported Model"
+        }
+      },
+      "required": [
+        "status",
+        "reported_model"
+      ],
+      "title": "Provider",
+      "type": "object"
+    },
+    "RecordedAttemptResult": {
+      "additionalProperties": false,
+      "properties": {
+        "attempt": {
+          "title": "Attempt",
+          "type": "integer"
+        },
+        "wall_started": {
+          "title": "Wall Started",
+          "type": "number"
+        },
+        "wall_queue_wait": {
+          "title": "Wall Queue Wait",
+          "type": "number"
+        },
+        "wall_inference": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Wall Inference"
+        },
+        "outcome": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Outcome"
+        },
+        "provider": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Provider"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "transport_cause": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Transport Cause"
+        }
+      },
+      "required": [
+        "attempt",
+        "wall_started",
+        "wall_queue_wait",
+        "wall_inference",
+        "outcome"
+      ],
+      "title": "RecordedAttemptResult",
+      "type": "object"
+    },
+    "RecordedRequestResult": {
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {
+          "title": "Request Id",
+          "type": "string"
+        },
+        "opportunity_id": {
+          "title": "Opportunity Id",
+          "type": "string"
+        },
+        "actor_id": {
+          "title": "Actor Id",
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "mayor",
+            "resident"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "snapshot_id": {
+          "title": "Snapshot Id",
+          "type": "string"
+        },
+        "decision_id": {
+          "title": "Decision Id",
+          "type": "string"
+        },
+        "created_at": {
+          "title": "Created At",
+          "type": "integer"
+        },
+        "expires_at": {
+          "title": "Expires At",
+          "type": "integer"
+        },
+        "server_epoch": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Server Epoch"
+        },
+        "status": {
+          "title": "Status",
+          "type": "string"
+        },
+        "hook_disposition": {
+          "enum": [
+            "unbound_raw",
+            "bound_raw",
+            "transformed"
+          ],
+          "title": "Hook Disposition",
+          "type": "string"
+        },
+        "effective_digest": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Effective Digest",
+          "type": "string"
+        },
+        "attempts": {
+          "items": {
+            "$ref": "#/$defs/RecordedAttemptResult"
+          },
+          "title": "Attempts",
+          "type": "array"
+        },
+        "completed_responses": {
+          "minimum": 0,
+          "title": "Completed Responses",
+          "type": "integer"
+        },
+        "timely_validation": {
+          "title": "Timely Validation",
+          "type": "boolean"
+        },
+        "technical_loss": {
+          "title": "Technical Loss",
+          "type": "boolean"
+        },
+        "cancellation_cause": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cancellation Cause"
+        },
+        "fallback_cause": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Fallback Cause"
+        },
+        "received_at": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Received At"
+        },
+        "validated_at": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Validated At"
+        },
+        "committed_at": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Committed At"
+        },
+        "receipt_wall_time": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Receipt Wall Time"
+        },
+        "model_action": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model Action"
+        },
+        "domain_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Domain Reason"
+        },
+        "queued_wall_elapsed": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Queued Wall Elapsed"
+        },
+        "prompt_digest": {
+          "anyOf": [
+            {
+              "pattern": "^[a-f0-9]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Prompt Digest"
+        },
+        "finished_at": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Finished At"
+        }
+      },
+      "required": [
+        "request_id",
+        "opportunity_id",
+        "actor_id",
+        "role",
+        "snapshot_id",
+        "decision_id",
+        "created_at",
+        "expires_at",
+        "server_epoch",
+        "status",
+        "hook_disposition",
+        "effective_digest",
+        "attempts",
+        "completed_responses",
+        "timely_validation",
+        "technical_loss",
+        "cancellation_cause",
+        "fallback_cause",
+        "received_at",
+        "validated_at",
+        "committed_at",
+        "receipt_wall_time"
+      ],
+      "title": "RecordedRequestResult",
+      "type": "object"
+    },
+    "RecordedResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "actor_id": {
+          "title": "Actor Id",
+          "type": "string"
+        },
+        "snapshot_id": {
+          "title": "Snapshot Id",
+          "type": "string"
+        },
+        "decision_id": {
+          "title": "Decision Id",
+          "type": "string"
+        },
+        "opportunity_id": {
+          "title": "Opportunity Id",
+          "type": "string"
+        },
+        "effective_digest": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Effective Digest",
+          "type": "string"
+        },
+        "kind": {
+          "const": "response",
+          "title": "Kind",
+          "type": "string"
+        },
+        "request_id": {
+          "title": "Request Id",
+          "type": "string"
+        },
+        "attempt": {
+          "minimum": 0,
+          "title": "Attempt",
+          "type": "integer"
+        },
+        "wall_inference": {
+          "title": "Wall Inference",
+          "type": "number"
+        },
+        "wall_time": {
+          "title": "Wall Time",
+          "type": "string"
+        },
+        "raw_response": {
+          "title": "Raw Response",
+          "type": "string"
+        },
+        "prompt_tokens": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Prompt Tokens"
+        },
+        "output_tokens": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Output Tokens"
+        },
+        "provider": {
+          "$ref": "#/$defs/Provider"
+        }
+      },
+      "required": [
+        "actor_id",
+        "snapshot_id",
+        "decision_id",
+        "opportunity_id",
+        "effective_digest",
+        "kind",
+        "request_id",
+        "attempt",
+        "wall_inference",
+        "wall_time",
+        "raw_response",
+        "prompt_tokens",
+        "output_tokens",
+        "provider"
+      ],
+      "title": "RecordedResponse",
+      "type": "object"
+    },
+    "SentMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "role": {
+          "enum": [
+            "system",
+            "user"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "content": {
+          "title": "Content",
+          "type": "string"
+        }
+      },
+      "required": [
+        "role",
+        "content"
+      ],
+      "title": "SentMessage",
+      "type": "object"
+    }
+  },
+  "discriminator": {
+    "mapping": {
+      "false": "#/$defs/FullBoundDecision",
+      "true": "#/$defs/OmittedBoundDecision"
+    },
+    "propertyName": "raw_prompts_omitted"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/FullBoundDecision"
+    },
+    {
+      "$ref": "#/$defs/OmittedBoundDecision"
+    }
+  ]
+}
