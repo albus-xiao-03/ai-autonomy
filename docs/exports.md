@@ -131,6 +131,6 @@ Shared prompt files still produce an independently verifiable binding for each
 role, including a configured role with no model requests. Run
 `python -m ai_autonomy replay EXPORT/audit` on the recording build.
 
-With `--omit-raw-prompts`, the reader verifies the source recording before
+With `--omit-prompts`, the reader verifies the source recording before
 derivation. The resulting bundle retains hashes and role-to-attempt joins.
 Checking the original bytes or replaying the city requires the full recording.
