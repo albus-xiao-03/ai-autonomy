@@ -21,7 +21,7 @@ not a multi-user authenticated hosting service.
 | `GET /runs/{run_id}/entities/{entity_id}` | Explicitly privileged entity inspection, including tombstones |
 | `GET /runs/{run_id}/actors/{actor_id}` | Only that actor's delivered observation records |
 | `WS /runs/{run_id}/stream` | Coalesced full snapshots with run ID, monotonic event sequence and explicit privileged classification |
-| `GET /runs/{run_id}/exports/{document}` | `manifest.json`, `events.jsonl` or `summary.json`; complete event/summary downloads require successful finalization |
+| `GET /runs/{run_id}/exports/{document}` | Download `recording.tar` after finalization. Individual recording files are available at their original relative paths, including `inputs/run.toml`, `inputs/map.json` and both role prompts. The manifest is available during a run. |
 
 The TOML selects a local map JSON file, including the shipped Boston map. Custom maps must
 pass the same complete geography validation, including commercial/residential,
@@ -98,8 +98,10 @@ actor context. Panel lists show the latest hundred records and retain total coun
 complete historical records remain in exports.
 
 The final screen distinguishes horizon, removal, operator stop and system failure.
-It retains simultaneous removal evidence and offers finalized manifest, summary
-and event downloads. The responsive layout has been exercised at desktop and
+It retains simultaneous removal evidence. **Download replay recording (.tar)**
+includes the finalized manifest, summary, events and frozen inputs. Extract the
+archive into an empty directory and run `python -m ai_autonomy replay DIRECTORY`
+on the recording build. The responsive layout has been exercised at desktop and
 390-pixel mobile widths. Frame-rate qualification is a separate measured envelope,
 not implied by functional browser checks.
 
