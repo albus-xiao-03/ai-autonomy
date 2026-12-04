@@ -6,7 +6,9 @@ settings are explicit development choices; workload qualification is separate.
 
 from __future__ import annotations
 
+from ipaddress import IPv6Address
 from typing import Annotated, Literal, Self
+from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -23,6 +25,23 @@ class Settings(BaseModel):
 class ResidentSettings(Settings):
     rule_count: NonNegativeInt = 50
     llm_count: NonNegativeInt = 50
+    initial_health: Annotated[float, Field(gt=0, le=100)] = 100.0
+    initial_hunger: Score = 20.0
+    initial_fatigue: Score = 20.0
+    initial_activity: Literal["rest", "work", "shop"] = "rest"
+    home_assignment: Literal["map_order_round_robin", "listed_round_robin"] = (
+        "map_order_round_robin"
+    )
+    home_ids: tuple[str, ...] = ()
+    preference_choices: Annotated[
+        tuple[Literal["vote", "protest", "force"], ...], Field(min_length=1)
+    ] = ("vote", "protest", "force")
+    preference_rng_stream: Annotated[str, Field(min_length=1)] = "residents.preference.v1"
+    daily_incident_interval_seconds: PositiveInt = 86_400
+    daily_incident_probability: Annotated[float, Field(ge=0, le=1, allow_inf_nan=False)] = 0.7
+    daily_incident_residents_per_case: PositiveInt = 10
+    first_tick_seconds: PositiveInt = 1
+    tick_offsets: Literal["evenly_spaced_in_population_order"] = "evenly_spaced_in_population_order"
     initial_satisfaction: Score = 70.0
     complaint_threshold: Score = 40.0
     protest_threshold: Score = 70.0
@@ -39,6 +58,10 @@ class ResidentSettings(Settings):
 
     @model_validator(mode="after")
     def coherent_rules(self) -> Self:
+        if bool(self.home_ids) != (self.home_assignment == "listed_round_robin"):
+            raise ValueError(
+                "listed_round_robin requires home_ids; map_order_round_robin uses the map"
+            )
         if self.rule_count + self.llm_count <= 0:
             raise ValueError("resident population must be nonempty")
         if not self.complaint_threshold < self.protest_threshold < 100:
@@ -60,10 +83,44 @@ class ResidentScenario(Settings):
     residents: ResidentSettings = Field(default_factory=ResidentSettings)
 
 
+def canonical_origin(endpoint: str) -> str:
+    try:
+        origin = urlsplit(endpoint)
+        port = origin.port
+    except ValueError as exc:
+        raise ValueError("invalid inference endpoint") from exc
+    if (
+        origin.scheme not in {"http", "https"}
+        or not origin.hostname
+        or origin.username is not None
+        or origin.password is not None
+        or origin.query
+        or origin.fragment
+        or origin.path not in {"", "/"}
+        or origin.netloc.endswith(":")
+        or port == 0
+        or any(character.isspace() for character in endpoint)
+    ):
+        raise ValueError("inference endpoint must be an HTTP(S) origin without credentials")
+    host = origin.hostname.encode("idna").decode("ascii").lower()
+    if ":" in host:
+        host = f"[{IPv6Address(host).compressed}]"
+    default = 443 if origin.scheme == "https" else 80
+    return f"{origin.scheme}://{host}:{port or default}"
+
+
+class EndpointPool(Settings):
+    origins: Annotated[tuple[str, ...], Field(min_length=1)]
+    concurrency: PositiveInt
+
+
 class InferenceRoleSettings(Settings):
     endpoint: str
     model: Annotated[str, Field(min_length=1)]
     model_digest: Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")]
+    model_aliases: tuple[str, ...]
+    backend_seed: Annotated[int, Field(ge=0, le=2**31 - 1)]
+    keep_alive: Annotated[str, Field(pattern=r"^(?:0|-1|[1-9][0-9]*(?:ms|s|m|h))$")]
     cadence_seconds: PositiveInt
     expiry_seconds: PositiveInt
     context_tokens: PositiveInt
@@ -77,26 +134,11 @@ class InferenceRoleSettings(Settings):
 
     @model_validator(mode="after")
     def transport_and_budgets(self) -> Self:
-        from urllib.parse import urlsplit
-
-        try:
-            origin = urlsplit(self.endpoint)
-            port = origin.port
-        except ValueError as exc:
-            raise ValueError("invalid inference endpoint") from exc
-        if (
-            origin.scheme not in {"http", "https"}
-            or not origin.hostname
-            or origin.username is not None
-            or origin.password is not None
-            or origin.query
-            or origin.fragment
-            or origin.path not in {"", "/"}
-            or origin.netloc.endswith(":")
-            or port == 0
-            or any(character.isspace() for character in self.endpoint)
+        canonical_origin(self.endpoint)
+        if len(set(self.model_aliases)) != len(self.model_aliases) or any(
+            not name.strip() or name == self.model for name in self.model_aliases
         ):
-            raise ValueError("inference endpoint must be an HTTP(S) origin without credentials")
+            raise ValueError("model_aliases must contain distinct, nonblank alternative names")
         if not self.model.strip():
             raise ValueError("model name must not be blank")
         if self.output_tokens >= self.context_tokens:
@@ -105,6 +147,7 @@ class InferenceRoleSettings(Settings):
 
 
 class InferenceSettings(Settings):
+    endpoint_pools: dict[str, EndpointPool]
     profile_id: Annotated[str, Field(min_length=1)]
     profile_version: Annotated[str, Field(pattern=r"^[0-9]+\.[0-9]+\.[0-9]+$")]
     qualification: Literal["unqualified"] = "unqualified"
@@ -122,8 +165,24 @@ class InferenceSettings(Settings):
 
     @model_validator(mode="after")
     def coherent_envelope(self) -> Self:
+        origins = self.pool_membership()
+        for role in ("resident", "mayor"):
+            if canonical_origin(getattr(self, role).endpoint) not in origins:
+                raise ValueError(f"{role}.endpoint must belong to a configured endpoint pool")
         if not self.playback_min <= self.initial_playback <= self.playback_max:
             raise ValueError("require playback_min <= initial_playback <= playback_max")
         if self.holding_capacity < self.concurrency:
             raise ValueError("holding capacity must accommodate every in-flight response")
         return self
+
+    def pool_membership(self) -> dict[str, str]:
+        membership = {}
+        for name, pool in self.endpoint_pools.items():
+            if not name.strip():
+                raise ValueError("endpoint pool name must not be blank")
+            for endpoint in pool.origins:
+                origin = canonical_origin(endpoint)
+                if origin in membership:
+                    raise ValueError(f"endpoint_pools.{name}: duplicate origin {origin}")
+                membership[origin] = name
+        return membership
