@@ -11,7 +11,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, ValidationError
 
-from .audit import canonical, digest, read_events
+from .audit import COMMIT_KEYS, ZERO_DIGEST, canonical, digest, read_events
 from .export_contracts import (
     CONTRACT_VERSIONS,
     AnalysisSummaryV1,
@@ -69,13 +69,37 @@ def _decision_type(version, full):
     return TrainingDecision
 
 
-def _first_commit(source):
+def _initialization_batch(source):
+    events = []
     with (source / "events.jsonl").open(encoding="utf-8") as stream:
         for line in stream:
             record = json.loads(line)
             if record["record_type"] == "batch_commit":
-                return record["commit_digest"]
+                return {"events": events, "commit": record}
+            events.append(record)
     raise ValueError("initialization batch is missing")
+
+
+def _verify_initialization(batch, manifest):
+    if set(batch) != {"events", "commit"}:
+        raise ValueError("unexpected source initialization fields")
+    events, commit = batch["events"], batch["commit"]
+    if (
+        set(commit) != COMMIT_KEYS
+        or commit["batch_id"] != 1
+        or commit["run_id"] != manifest.run_id
+        or commit["previous_commit_digest"] != ZERO_DIGEST
+        or commit["first_sequence"] != 1
+        or commit["event_count"] != len(events)
+        or commit["events_digest"] != digest(events)
+        or commit["commit_digest"] != manifest.initialization_commit_digest
+        or digest({k: v for k, v in commit.items() if k != "commit_digest"})
+        != manifest.initialization_commit_digest
+    ):
+        raise ValueError("invalid source initialization batch")
+    inputs = [e["payload"] for e in events if e["event_type"] == "run.inputs_committed"]
+    if inputs != [manifest.run_inputs.model_dump(mode="json")]:
+        raise ValueError("exported role or input binding differs from the source commit")
 
 
 def _record(value: BaseModel) -> dict:
@@ -149,8 +173,11 @@ def _verify_bundle(path, manifest):
     }
     if full:
         expected.update({"audit/manifest.json", "audit/summary.json", "audit/events.jsonl"})
-    if full and isinstance(manifest, ExportManifestV3):
-        expected.update(f"audit/{name}" for name in INPUT_FILES)
+    if isinstance(manifest, ExportManifestV3):
+        if full:
+            expected.update(f"audit/{name}" for name in INPUT_FILES)
+        else:
+            expected.add("initialization.json")
     if expected != {f.path for f in manifest.files} or len(manifest.files) != len(expected):
         raise ValueError("manifest contains missing, unexpected or duplicated artifacts")
     present = {file.relative_to(path).as_posix() for file in path.rglob("*") if file.is_file()}
@@ -200,6 +227,10 @@ def _verify_bundle(path, manifest):
         from .export_verification import verify_role_inputs
 
         verify_role_inputs(decisions, manifest.run_inputs.model_dump(mode="json"))
+        if not full:
+            _verify_initialization(
+                json.loads((path / "initialization.json").read_bytes()), manifest
+            )
     if full:
         source, _, source_decisions, source_entities, source_links, source_analysis = _derive(
             path / "audit", True
@@ -212,7 +243,8 @@ def _verify_bundle(path, manifest):
             raise ValueError("copied audit identity differs from manifest")
         if isinstance(manifest, ExportManifestV3) and (
             source["metadata"]["run_inputs"] != manifest.run_inputs.model_dump(mode="json")
-            or manifest.initialization_commit_digest != _first_commit(path / "audit")
+            or manifest.initialization_commit_digest
+            != _initialization_batch(path / "audit")["commit"]["commit_digest"]
         ):
             raise ValueError("exported initialization differs from the source commit")
         if modern:
@@ -507,6 +539,7 @@ def export_run(
         if version == "2.0.0":
             export_manifest["contracts"] = CONTRACT_VERSIONS
         elif version == EXPORT_VERSION:
+            initialization = _initialization_batch(source)
             export_manifest.update(
                 contracts={
                     **CONTRACT_VERSIONS,
@@ -514,7 +547,7 @@ def export_run(
                     "run_inputs": "1.0.0",
                 },
                 run_inputs=manifest["metadata"]["run_inputs"],
-                initialization_commit_digest=_first_commit(source),
+                initialization_commit_digest=initialization["commit"]["commit_digest"],
             )
         _json(destination / "export-manifest.json", _record(manifest_model(**export_manifest)))
         # A guard is removed only after every file and the completion manifest are durable.
@@ -524,6 +557,8 @@ def export_run(
         counts["entities"] = _jsonl(destination / "entities.jsonl", entities)
         counts["links"] = _jsonl(destination / "links.jsonl", links)
         _json(destination / "analysis-summary.json", analysis)
+        if version == EXPORT_VERSION and not include_raw_prompts:
+            _json(destination / "initialization.json", initialization)
         for name, schema in export_schemas(version).items():
             _json(destination / name, schema)
         if include_raw_prompts:
