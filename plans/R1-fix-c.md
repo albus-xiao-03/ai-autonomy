@@ -1,6 +1,8 @@
 # R1-fix-c implementation plan
 
-**Proposed.** An operator can place and size an environmental event on the loaded city map, refine the same footprint numerically, and confirm it once. The deliverable covers the browser, its existing environmental command endpoint, and proof that the admitted event can be recovered and replayed. Implementation and acceptance measurements are pending. [Fix specification](../specs/R1-fix-c.md)
+**The project owner approved plan revision `7cc280a` on 2026-12-04.**
+
+An operator can place and size an environmental event on the loaded city map, refine the same footprint numerically, and confirm it once. The deliverable covers the browser, its existing environmental command endpoint, and proof that the admitted event can be recovered and replayed. Implementation and acceptance measurements are pending. [Fix specification](../specs/R1-fix-c.md)
 
 ## Existing contracts
 
