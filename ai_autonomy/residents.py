@@ -12,6 +12,7 @@ from pydantic import Field
 from .actions import ActionParameters, ActionProposal, ActionRejected
 from .city import blocked_roads, route_costs, static_city_context
 from .geography import CityMap, Point, distance, shortest_route
+from .movement import approach_geometry, interrupt_travel, length, resident_position, road_geometry
 from .observations import build_snapshot, create_report, detect_incident, snapshot_input
 from .runtime import ResidentSettings
 
@@ -199,6 +200,15 @@ def choose_rule(visible: dict) -> dict:
     if civic["memberships"]:
         return choose()
     sites = visible["static"]["map"]["sites"]
+    if actor["activity"]["type"] == "blocked":
+        destination = actor["activity"].get("destination_id")
+        if destination in visible["known_ids"]:
+            return choose(
+                "resident.move",
+                "resident.retry_route",
+                {"destination_id": destination},
+                [destination],
+            )
     if actor["needs"]["hunger"] >= 50 and actor["cash_cents"] >= 500:
         shops = [site for site in sites if site["kind"] == "commercial"]
         shop = min(
@@ -244,13 +254,16 @@ def initialize_residents(tx, city: CityMap, settings: ResidentSettings) -> None:
     if tx.state.lifecycle != "initializing" or tx.state.data.get("resident_ids"):
         raise ValueError("residents initialize once before run start")
     homes = [site for site in city.buildings if site.kind == "residential"]
+    if settings.home_ids:
+        by_id = {home.id: home for home in homes}
+        homes = [by_id[home_id] for home_id in settings.home_ids]
     ids = []
     total = settings.rule_count + settings.llm_count
     for index in range(total):
         home = homes[index % len(homes)]
         home_id = tx.state.data["map_bindings"][home.id]
-        preference = ("vote", "protest", "force")[
-            int(tx.state.random("residents.preference.v1") * 3)
+        preference = settings.preference_choices[
+            int(tx.state.random(settings.preference_rng_stream) * len(settings.preference_choices))
         ]
         actor_id = tx.state.add_entity(
             "resident",
@@ -260,10 +273,11 @@ def initialize_residents(tx, city: CityMap, settings: ResidentSettings) -> None:
             node_id=home.node_id,
             position=home.position.model_dump(),
             home_id=home_id,
+            location_id=home_id,
             home_node_id=home.node_id,
             displaced=False,
-            needs={"hunger": 20.0, "fatigue": 20.0},
-            health=100.0,
+            needs={"hunger": settings.initial_hunger, "fatigue": settings.initial_fatigue},
+            health=settings.initial_health,
             available=True,
             civic_eligible=True,
             satisfaction=settings.initial_satisfaction,
@@ -274,7 +288,7 @@ def initialize_residents(tx, city: CityMap, settings: ResidentSettings) -> None:
             unpaid_living_cents=0,
             tax_paid_cents=0,
             last_economic_period=0,
-            activity={"type": "rest"},
+            activity={"type": settings.initial_activity},
             last_tick_at=0,
             civic_state={
                 "preference": preference,
@@ -291,13 +305,19 @@ def initialize_residents(tx, city: CityMap, settings: ResidentSettings) -> None:
         )
         tx.state.entities[home_id]["occupants"].append(actor_id)
         ids.append(actor_id)
-        offset = 1 + index * settings.cadence_seconds // total
+        offset = settings.first_tick_seconds + index * settings.cadence_seconds // total
         tx.schedule(offset, 3, "resident.tick", {"actor_id": actor_id}, f"30:{actor_id}")
     tx.state.data.update(
         resident_ids=ids, resident_settings=settings.model_dump(mode="json"), civic_process_ids=[]
     )
     tx.schedule(settings.income_period_seconds, 3, "resident.economy", {}, "25:economy")
-    tx.schedule(86400, 3, "resident.daily_incident", {}, "26:daily-incidents")
+    tx.schedule(
+        settings.daily_incident_interval_seconds,
+        3,
+        "resident.daily_incident",
+        {},
+        "26:daily-incidents",
+    )
     tx.emit(
         "residents.initialized",
         {
@@ -329,144 +349,250 @@ def register_residents(engine, city: CityMap, settings: ResidentSettings) -> Non
             raise ActionRejected("target_unavailable", "target is unavailable")
         return entity
 
-    def idle(actor):
+    def idle(actor, *, for_move=False):
         if actor["activity"].get("type") == "travel":
             raise ActionRejected("resident_traveling", "resident must finish travel first")
+        if not for_move and actor.get("reconnection"):
+            raise ActionRejected(
+                "resident_blocked", "resident must reconnect to an accessible site first"
+            )
 
-    def finish(tx, actor):
-        destination = tx.state.entities.get(actor["activity"]["destination_id"])
-        if (
-            not destination
-            or destination.get("removed")
-            or not destination.get("access", True)
-            or not destination.get("available", True)
-        ):
-            actor["activity"] = {"type": "blocked"}
-            return
-        actor["position"] = copy.deepcopy(destination["position"])
-        actor["activity"] = {"type": "arrived", "destination_id": destination["id"]}
-        tx.emit(
-            "resident.arrived",
-            {"actor_id": actor["id"], "destination_id": destination["id"]},
-            entity_refs=(actor["id"], destination["id"]),
+    def usable(site):
+        return (
+            site
+            and not site.get("removed")
+            and site.get("access", True)
+            and site.get("available", True)
         )
 
-    def begin_segment(tx, actor):
+    def begin_leg(
+        tx, actor, geometry, *, road=None, site=None, exit_node=None, entry_exits=(), cost=None
+    ):
         journey = actor["activity"]
-        if not journey["remaining_nodes"]:
-            # A separate final approach accounts for building offset from access node.
-            destination = tx.state.entities[journey["destination_id"]]
-            length = distance(
-                Point.model_validate(actor["position"]),
-                Point.model_validate(destination["position"]),
-            )
-            journey.update(
-                segment_road=None,
-                final_approach=True,
-                to_position=copy.deepcopy(destination["position"]),
-            )
-            duration = max(1, math.ceil(length / settings.walk_meters_per_second))
-        else:
-            next_node = journey["remaining_nodes"][0]
-            road = roads[frozenset((actor["node_id"], next_node))]
-            if road.id in blocked_roads(tx.state):
-                actor["activity"] = {"type": "blocked", "reason": "road_closed"}
-                tx.emit(
-                    "resident.movement_blocked",
-                    {"actor_id": actor["id"], "road_id": road.id},
-                    entity_refs=(actor["id"],),
-                )
-                return
-            runtime = tx.state.entities[tx.state.data["map_bindings"][road.id]]
-            duration = max(
-                1,
-                math.ceil(
-                    (
-                        road.length_meters
-                        + distance(
-                            Point.model_validate(actor["position"]),
-                            nodes[actor["node_id"]].position,
-                        )
-                    )
-                    * runtime.get("travel_multiplier", 1.0)
-                    / settings.walk_meters_per_second
-                ),
-            )
-            journey.update(
-                segment_road=road.id,
-                final_approach=False,
-                to_position=nodes[next_node].position.model_dump(),
-            )
+        meters = length(geometry) if cost is None else cost
+        duration = max(1, math.ceil(meters / settings.walk_meters_per_second))
         journey.update(
+            leg_id=journey.get("leg_id", 0) + 1,
+            geometry=geometry,
+            segment_road=road,
+            segment_site=site,
+            exit_node=exit_node,
+            entry_exits=list(entry_exits),
+            final_approach=exit_node is None,
+            from_position=dict(geometry[0]),
+            to_position=dict(geometry[-1]),
             departing_at=tx.state.sim_time,
             arriving_at=tx.state.sim_time + duration,
-            from_position=copy.deepcopy(actor["position"]),
         )
         tx.schedule(
-            tx.state.sim_time + duration,
+            journey["arriving_at"],
             3,
             "resident.arrive",
-            {"actor_id": actor["id"], "journey_id": journey["journey_id"]},
+            {
+                "actor_id": actor["id"],
+                "journey_id": journey["journey_id"],
+                "leg_id": journey["leg_id"],
+            },
             f"20:{actor['id']}",
+        )
+        tx.emit(
+            "resident.leg_started",
+            {
+                key: copy.deepcopy(journey[key])
+                for key in (
+                    "journey_id",
+                    "leg_id",
+                    "destination_id",
+                    "geometry",
+                    "departing_at",
+                    "arriving_at",
+                    "segment_road",
+                    "segment_site",
+                    "exit_node",
+                )
+            },
+            entity_refs=(actor["id"],),
+        )
+
+    def continue_from_node(tx, actor):
+        journey = actor["activity"]
+        node = actor["node_id"]
+        back = [{"node": node, "geometry": [dict(actor["position"])]}]
+        if journey["remaining_nodes"]:
+            next_node = journey["remaining_nodes"].pop(0)
+            road = roads[frozenset((node, next_node))]
+            if road.id not in blocked_roads(tx.state):
+                cost = road.length_meters * route_costs(tx.state).get(road.id, 1.0)
+                begin_leg(
+                    tx,
+                    actor,
+                    road_geometry(city, road, node),
+                    road=road.id,
+                    exit_node=next_node,
+                    entry_exits=back,
+                    cost=cost,
+                )
+                return
+            reason = "road_closed"
+        else:
+            site = tx.state.entities[journey["destination_id"]]
+            if usable(site):
+                begin_leg(
+                    tx,
+                    actor,
+                    approach_geometry(city, site)[::-1],
+                    site=site["id"],
+                    entry_exits=back,
+                )
+                return
+            reason = "destination_inaccessible"
+        actor["activity"] = {
+            "type": "blocked",
+            "reason": reason,
+            "destination_id": journey["destination_id"],
+        }
+        tx.emit(
+            "resident.movement_blocked",
+            {"actor_id": actor["id"], **actor["activity"]},
+            entity_refs=(actor["id"],),
         )
 
     def move(tx, proposal, params):
         actor = actor_for(tx, proposal)
-        idle(actor)
+        idle(actor, for_move=True)
         destination = target(tx, proposal, params.destination_id, "building")
-        if not destination.get("access", True) or not destination.get("available", True):
+        if not usable(destination):
             raise ActionRejected("destination_inaccessible", "destination has no usable access")
-        route = shortest_route(
-            city,
-            actor["node_id"],
-            destination["node_id"],
-            blocked_roads(tx.state),
-            edge_multipliers=route_costs(tx.state),
-        )
-        if route is None:
-            raise ActionRejected("route_unavailable", "no accessible route to destination")
+        blocked, costs = blocked_roads(tx.state), route_costs(tx.state)
+        connection = actor.get("reconnection")
+        if connection is None:
+            node = actor["node_id"]
+            point = actor["position"]
+            connection = {"road": None, "site": None, "exits": []}
+            if point == nodes[node].position.model_dump():
+                connection["exits"] = [{"node": node, "geometry": [dict(point)]}]
+            else:
+                site = tx.state.entities.get(actor.get("location_id"))
+                if not site or site.get("position") != point or site["node_id"] != node:
+                    site = next(
+                        (
+                            s
+                            for s in tx.state.entities.values()
+                            if s["kind"] == "building"
+                            and s["node_id"] == node
+                            and s["position"] == point
+                        ),
+                        None,
+                    )
+                if site:
+                    connection.update(
+                        site=site["id"],
+                        exits=[{"node": node, "geometry": approach_geometry(city, site)}],
+                    )
+        road_id, site_id = connection["road"], connection["site"]
+        choices = []
+        for option in connection["exits"]:
+            cost = length(option["geometry"]) * costs.get(road_id, 1.0)
+            if cost and (
+                road_id in blocked or (site_id and not usable(tx.state.entities.get(site_id)))
+            ):
+                continue
+            route = shortest_route(
+                city, option["node"], destination["node_id"], blocked, edge_multipliers=costs
+            )
+            if route:
+                choices.append((cost + route[1], option["node"], cost, option, route))
+        if not choices:
+            raise ActionRejected(
+                "route_unavailable", "no accessible route from the resident's physical position"
+            )
+        total, node, cost, exit_option, route = min(choices, key=lambda choice: choice[:2])
+        total += length(approach_geometry(city, destination))
+        actor.pop("reconnection", None)
+        actor["location_id"] = None
         actor["activity"] = {
             "type": "travel",
             "journey_id": proposal.request_id,
             "destination_id": destination["id"],
             "remaining_nodes": list(route[0][1:]),
-            "distance_meters": route[1],
+            "distance_meters": total,
         }
-        begin_segment(tx, actor)
         tx.emit(
             "resident.movement_started",
             {
                 "actor_id": actor["id"],
+                "journey_id": proposal.request_id,
                 "destination_id": destination["id"],
                 "route": list(route[0]),
-                "distance_meters": route[1],
+                "distance_meters": total,
             },
             entity_refs=(actor["id"], destination["id"]),
         )
+        if cost:
+            begin_leg(
+                tx,
+                actor,
+                exit_option["geometry"],
+                road=road_id,
+                site=site_id,
+                exit_node=node,
+                entry_exits=[e for e in connection["exits"] if e["node"] != node],
+                cost=cost,
+            )
+        else:
+            actor["node_id"] = node
+            continue_from_node(tx, actor)
+
+    def interruption(state, actor, blocked):
+        leg = actor["activity"]
+        if actor.get("removed") or not actor.get("available") or actor["health"] <= 0:
+            return "resident_unavailable"
+        if leg["segment_road"] in blocked:
+            return "road_closed"
+        if leg["segment_site"] and not usable(state.entities.get(leg["segment_site"])):
+            return "access_closed"
+        return None
+
+    def check_travel(tx):
+        blocked = None
+        for actor_id in tx.state.data.get("resident_ids", ()):
+            actor = tx.state.entities[actor_id]
+            if actor["activity"]["type"] == "travel":
+                if blocked is None:
+                    blocked = blocked_roads(tx.state)
+                reason = interruption(tx.state, actor, blocked)
+                if reason:
+                    interrupt_travel(city, tx, actor, reason)
 
     def arrive(tx, payload):
         actor = tx.state.entities[payload["actor_id"]]
-        journey = actor["activity"]
-        if journey.get("type") != "travel" or journey.get("journey_id") != payload["journey_id"]:
-            return
+        leg = actor["activity"]
         if (
-            actor.get("available") is not True
-            or actor["health"] <= 0
-            or journey.get("segment_road") in blocked_roads(tx.state)
+            leg["type"] != "travel"
+            or leg["journey_id"] != payload["journey_id"]
+            or leg["leg_id"] != payload["leg_id"]
         ):
-            actor["activity"] = {"type": "blocked", "reason": "interrupted"}
-            tx.emit(
-                "resident.movement_interrupted",
-                {"actor_id": actor["id"]},
-                entity_refs=(actor["id"],),
-            )
             return
-        if journey["final_approach"]:
-            finish(tx, actor)
+        reason = interruption(tx.state, actor, blocked_roads(tx.state))
+        if reason:
+            interrupt_travel(city, tx, actor, reason)
+            return
+        actor["position"] = dict(leg["to_position"])
+        if leg["exit_node"] is not None:
+            actor["node_id"] = leg["exit_node"]
+            continue_from_node(tx, actor)
         else:
-            actor["node_id"] = journey["remaining_nodes"].pop(0)
-            actor["position"] = nodes[actor["node_id"]].position.model_dump()
-            begin_segment(tx, actor)
+            actor["location_id"] = leg["destination_id"]
+            actor["activity"] = {
+                "type": "arrived",
+                "destination_id": leg["destination_id"],
+                "journey_id": leg["journey_id"],
+            }
+            tx.emit(
+                "resident.arrived",
+                {"actor_id": actor["id"], **actor["activity"]},
+                entity_refs=(actor["id"], leg["destination_id"]),
+            )
 
     def activity(tx, proposal, params):
         actor = actor_for(tx, proposal)
@@ -597,7 +723,10 @@ def register_residents(engine, city: CityMap, settings: ResidentSettings) -> Non
                 "satisfaction": actor["satisfaction"],
                 "prior_count": len(previous),
             },
-            location={"node_id": actor["node_id"], "position": copy.deepcopy(actor["position"])},
+            location={
+                "node_id": actor["node_id"],
+                "position": resident_position(city, tx.state, actor["id"], tx.state.sim_time),
+            },
             known_ids=(complaint_id, actor["id"]),
         )
         tx.state.entities[complaint_id]["report_id"] = report_id
@@ -608,6 +737,9 @@ def register_residents(engine, city: CityMap, settings: ResidentSettings) -> Non
         )
 
     def announce(tx, actor, process):
+        origin = Point.model_validate(
+            resident_position(city, tx.state, actor["id"], tx.state.sim_time)
+        )
         recipients = [
             other["id"]
             for other in tx.state.entities.values()
@@ -615,7 +747,10 @@ def register_residents(engine, city: CityMap, settings: ResidentSettings) -> Non
             and not other.get("removed")
             and other.get("available") is True
             and distance(
-                Point.model_validate(actor["position"]), Point.model_validate(other["position"])
+                origin,
+                Point.model_validate(
+                    resident_position(city, tx.state, other["id"], tx.state.sim_time)
+                ),
             )
             <= settings.organizing_radius_meters
         ]
@@ -847,8 +982,9 @@ def register_residents(engine, city: CityMap, settings: ResidentSettings) -> Non
         ]
         if (
             living
-            and len(active) < max(1, len(living) // 10)
-            and tx.state.random("residents.daily-incidence.v1") < 0.7
+            and len(active) < max(1, len(living) // settings.daily_incident_residents_per_case)
+            and tx.state.random("residents.daily-incidence.v1")
+            < settings.daily_incident_probability
         ):
             actor_id = living[int(tx.state.random("residents.incident-location.v1") * len(living))]
             actor = tx.state.entities[actor_id]
@@ -866,7 +1002,7 @@ def register_residents(engine, city: CityMap, settings: ResidentSettings) -> Non
                 category=category,
                 severity=1 + int(tx.state.random("residents.incident-severity.v1") * 3),
                 node_id=actor["node_id"],
-                position=copy.deepcopy(actor["position"]),
+                position=resident_position(city, tx.state, actor_id, tx.state.sim_time),
                 visible_symptoms=symptoms,
                 origin="resident_daily",
                 status="active",
@@ -879,7 +1015,11 @@ def register_residents(engine, city: CityMap, settings: ResidentSettings) -> Non
                 entity_refs=(incident_id, actor_id),
             )
         tx.schedule(
-            tx.state.sim_time + 86400, 3, "resident.daily_incident", {}, "26:daily-incidents"
+            tx.state.sim_time + settings.daily_incident_interval_seconds,
+            3,
+            "resident.daily_incident",
+            {},
+            "26:daily-incidents",
         )
 
     def tick(tx, payload):
@@ -1024,6 +1164,7 @@ def register_residents(engine, city: CityMap, settings: ResidentSettings) -> Non
             now + settings.cadence_seconds, 3, "resident.tick", payload, f"30:{actor['id']}"
         )
 
+    engine.state_change_hooks.append(check_travel)
     engine.register("resident.tick", tick)
     engine.register("resident.arrive", arrive)
     engine.register("resident.economy", economy)
