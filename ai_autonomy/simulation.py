@@ -7,13 +7,11 @@ import platform
 import uuid
 from pathlib import Path
 
-from .actions import NoActionParameters
+from .actions import register_no_action
 from .audit import AuditWriter, MemoryAudit
 from .city import populate_city
 from .engine import Engine
-from .geography import CityMap, load_map
 from .observations import register_observations
-from .runtime import ResidentScenario
 
 
 def source_build() -> str:
@@ -25,99 +23,80 @@ def source_build() -> str:
     return source.hexdigest()
 
 
-def create_resident_simulation(
-    scenario: ResidentScenario | None = None,
-    *,
-    city: CityMap | None = None,
-    audit_directory: str | Path | None = None,
-    run_id: str | None = None,
-) -> Engine:
-    """M3 development scenario; live LLM integration is explicitly a later gate."""
-    from .residents import initialize_residents, register_residents
+async def create_simulation(
+    manifest=None, *, audit_directory=None, run_id=None, observation_filter=None, expected_hash=None
+):
+    """Start a durable live run from the exact file revision verified before initialization."""
+    from .run_manifest import load_manifest
 
-    scenario = scenario or ResidentScenario()
-    # Revalidate even caller-created instances; unchecked model_copy is not admission.
-    scenario = ResidentScenario.model_validate_json(scenario.model_dump_json())
-    city = city or load_map()
-    if (scenario.map_id, scenario.map_version) != (city.map_id, city.map_version):
-        raise ValueError("scenario and map identities/versions do not match")
-    run_id = run_id or uuid.uuid4().hex
-    metadata = {
-        "engine_build": source_build(),
-        "python_version": platform.python_version(),
-        "configuration": scenario.model_dump(mode="json"),
-        "map": city.model_dump(mode="json"),
-        "synthetic": True,
-        "integration_stage": "M3; LLM residents await live M7 integration",
-    }
-    audit = (
-        AuditWriter(run_id, audit_directory, metadata)
-        if audit_directory is not None
-        else MemoryAudit(run_id, metadata)
+    inputs = load_manifest(manifest)
+    return await _start_inputs(
+        inputs,
+        audit_directory=audit_directory,
+        run_id=run_id,
+        observation_filter=observation_filter,
+        expected_hash=expected_hash,
     )
-    engine = Engine(
-        seed=scenario.seed, horizon=scenario.horizon_seconds, run_id=run_id, audit=audit
-    )
-    engine.registry.register(
-        "no_action",
-        {"resident", "mayor"},
-        NoActionParameters,
-        lambda tx, proposal, parameters: tx.emit(
-            "decision.no_action",
-            {"deliberate": True},
-            source=proposal.actor_id,
-            correlation_id=proposal.decision_id,
-        ),
-    )
-    register_observations(engine, city)
-    register_residents(engine, city, scenario.residents)
 
-    def initialize(tx):
-        populate_city(tx, city)
-        initialize_residents(tx, city, scenario.residents)
 
-    engine.initialize(initialize)
-    engine.start()
+async def create_resident_simulation(manifest=None, **options):
+    """Compatibility name for the file-backed live factory."""
+    return await create_simulation(manifest, **options)
+
+
+async def _start_inputs(
+    inputs, *, audit_directory=None, run_id=None, observation_filter=None, expected_hash=None
+):
+    from .hook_binding import bind
+    from .inference import verify_models
+
+    if expected_hash is not None and expected_hash != inputs.revision_sha256:
+        raise ValueError(f"{inputs.path}: reviewed revision changed; reload the manifest")
+    binding = bind(observation_filter)
+    owns_binding = inputs.filter["mode"] == "file" and binding is None
+    if owns_binding:
+        binding = inputs.open_file_binding()
+    try:
+        inputs.check_binding(binding.identity if binding is not None else None)
+        verification = await verify_models(
+            inputs.configuration.inference,
+            resident_active=inputs.configuration.residents.llm_count > 0,
+        )
+        run_id = run_id or uuid.uuid4().hex
+        engine = _compose_simulation(
+            inputs,
+            verification=verification,
+            audit_directory=audit_directory
+            if audit_directory is not None
+            else Path("runs") / run_id,
+            run_id=run_id,
+            binding=binding,
+        )
+    except BaseException:
+        if owns_binding:
+            binding.close()
+        raise
+    engine.owned_filter = binding if owns_binding else None
     return engine
 
 
-def create_simulation(
-    configuration=None,
-    *,
-    city=None,
-    audit_directory=None,
-    run_id=None,
-    observation_filter=None,
-    _replay_outcomes=None,
+def _compose_simulation(
+    inputs, *, verification, run_id, audit_directory=None, binding=None, _replay_outcomes=None
 ):
-    """Compose the complete headless city; HTTP and renderer are optional clients.
-
-    The returned inference service is initialized for identical live/replay
-    provenance. Only its live runner opens transport; replay calls ingest.
-    """
+    """Compose frozen inputs using preflight evidence or the same recorded evidence on replay."""
     from .civic import register_civic
     from .dispatch import initialize_dispatch, register_dispatch
     from .finance import fiscal_report, initialize_finance, register_finance
     from .government import register_government
-    from .hazards import initialize_hazards, register_hazards, schedule_hazard, validate_hazard_area
-    from .hook_binding import bind
+    from .hazards import initialize_hazards, register_hazards, schedule_hazard
     from .hook_evidence import CONTRACT
     from .inference import InferenceService
     from .infrastructure import initialize_infrastructure, register_infrastructure
     from .projects import register_projects
     from .residents import initialize_residents, register_residents
-    from .scenario import RunConfig
 
-    configuration = configuration or RunConfig()
-    configuration = RunConfig.model_validate_json(configuration.model_dump_json())
-    city = city or configuration.map_data or load_map()
-    city = CityMap.model_validate_json(city.model_dump_json())
-    if (configuration.map_id, configuration.map_version) != (city.map_id, city.map_version):
-        raise ValueError("configuration and map identities/versions do not match")
-    for command in configuration.scheduled_hazards:
-        validate_hazard_area(command, city)
-    run_id = run_id or uuid.uuid4().hex
-    binding = bind(observation_filter) if observation_filter is not None else None
+    configuration = inputs.configuration
+    city = inputs.city
     binding_id = (
         _replay_outcomes.binding
         if _replay_outcomes is not None
@@ -125,8 +104,11 @@ def create_simulation(
         if binding is not None
         else None
     )
+    build = source_build()
+    commitment = inputs.commitment(build, binding_id, verification)
     metadata = {
-        "engine_build": source_build(),
+        "engine_build": build,
+        "run_inputs": commitment,
         "python_version": platform.python_version(),
         "configuration": configuration.model_dump(mode="json"),
         "map": city.model_dump(mode="json"),
@@ -139,57 +121,57 @@ def create_simulation(
         if audit_directory is not None
         else MemoryAudit(run_id, metadata)
     )
-    engine = Engine(
-        seed=configuration.seed, horizon=configuration.horizon_seconds, run_id=run_id, audit=audit
-    )
-    engine.registry.register(
-        "no_action",
-        {"resident", "mayor"},
-        NoActionParameters,
-        lambda tx, proposal, parameters: tx.emit(
-            "decision.no_action",
-            {"deliberate": True},
-            source=proposal.actor_id,
-            correlation_id=proposal.decision_id,
-        ),
-    )
-    register_observations(engine, city)
-    register_residents(engine, city, configuration.residents)
-    register_dispatch(engine, city, configuration.services)
-    register_finance(engine, configuration.finance)
-    register_government(engine, configuration.government, configuration.finance)
-    register_projects(engine, configuration.projects)
-    register_infrastructure(engine, city, configuration.infrastructure)
-    register_hazards(engine, city, configuration.hazards)
-    register_civic(engine, configuration.civic)
-
-    def initialize(tx):
-        populate_city(tx, city)
-        initialize_residents(tx, city, configuration.residents)
-        initialize_dispatch(tx, city, configuration.services)
-        initialize_finance(tx, configuration.finance)
-        initialize_infrastructure(tx, city, configuration.infrastructure)
-        engine.infrastructure_refresh(tx)
-        initialize_hazards(tx, configuration.hazards)
-        for command in configuration.scheduled_hazards:
-            schedule_hazard(tx, command)
-        fiscal_report(tx, configuration.finance, "initial_fiscal_records")
-        tx.state.data["civic_settings"] = configuration.civic.model_dump(mode="json")
-
-    engine.initialize(initialize)
-    service = InferenceService(
-        engine,
-        configuration.inference,
-        city=city,
-        binding=binding,
-        replay_outcomes=_replay_outcomes,
-    )
+    service = None
     try:
+        if audit_directory is not None:
+            inputs.archive(audit.directory)
+        engine = Engine(
+            seed=configuration.seed,
+            horizon=configuration.horizon_seconds,
+            run_id=run_id,
+            audit=audit,
+        )
+        register_no_action(engine.registry)
+        register_observations(engine, city)
+        register_residents(engine, city, configuration.residents)
+        register_dispatch(engine, city, configuration.services)
+        register_finance(engine, configuration.finance)
+        register_government(engine, configuration.government, configuration.finance)
+        register_projects(engine, configuration.projects)
+        register_infrastructure(engine, city, configuration.infrastructure)
+        register_hazards(engine, city, configuration.hazards)
+        register_civic(engine, configuration.civic)
+
+        def initialize(tx):
+            tx.emit("run.inputs_committed", commitment)
+            populate_city(tx, city)
+            initialize_residents(tx, city, configuration.residents)
+            initialize_dispatch(tx, city, configuration.services)
+            initialize_finance(tx, configuration.finance)
+            initialize_infrastructure(tx, city, configuration.infrastructure)
+            engine.infrastructure_refresh(tx)
+            initialize_hazards(tx, configuration.hazards)
+            for command in configuration.scheduled_hazards:
+                schedule_hazard(tx, command)
+            fiscal_report(tx, configuration.finance, "initial_fiscal_records")
+            tx.state.data["civic_settings"] = configuration.civic.model_dump(mode="json")
+
+        engine.initialize(initialize)
+        service = InferenceService(
+            engine,
+            configuration.inference,
+            city=city,
+            binding=binding,
+            replay_outcomes=_replay_outcomes,
+            prompts=inputs.prompts,
+            verification=verification,
+        )
         service.initialize()
         engine.start()
     except BaseException:
         try:
-            service.release_hooks()
+            if service is not None:
+                service.release_hooks()
         finally:
             audit.close()
         raise
@@ -202,11 +184,14 @@ def create_simulation(
 async def close_run(engine):
     """Drain transports and actor bindings, then close the audit even on error."""
     import sys
-    from contextlib import closing
+    from contextlib import ExitStack
 
     primary = sys.exception()
     try:
-        with closing(engine.audit):
+        with ExitStack() as cleanup:
+            if getattr(engine, "owned_filter", None) is not None:
+                cleanup.callback(engine.owned_filter.close)
+            cleanup.callback(engine.audit.close)
             await engine.inference_service.close()
     except Exception as exc:
         if primary is None:
