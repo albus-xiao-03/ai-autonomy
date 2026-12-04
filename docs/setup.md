@@ -9,23 +9,21 @@ When switching Python minors, choose a fresh venv directory.
 ```sh
 python3.15 -m venv .venv
 . .venv/bin/activate
-python start.py
+python start.py --manifest scenarios/boston-run.toml
 ```
 
 The launcher verifies or installs the hash-locked runtime with the selected
 interpreter, installs the locked frontend dependencies and builds the production
 client. Open the reported browser URL (default `http://127.0.0.1:8000`).
 Use **New run** to configure the seed, map, population, roles and horizon.
-Setup can open with Ollama offline. Submission checks each configured LLM
-role's model and digest. Model installation, pulls and service configuration
+Setup and prompt previews work offline. Submission verifies the mayor and, when LLM residents are present, the resident model and digest. Model installation, pulls and service configuration
 are separate operator steps. The measured R1 CPU profile requires the Ollama
 cache setting below. [Reference capacity](capacity-r1.md)
 
 An absolute interpreter and launcher work from any directory:
 
 ```sh
-/path/to/venv/bin/python /path/to/checkout/start.py --port 8100 --output ./runs
-/path/to/venv/bin/python /path/to/checkout/start.py --experiment experiment.toml
+/path/to/venv/bin/python /path/to/checkout/start.py --manifest ./my-city.toml --port 8100 --output ./runs
 ```
 
 The default output is `runs/` in the launcher's checkout. Explicit output and
@@ -45,12 +43,13 @@ Install the locked runtime and run the module from the repository root:
 
 ```sh
 python -m pip install --only-binary=:all: --require-hashes -r requirements.txt
-python -m ai_autonomy validate scenarios/boston-default-v1.json
-python -m ai_autonomy run --profile scenarios/boston-default-v1.json --output runs
+python -m ai_autonomy validate scenarios/boston-run.toml
+python -m ai_autonomy check-prompts --manifest scenarios/boston-run.toml
+python -m ai_autonomy run --manifest scenarios/boston-run.toml --output runs
 python -m ai_autonomy replay runs/RUN_ID
 python -m ai_autonomy export runs/RUN_ID runs/RUN_ID-analysis
 python -m ai_autonomy export runs/RUN_ID runs/RUN_ID-omitted --omit-prompts
-python -m ai_autonomy serve --host 127.0.0.1 --port 8000
+python -m ai_autonomy serve --manifest scenarios/boston-run.toml --host 127.0.0.1 --port 8000
 ```
 
 For a direct command from another directory, set `PYTHONPATH` to the absolute
