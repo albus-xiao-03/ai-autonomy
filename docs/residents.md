@@ -36,13 +36,25 @@ checks. Work and shopping require an accessible, available, nonremoved commercia
 building at the current access node. Normal rules walk home to rest or to a
 permitted static commercial site; they do not teleport to an activity.
 
-Movement uses current blocked roads and route costs. Every segment and building
-approach takes at least one simulated second at the configured speed (default
-1.4 meters/second). Road travel multipliers affect duration. The engine records
-authoritative departure/arrival points and times for renderer interpolation.
-Road closure, unavailable/injured actors and inaccessible/destroyed destinations
-interrupt or reject travel. Reaching an access node is distinct from completing
-the final building approach. Civic actions reject residents still traveling.
+A move uses the resident's current physical point, the site's mapped approach and
+the current walkable graph. A journey commits one oriented leg at a time, from
+building to street, along each routed edge, then from street to building.
+`resident.leg_started` records the journey and leg IDs, vertices, destination,
+departure and arrival times. The duration includes delays on the physical road.
+Compact maps use their endpoint segments and straight building approaches.
+
+`resident_position(city, state, resident_id, sim_time)` returns the point at the
+elapsed fraction of the leg's arc length. The last visited routing node is a
+separate field. Direct exposure, local witness distance, incident creation at a
+resident, presentation snapshots and inspection use boundary-time positions.
+`scenario.hazards.witness_radius_meters` controls resident witness range. A
+positive exposure appears in the privileged `hazard.resident_exposure` record.
+Reports reach actors through the usual detection and delayed delivery path.
+
+When an active segment closes or a traveler becomes unavailable, the engine
+stores their point at that boundary and invalidates the queued arrival. A new
+move can take an accessible remainder of that same road or approach. While
+every exit is blocked, the resident stays at the stored point.
 
 A separate economic schedule runs every 86,400 seconds by default, independently
 of decision cadence. Each living household receives 20,000 cents of recurring
