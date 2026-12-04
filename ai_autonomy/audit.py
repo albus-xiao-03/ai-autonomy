@@ -604,10 +604,11 @@ def read_events(directory: str | Path, *, require_complete: bool = True) -> list
                 raise ValueError("summary digest mismatch")
             state = summary.get("state")
             world = isinstance(state, dict) and isinstance(state.get("data"), dict)
-            if "hook_contract" in manifest["metadata"] and (
-                not world or "state_digest" not in summary
-            ):
-                raise ValueError("missing final state or digest for hook audit")
+            requires_world = "hook_contract" in manifest["metadata"] or any(
+                event["event_type"] == "run.inputs_committed" for event in records
+            )
+            if requires_world and (not world or "state_digest" not in summary):
+                raise ValueError("missing final state or digest for recorded simulation")
             if world:
                 if (
                     digest(state) != summary.get("state_digest")
