@@ -64,6 +64,20 @@ class NoActionParameters(ActionParameters):
     """A deliberate no-action has no invented fallback payload."""
 
 
+def register_no_action(registry):
+    def no_action(tx, proposal, parameters):
+        if proposal.targets:
+            raise ActionRejected("unexpected_target", "no_action requires empty targets")
+        tx.emit(
+            "decision.no_action",
+            {"deliberate": True},
+            source=proposal.actor_id,
+            correlation_id=proposal.decision_id,
+        )
+
+    registry.register("no_action", {"resident", "mayor"}, NoActionParameters, no_action)
+
+
 class ActionProposal(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, frozen=True, hide_input_in_errors=True)
 
