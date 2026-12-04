@@ -25,7 +25,7 @@ from .hazards import HazardCommand, inject_hazard
 from .hook_binding import HookError, bind
 from .inference import run_live
 from .input_evidence import INPUT_FILES
-from .movement import resident_position
+from .movement import leg_position, resident_position
 from .observations import query_records
 from .runtime import PositiveFloat, Settings
 from .setup_revisions import Reviewed, RevisionEdit, SetupRevisions
@@ -63,6 +63,8 @@ def presented_entity(engine, state, entity):
     result = copy.deepcopy(entity)
     if entity["kind"] == "resident":
         result["position"] = resident_position(engine.city, state, entity["id"], state.sim_time)
+    elif entity["kind"] == "unit" and (entity.get("journey") or {}).get("geometry"):
+        result["position"] = leg_position(entity["journey"], state.sim_time)
     return result
 
 
