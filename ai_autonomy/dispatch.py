@@ -400,34 +400,41 @@ def register_dispatch(engine, city: CityMap, settings: ServiceSettings) -> None:
         """Follow the recorded entrance or a street subline to a reported meter position."""
         start = node_positions[node].model_dump()
         if position is None or position == start:
-            return [start]
+            return [start], None, None
         paths = []
         for item in state.entities.values():
-            if (
-                item["kind"] == "building"
-                and item.get("node_id") == node
-                and not item.get("removed")
-                and item.get("access", True)
-            ):
-                paths.append(approach_geometry(city, item)[::-1])
+            if item["kind"] == "building" and item.get("node_id") == node:
+                paths.append(
+                    (
+                        approach_geometry(city, item)[::-1],
+                        None,
+                        item["id"],
+                        not item.get("removed") and item.get("access", True),
+                    )
+                )
         closed = blocked_roads(state)
         for road in city.roads:
-            if node in (road.start, road.end) and road.id not in closed:
-                paths.append(road_geometry(city, road, node))
+            if node in (road.start, road.end):
+                paths.append(
+                    (road_geometry(city, road, node), road.id, None, road.id not in closed)
+                )
         point = parcels.coordinate(position)
-        for path in paths:
+        matched = False
+        for path, road_id, site_id, accessible in paths:
             for idx, (a, b) in enumerate(itertools.pairwise(path)):
                 if (
                     planar.point_distance(point, parcels.coordinate(a), parcels.coordinate(b))
                     <= 1e-7
                 ):
-                    return [*path[: idx + 1], dict(position)]
+                    matched = True
+                    if accessible:
+                        return [*path[: idx + 1], dict(position)], road_id, site_id
         direct = (parcels.coordinate(start), point)
-        if any(
+        if matched or any(
             planar.path_conflicts(solid, direct) for solid in parcels.current_solids(city, state)
         ):
-            return []
-        return [start, dict(position)]
+            return [], None, None
+        return [start, dict(position)], None, None
 
     def ready_routes(tx, case, service):
         if case["node_id"] not in node_positions or not tx.state.data.get(
@@ -455,21 +462,27 @@ def register_dispatch(engine, city: CityMap, settings: ServiceSettings) -> None:
                 for field in ("available", "power", "communications", "access")
             ):
                 continue
+            costs = route_costs(tx.state)
             route = shortest_route(
                 city,
                 unit["node_id"],
                 case["node_id"],
                 blocked_roads(tx.state),
-                edge_multipliers=route_costs(tx.state),
+                edge_multipliers=costs,
             )
             if route is not None:
                 cost = route[1]
                 if isinstance(city, DetailedCityMap):
-                    departure = access_path(tx.state, unit["node_id"], unit["position"])
-                    arrival = access_path(tx.state, case["node_id"], case.get("position"))
+                    departure, departing_road, _ = access_path(
+                        tx.state, unit["node_id"], unit["position"]
+                    )
+                    arrival, arriving_road, _ = access_path(
+                        tx.state, case["node_id"], case.get("position")
+                    )
                     if not departure or not arrival:
                         continue
-                    cost += path_length(departure) + path_length(arrival)
+                    cost += path_length(departure) * costs.get(departing_road, 1.0)
+                    cost += path_length(arrival) * costs.get(arriving_road, 1.0)
                 options.append((cost, uid, route[0]))
         return sorted(options)
 
@@ -601,13 +614,16 @@ def register_dispatch(engine, city: CityMap, settings: ServiceSettings) -> None:
         journey = unit["journey"]
         detailed = isinstance(city, DetailedCityMap)
         if detailed and unit["position"] != node_positions[unit["node_id"]].model_dump():
-            geometry = access_path(tx.state, unit["node_id"], unit["position"])[::-1]
+            outward, road_id, site_id = access_path(tx.state, unit["node_id"], unit["position"])
+            geometry = outward[::-1]
             if not geometry:
                 release(tx, unit, "access_closed")
                 return
-            duration = max(1, math.ceil(path_length(geometry) / settings.travel_meters_per_second))
+            cost = path_length(geometry) * route_costs(tx.state).get(road_id, 1.0)
+            duration = max(1, math.ceil(cost / settings.travel_meters_per_second))
             journey.update(
-                road_id=None,
+                road_id=road_id,
+                site_id=site_id,
                 final=False,
                 departing_site=True,
                 to_position=geometry[-1],
@@ -620,15 +636,19 @@ def register_dispatch(engine, city: CityMap, settings: ServiceSettings) -> None:
                 else node_positions[case["node_id"]]
             )
             length = distance(Point.model_validate(unit["position"]), point)
+            road_id = None
             if detailed:
-                geometry = access_path(tx.state, case["node_id"], point.model_dump())
+                geometry, road_id, site_id = access_path(
+                    tx.state, case["node_id"], point.model_dump()
+                )
                 if not geometry:
                     release(tx, unit, "access_closed")
                     return
                 journey["geometry"] = geometry
-                length = path_length(geometry)
+                journey["site_id"] = site_id
+                length = path_length(geometry) * route_costs(tx.state).get(road_id, 1.0)
             duration = max(1, math.ceil(length / settings.travel_meters_per_second))
-            journey.update(road_id=None, final=True, to_position=point.model_dump())
+            journey.update(road_id=road_id, final=True, to_position=point.model_dump())
         else:
             next_node = journey["remaining_nodes"][0]
             road = road_lookup[frozenset((unit["node_id"], next_node))]
@@ -638,6 +658,7 @@ def register_dispatch(engine, city: CityMap, settings: ServiceSettings) -> None:
             multiplier = route_costs(tx.state).get(road.id, 1.0)
             if detailed:
                 journey["geometry"] = road_geometry(city, road, unit["node_id"])
+                journey["site_id"] = None
             length = road.length_meters + distance(
                 Point.model_validate(unit["position"]), node_positions[unit["node_id"]]
             )
@@ -756,6 +777,10 @@ def register_dispatch(engine, city: CityMap, settings: ServiceSettings) -> None:
             or _required_capability(case, unit["service"]) not in unit.get("capabilities", [])
             or unit.get("removed")
             or journey.get("road_id") in blocked_roads(tx.state)
+            or (
+                journey.get("site_id")
+                and not tx.state.entities[journey["site_id"]].get("access", True)
+            )
             or case["status"] in {"closed", "canceled"}
         ):
             release(tx, unit, "travel_interrupted")
