@@ -9,8 +9,9 @@ from typing import Annotated, Literal
 from pydantic import Field, model_validator
 
 from .audit import digest
-from .geography import CityMap, Point
+from .geography import CityMap, Point, map_envelope
 from .infrastructure import add_damage
+from .movement import point_along, resident_position, road_geometry
 from .observations import detect_incident
 from .runtime import Settings
 
@@ -48,6 +49,7 @@ class HazardSettings(Settings):
     maximum_duration_seconds: Annotated[int, Field(gt=0, le=2_592_000)] = 900
     minimum_radius_meters: Annotated[float, Field(gt=0, le=10_000, allow_inf_nan=False)] = 200.0
     maximum_radius_meters: Annotated[float, Field(gt=0, le=10_000, allow_inf_nan=False)] = 700.0
+    witness_radius_meters: Annotated[float, Field(gt=0, allow_inf_nan=False)] = 120.0
     report_delay_seconds: Annotated[int, Field(gt=0)] = 5
 
     @model_validator(mode="after")
@@ -61,11 +63,7 @@ class HazardSettings(Settings):
 
 def validate_hazard_area(command: HazardCommand, city: CityMap) -> None:
     """Admission validates the actual map envelope, never entity-target powers."""
-    positions = [item.position for item in (*city.nodes, *city.buildings)]
-    if not (
-        min(p.x for p in positions) <= command.center.x <= max(p.x for p in positions)
-        and min(p.z for p in positions) <= command.center.z <= max(p.z for p in positions)
-    ):
+    if not map_envelope(city).covers(command.center):
         raise ValueError("hazard center lies outside the map envelope")
 
 
@@ -131,21 +129,21 @@ def register_hazards(engine, city: CityMap, settings: HazardSettings) -> None:
     engine.hazard_city = city
     nodes = {node.id: node.position.model_dump() for node in city.nodes}
     road_centers = {
-        road.id: {
-            axis: (nodes[road.start][axis] + nodes[road.end][axis]) / 2 for axis in ("x", "z")
-        }
+        road.id: point_along(road_geometry(city, road, road.start), 0.5)
         for road in city.roads
     }
 
-    def position(entity):
+    def position(state, entity):
+        if entity["kind"] == "resident":
+            return resident_position(city, state, entity["id"], state.sim_time)
         return (
             entity.get("position")
             or road_centers.get(entity.get("map_id"))
             or nodes.get(entity.get("node_id"))
         )
 
-    def exposure(entity, hazard):
-        point = position(entity)
+    def exposure(state, entity, hazard):
+        point = position(state, entity)
         if point is None:
             return 0.0
         center = hazard["center"]
@@ -187,7 +185,7 @@ def register_hazards(engine, city: CityMap, settings: HazardSettings) -> None:
             severity=max(1, min(3, math.ceil(hazard["severity"] * 3))),
             status="active",
             node_id=target["node_id"],
-            position=copy.deepcopy(target["position"]),
+            position=position(tx.state, target),
             visible_symptoms=symptoms,
             engine_cause=hazard["engine_cause"],
             injection_origin=hazard["origin"],
@@ -219,7 +217,7 @@ def register_hazards(engine, city: CityMap, settings: HazardSettings) -> None:
                 "unit",
             }:
                 continue
-            level = exposure(entity, hazard)
+            level = exposure(tx.state, entity, hazard)
             if level <= 0:
                 continue
             exposed.append(entity["id"])
@@ -273,12 +271,15 @@ def register_hazards(engine, city: CityMap, settings: HazardSettings) -> None:
         kind = hazard["hazard_kind"]
         resilience = min(0.5, max(0, tx.state.data.get("resilience_points", 0)) / 100)
         incident_ids = []
+        resident_exposure = {}
         for entity in list(tx.state.entities.values()):
             if entity.get("removed"):
                 continue
-            level = exposure(entity, hazard)
+            level = exposure(tx.state, entity, hazard)
             if level <= 0:
                 continue
+            if entity["kind"] == "resident":
+                resident_exposure[entity["id"]] = level
             protected = level * (1 - resilience)
             if entity["kind"] == "building":
                 amount = 0.0
@@ -357,6 +358,12 @@ def register_hazards(engine, city: CityMap, settings: HazardSettings) -> None:
                             )
                         )
                         hazard["injury_report_created"] = True
+        hazard["exposed_ids"] = sorted([*hazard["exposed_ids"], *resident_exposure])
+        tx.emit(
+            "hazard.resident_exposure",
+            {"hazard_id": hazard["id"], "levels": resident_exposure},
+            entity_refs=(hazard["id"], *resident_exposure),
+        )
         return incident_ids
 
     def fail_utility(tx, hazard):
@@ -364,12 +371,12 @@ def register_hazards(engine, city: CityMap, settings: HazardSettings) -> None:
         candidates = [
             e
             for e in tx.state.entities.values()
-            if e["kind"] == "building" and not e.get("removed") and exposure(e, hazard) > 0
+            if e["kind"] == "building" and not e.get("removed") and exposure(tx.state, e, hazard) > 0
         ]
         preferred = [e for e in candidates if e.get("building_type") == service]
         if not candidates:
             return []
-        target = min(preferred or candidates, key=lambda e: (-exposure(e, hazard), e["id"]))
+        target = min(preferred or candidates, key=lambda e: (-exposure(tx.state, e, hazard), e["id"]))
         target.setdefault("persistent_faults", {})[hazard["id"]] = {service + "_failed": True}
         hazard["failure_target_id"] = target["id"]
         return [
