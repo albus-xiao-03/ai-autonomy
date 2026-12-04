@@ -672,3 +672,70 @@ def verify_decisions(rows, entities, links, analysis, full):
     for role, stats in participation["roles"].items():
         total = sum((count for actor, count in counts.items() if roles[actor] == role), Counter())
         check(stats, total, role, (req for req in requests.values() if req["role"] == role))
+
+
+def verify_role_inputs(rows, committed):
+    """Check the joins that survive prompt omission, including roles with zero attempts."""
+    from .ollama import check_provider
+
+    roles = committed["roles"]
+    if set(roles) != {"mayor", "resident"}:
+        raise ValueError("export requires a binding for both roles")
+    assets = {"map": committed["map"], **roles}
+    revision = digest(
+        {
+            "format_version": committed["schema_version"],
+            "configuration_sha256": committed["configuration_sha256"],
+            "references": {key: value["reference"] for key, value in assets.items()},
+            "sha256": {
+                "toml": committed["toml_sha256"],
+                **{key: value["sha256"] for key, value in assets.items()},
+            },
+        }
+    )
+    if revision != committed["revision_sha256"]:
+        raise ValueError("role or map references differ from the frozen revision")
+    for role, binding in roles.items():
+        proof = binding["verification"]
+        if (
+            proof["endpoint"] != binding["endpoint"]
+            or proof["model"] != binding["model"]
+            or proof["digest"] != binding["model_digest"]
+        ):
+            raise ValueError(f"{role} model selection differs from preflight")
+        if proof["status"] == "unprobed":
+            if role == "mayor" or proof["catalog"]:
+                raise ValueError(f"{role} verification status contradicts preflight")
+        elif proof["catalog"].get(proof["model"]) != proof["digest"] or set(
+            proof["catalog"].values()
+        ) != {proof["digest"]}:
+            raise ValueError(f"{role} catalog does not prove its selected model")
+    for row in rows:
+        binding = roles[row["role"]]
+        req = row["later_outcomes"]["inference_disposition"]
+        if req and binding["verification"]["status"] != "verified":
+            raise ValueError(f"unprobed role admitted for inference: {row['snapshot_id']}")
+        for attempt in row["model_attempts"]:
+            if (
+                attempt["instruction_sha256"] != binding["sha256"]
+                or attempt["model"] != binding["model"]
+                or attempt["endpoint"] != binding["endpoint"]
+                or attempt["model_digest"] != binding["model_digest"]
+                or attempt["messages"] is not None
+                and text_digest(attempt["messages"][0]["content"]) != binding["sha256"]
+            ):
+                raise ValueError(f"attempt differs from role binding: {row['snapshot_id']}")
+            result = req["attempts"][attempt["attempt"] - 1]
+            if result["outcome"] in {"response", "transport_error"}:
+                check_provider(
+                    binding["verification"],
+                    {
+                        "kind": result["outcome"],
+                        "provider": result["provider"],
+                        "cause": result.get("transport_cause"),
+                    },
+                )
+                if result["outcome"] == "response" and any(
+                    response["provider"] != result["provider"] for response in attempt["responses"]
+                ):
+                    raise ValueError("provider mismatch in reply and attempt result")
