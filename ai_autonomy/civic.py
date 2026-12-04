@@ -353,6 +353,7 @@ def register_civic(engine, settings: CivicSettings) -> None:
             )
             notify(tx, process)
 
-    engine.state_change_hooks.append(update)
+    # Publish civic access changes before residents check their active approaches.
+    engine.state_change_hooks.insert(0, update)
     engine.removal_evaluators.append(causes)
     engine.register("civic.deadline", deadline)
