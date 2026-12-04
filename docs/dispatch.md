@@ -180,3 +180,11 @@ These are M4 component choices and evidence. Cause-based authority recovery and
 fiscal operating constraints integrate at M5; full hazard/server dependence and
 funded utility restoration integrate at M6; live mayor inference integrates at
 M7. AT-06d and complete end-to-end acceptance remain assigned to those gates.
+
+On the detailed Copley map, route selection includes the length of both access
+approaches. An en-route unit commits each oriented street polyline and its
+departure/arrival times in its journey. At an active building it follows the
+same anchor-to-node approach as a resident. A report on a street subsegment
+uses that subsegment from the reported node. Unobstructed off-street reports
+can be reached by a direct connector. Physical street closures and delays
+apply across split edges and their source aliases. [Copley geography](geography.md)
