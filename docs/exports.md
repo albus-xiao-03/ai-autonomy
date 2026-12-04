@@ -115,3 +115,22 @@ Owner evidence is under `.tmp/m10-exports-N5Dfh7yc/`; independent QA is under
 `.tmp/qa-full-FF1seQD8/exports-corrected/`. Temporary fixtures cover exact inputs,
 hidden later facts, tombstones, complete/omitted reconstruction, checksums,
 incomplete sources, destination preservation and finalization faults.
+
+## File-backed runs
+
+Version 3 bundles commit both role bindings, the reviewed revision, the map frame
+and digest, and the source initialization batch digest in the export manifest.
+Each submitted attempt identifies its endpoint, model, pool, instruction digest
+and serialized body digest. Completed attempts also record the model name
+reported by Ollama and the identity check outcome.
+
+A full bundle retains the exact TOML, map and both UTF-8 prompt files in
+`audit/inputs/`. The reader reopens those bytes, reconstructs the configuration
+and checks them against the first audit batch before deriving decisions.
+Shared prompt files still produce an independently verifiable binding for each
+role, including a configured role with no model requests. Run
+`python -m ai_autonomy replay EXPORT/audit` on the recording build.
+
+With `--omit-raw-prompts`, the reader verifies the source recording before
+derivation. The resulting bundle retains hashes and role-to-attempt joins.
+Checking the original bytes or replaying the city requires the full recording.
