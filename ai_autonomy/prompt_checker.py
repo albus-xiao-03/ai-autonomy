@@ -41,12 +41,112 @@ _OBLIGATIONS = {
     "conditional no_action": r"(?:when|if)[^.\n]{0,140}no_action[^.\n]{0,80}(?:offered|available)|no_action (?:when|if) (?:offered|available)",
     "empty no_action targets and parameters": r"no_action[^.\n]{0,110}empty targets and (?:empty )?parameters",
 }
-_CONTRADICTION = (
-    r"\b(?:emit|return|output|respond(?: with| in)?|write|provide|produce|include|append|add)"
-    r"\s+(?:(?:only|always|also|instead|plain|free|free-form|natural language|an?|the|json)\s+)*"
-    r"(?:prose|text|array|list of objects|(?:multiple|several|two|three|many) (?:json )?objects|explanation|markdown)\b"
+_OUTPUT_SUBJECT = (
+    r"(?:(?:the|your)\s+)?(?:(?:final|entire|whole)\s+)*(?:response|reply|output|answer)"
 )
-_NEGATION = re.compile(r"(?:\bdo not|\bdon't|\bnever|\bmust not|\bavoid)\s*$", re.IGNORECASE)
+_OUTPUT_VERB = (
+    r"(?:emit|return|output|respond(?:\s+(?:with|in))?|write|provide|produce|include|append|add)"
+)
+_INCOMPATIBLE_SHAPE = (
+    r"(?:(?:only|always|also|instead|plain|free|free-form|natural language|an?|the|json)\s+)*"
+    r"(?:prose|text|array|list of objects|(?:multiple|several|two|three|many|[2-9]\d*|1\d+) "
+    r"(?:json )?objects|explanation|markdown)\b"
+)
+_SHAPE_INSTRUCTION = re.compile(
+    rf"\b(?:(?P<subject>{_OUTPUT_SUBJECT})\s+(?:(?P<modal>must|shall|should|may|might|can|could)\s+"
+    rf"(?P<negated>(?:not|never)\s+)?(?:be|consist\s+of)|is|consists\s+of)|{_OUTPUT_VERB})"
+    rf"\s+{_INCOMPATIBLE_SHAPE}",
+    re.IGNORECASE,
+)
+_NEGATION = re.compile(
+    r"\b(?:do not|don['’]t|never|must not|mustn['’]t|should not|shouldn['’]t|cannot|can['’]t|avoid)"
+    r"\s+(?:(?:ever|also)\s+)?$",
+    re.IGNORECASE,
+)
+_GUARDED_CLAIM = re.compile(
+    r"\b(?:do not|don['’]t|never|avoid)\s+(?:say|saying|assume|assuming|claim|claiming|"
+    r"require|requiring|instruct|instructing)(?:\s+that)?\s*[\x22'“‘]?$",
+    re.IGNORECASE,
+)
+_NEGATED_REQUIRED = re.compile(
+    r"\b(?:do not|don['’]t|never|must not)\s+(?:return|use|include|output|emit)\s+"
+    r"(?:(?:one|a single|an?|the)\s+)?(?:json object|action_type|targets|parameters)\b",
+    re.IGNORECASE,
+)
+
+
+def _output_consistency(text):
+    failures, reviews = [], []
+    for statement in re.finditer(r"[^.!?;]+[.!?;]?", text):
+        clause = statement[0]
+        previous_end = None
+        guarded = False
+        for match in _SHAPE_INSTRUCTION.finditer(clause):
+            prefix = clause[: match.start()]
+            coordinated = previous_end is not None and re.fullmatch(
+                r"\s*,?\s*(?:and|or|nor)\s+", clause[previous_end : match.start()], re.IGNORECASE
+            )
+            guarded = bool(
+                match["negated"]
+                or _NEGATION.search(prefix)
+                or _GUARDED_CLAIM.search(prefix)
+                or (coordinated and guarded)
+            )
+            previous_end = match.end()
+            if guarded:
+                if re.search(r"\b(?:unless|except)\b", clause[match.end() :], re.IGNORECASE):
+                    reviews.append(clause.strip())
+                continue
+            # A field can legitimately contain an array or a text value.
+            suffix = clause[match.end() :]
+            if not match["subject"] and re.match(
+                r"(?:\s+of\s+(?:strings|objects|IDs))?\s+(?:in|for|as)\s+(?:the\s+)?(?:targets|parameters|action_type)\b",
+                suffix,
+                re.IGNORECASE,
+            ):
+                continue
+            # Quoted, hypothetical and permissive descriptions need a human reader.
+            lead = re.split(r"[,\n]", prefix)[-1].strip()
+            direct = all(
+                word
+                in {
+                    "please",
+                    "always",
+                    "instead",
+                    "then",
+                    "also",
+                    "and",
+                    "but",
+                    "you",
+                    "must",
+                    "shall",
+                    "should",
+                }
+                for word in lead.lower().split()
+            )
+            if (
+                clause.rstrip().endswith("?")
+                or (match["modal"] or "").lower() in {"may", "might", "can", "could"}
+                or (not direct and not coordinated)
+            ):
+                reviews.append(clause.strip())
+            else:
+                failures.append(match[0])
+        for match in _NEGATED_REQUIRED.finditer(clause):
+            if _GUARDED_CLAIM.search(clause[: match.start()]):
+                continue
+            # Only an unconditional prohibition clearly removes a required field.
+            # A restriction on which targets are permitted can satisfy the contract.
+            suffix = clause[match.end() :].strip(" .!?;")
+            if suffix or clause.rstrip().endswith("?"):
+                reviews.append(clause.strip())
+            else:
+                failures.append(match[0])
+    return {
+        "expectation": "consistent output instructions",
+        "result": "fail" if failures else "review" if reviews else "pass",
+        "excerpt": failures or reviews,
+    }
 
 
 def inspect_prompt(text):
@@ -76,27 +176,7 @@ def inspect_prompt(text):
                 "excerpt": match[0] if match else text[:140],
             }
         )
-    contradictions = [
-        m[0]
-        for m in re.finditer(_CONTRADICTION, text, re.IGNORECASE)
-        if not _NEGATION.search(text[: m.start()])
-    ]
-    contradictions.extend(
-        match[0]
-        for match in re.finditer(
-            r"\b(?:do not|don't|never|must not)\s+(?:return|use|include|output|emit)\s+"
-            r"(?:(?:one|a single|an?|the)\s+)?(?:json object|action_type|targets|parameters)\b",
-            text,
-            re.IGNORECASE,
-        )
-    )
-    checks.append(
-        {
-            "expectation": "consistent output instructions",
-            "result": "fail" if contradictions else "pass",
-            "excerpt": contradictions,
-        }
-    )
+    checks.append(_output_consistency(text))
     return checks
 
 
