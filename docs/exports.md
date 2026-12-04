@@ -133,4 +133,9 @@ role, including a configured role with no model requests. Run
 
 With `--omit-prompts`, the reader verifies the source recording before
 derivation. The resulting bundle retains hashes and role-to-attempt joins.
+`initialization.json` carries the original first batch of city initialization
+events and its commit header. The reader recomputes the event and commit
+digests and compares the role declarations and verification results with the
+committed input event, including roles with zero attempts. The initialization
+commit digest can also be compared with an independently retained source digest.
 Checking the original bytes or replaying the city requires the full recording.
