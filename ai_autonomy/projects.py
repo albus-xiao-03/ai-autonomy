@@ -4,8 +4,12 @@ from __future__ import annotations
 
 from typing import Literal
 
+from . import parcels, planar
 from .actions import ActionParameters, ActionRejected
+from .city import blocked_roads
 from .finance import available_funds, pay, release, reserve
+from .geography import DetailedCityMap, shortest_route
+from .movement import interrupt_travel, resident_position
 from .observations import create_report
 from .runtime import NonNegativeInt, PositiveInt, Settings
 
@@ -33,7 +37,7 @@ class CancelProjectParameters(ActionParameters):
     project_id: str
 
 
-def _clearance_residents(state, site):
+def _clearance_residents(state, site, city=None):
     """Separate households losing their home from people physically on the parcel."""
     residents = {
         entity["id"]: entity
@@ -45,14 +49,17 @@ def _clearance_residents(state, site):
         for resident_id in set(site.get("occupants", []))
         if resident_id in residents and residents[resident_id].get("home_id") == site["id"]
     )
-    inside = sorted(
-        resident_id
-        for resident_id, resident in residents.items()
-        if abs(resident["position"]["x"] - site["position"]["x"])
-        <= site.get("width_meters", 20) / 2
-        and abs(resident["position"]["z"] - site["position"]["z"])
-        <= site.get("depth_meters", 20) / 2
-    )
+    solids = parcels.site_solids(city, site)
+    inside = []
+    for resident_id, resident in residents.items():
+        point = (
+            resident_position(city, state, resident_id, state.sim_time)
+            if city
+            else resident["position"]
+        )
+        if any(planar.contains(solid, parcels.coordinate(point)) for solid in solids):
+            inside.append(resident_id)
+    inside.sort()
     return households, inside
 
 
@@ -100,7 +107,21 @@ def register_projects(engine, settings: ProjectSettings):
         if parameters.kind == "demolition" and site["kind"] != "building":
             raise ActionRejected("invalid_demolition", "demolition requires a building")
         construction_position = None
-        if parameters.kind == "construction":
+        placement = {}
+        city = getattr(engine, "city", None)
+        if parameters.kind == "construction" and isinstance(city, DetailedCityMap):
+            if any(
+                e.get("construction_site_id") == site["id"] and not e.get("removed")
+                for e in tx.state.entities.values()
+            ):
+                raise ActionRejected("parcel_occupied", "this site's annex parcel is occupied")
+            placement = parcels.choose_placement(city, tx.state, site)
+            if placement is None:
+                raise ActionRejected(
+                    "parcel_occupied", "no clear and accessible annex footprint at this site"
+                )
+            construction_position = placement["construction_position"]
+        elif parameters.kind == "construction":
             buildings = [
                 b
                 for b in tx.state.entities.values()
@@ -130,11 +151,13 @@ def register_projects(engine, settings: ProjectSettings):
             if construction_position is None:
                 raise ActionRejected("parcel_occupied", "no clear annex footprint at this site")
         occupants, visitors = (
-            _clearance_residents(tx.state, site)
+            _clearance_residents(tx.state, site, getattr(engine, "city", None))
             if parameters.kind == "demolition"
             else ([], [])
         )
-        relocation = len(set(occupants) | set(visitors)) * settings.relocation_cost_per_resident_cents
+        relocation = (
+            len(set(occupants) | set(visitors)) * settings.relocation_cost_per_resident_cents
+        )
         cost = (
             settings.construction_cost_cents
             if parameters.kind == "construction"
@@ -170,6 +193,7 @@ def register_projects(engine, settings: ProjectSettings):
             completed_building_id=None,
             construction_position=construction_position,
         )
+        tx.state.entities[project_id].update(placement)
         reserve(tx, project_id, cost, "project.commitment", project_id)
         tx.state.data.setdefault("project_ids", []).append(project_id)
         tx.schedule(
@@ -245,6 +269,21 @@ def register_projects(engine, settings: ProjectSettings):
             reason = "department_unfunded"
         elif project["id"] not in tx.state.data["treasury"]["reservations"]:
             reason = "funding_interrupted"
+        city = getattr(engine, "city", None)
+        clearance_point = None
+        if reason is None and project.get("construction_footprint"):
+            origin = site.get("node_id", site.get("map_id"))
+            if (
+                not parcels.available_placement(
+                    city,
+                    tx.state,
+                    project["construction_footprint"],
+                    project["construction_approach"],
+                    ignore=project["id"],
+                )
+                or shortest_route(city, origin, project["node_id"], blocked_roads(tx.state)) is None
+            ):
+                reason = "parcel_unavailable"
         clearance = None
         if (
             reason is None
@@ -253,18 +292,25 @@ def register_projects(engine, settings: ProjectSettings):
         ):
             # The queued site remains open until a crew can clear it. Recheck
             # actual arrivals/departures before spending or starting any work.
-            clearance = _clearance_residents(tx.state, site)
+            clearance = _clearance_residents(tx.state, site, getattr(engine, "city", None))
             relocation = len(set(clearance[0]) | set(clearance[1])) * (
                 settings.relocation_cost_per_resident_cents
             )
             extra = relocation - project["relocation_cents"]
-            if extra > available_funds(tx.state):
+            if clearance[1] and isinstance(city, DetailedCityMap):
+                clearance_point = parcels.clearance_node(city, tx.state, site)
+            if clearance[1] and isinstance(city, DetailedCityMap) and clearance_point is None:
+                reason = "clearance_unavailable"
+            elif extra > available_funds(tx.state):
                 reason = "relocation_unfunded"
             elif extra:
                 remaining = release(tx, project["id"], "project.clearance_reassessment")
                 reserve(
-                    tx, project["id"], remaining + extra,
-                    "project.clearance_reassessment", project["id"],
+                    tx,
+                    project["id"],
+                    remaining + extra,
+                    "project.clearance_reassessment",
+                    project["id"],
                 )
                 project["cost_cents"] += extra
                 project["relocation_cents"] = relocation
@@ -292,16 +338,34 @@ def register_projects(engine, settings: ProjectSettings):
                         if displaced:
                             resident["displaced"] = True
                             resident["experience"]["housing"] = -10
-                        prior_position = dict(resident["position"])
+                        prior_position = (
+                            resident_position(city, tx.state, resident_id, now)
+                            if city
+                            else dict(resident["position"])
+                        )
                         # The funded crew clears the parcel over the queued
                         # progress interval. Occupants still inside move to an
                         # explicit temporary shelter outside the old footprint;
                         # residents already elsewhere are not teleported home.
                         if resident_id in inside:
-                            resident["position"] = {
-                                "x": site["position"]["x"] + site.get("width_meters", 20) / 2 + 10,
-                                "z": site["position"]["z"] + site.get("depth_meters", 20) / 2 + 10,
-                            }
+                            if city and resident["activity"]["type"] == "travel":
+                                interrupt_travel(city, tx, resident, "demolition_clearance")
+                            resident.pop("reconnection", None)
+                            resident["location_id"] = None
+                            if clearance_point is not None:
+                                resident["node_id"] = clearance_point.id
+                            resident["position"] = (
+                                clearance_point.position.model_dump()
+                                if clearance_point
+                                else {
+                                    "x": site["position"]["x"]
+                                    + site.get("width_meters", 20) / 2
+                                    + 10,
+                                    "z": site["position"]["z"]
+                                    + site.get("depth_meters", 20) / 2
+                                    + 10,
+                                }
+                            )
                             resident["activity"] = {
                                 "type": "temporary_shelter" if displaced else "idle"
                             }
@@ -312,7 +376,9 @@ def register_projects(engine, settings: ProjectSettings):
                                 "project_id": project["id"],
                                 "temporary_shelter": displaced,
                                 "from_position": prior_position,
-                                "to_position": dict(resident["position"]),
+                                "to_position": dict(resident["position"])
+                                if resident_id in inside
+                                else prior_position,
                                 "clearance_seconds": now - project["created_at"],
                             },
                             entity_refs=[resident_id, project["id"]],
@@ -383,6 +449,12 @@ def register_projects(engine, settings: ProjectSettings):
                             construction_site_id=site["id"],
                             operating_cost_cents=settings.new_building_operating_cost_cents,
                         )
+                        if project.get("construction_footprint"):
+                            tx.state.entities[new_id].update(
+                                footprint=project["construction_footprint"],
+                                approach=project["construction_approach"],
+                            )
+                            tx.state.data["public_ids"].append(new_id)
                         project["completed_building_id"] = new_id
                         tx.state.data.setdefault("dynamic_building_ids", []).append(new_id)
                         tx.state.data["treasury"]["operating_budget_cents"] += (
