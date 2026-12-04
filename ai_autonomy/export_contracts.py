@@ -13,7 +13,7 @@ from pydantic import (
 )
 
 from .actions import ActionProposal
-from .hook_evidence import INFER, HookOutcome
+from .hook_evidence import INFER, BindingIdentity, HookOutcome
 from .observations import ObservationProvenance
 
 Sha256 = Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")]
@@ -423,4 +423,115 @@ def export_schemas(version="2.0.0") -> dict[str, dict]:
             "analysis-summary-v2.schema.json": AnalysisSummaryV2.model_json_schema(),
             "hook-outcome-v1.schema.json": HookOutcome.model_json_schema(),
         }
+    if version == "3.0.0":
+        return {
+            **entity,
+            "export-manifest-v3.schema.json": ExportManifestV3.model_json_schema(),
+            "training-decision-v3.schema.json": decision_v3.json_schema(),
+            "analysis-summary-v2.schema.json": AnalysisSummaryV2.model_json_schema(),
+            "hook-outcome-v1.schema.json": HookOutcome.model_json_schema(),
+        }
     raise ValueError("unsupported export version")
+
+
+class ModelVerification(ExportContract):
+    status: Literal["verified", "unprobed"]
+    endpoint: str
+    model: str
+    digest: Sha256
+    catalog: dict[str, Sha256]
+
+
+class RoleInput(ExportContract):
+    reference: str
+    sha256: Sha256
+    endpoint: str
+    model: str
+    model_digest: Sha256
+    verification: ModelVerification
+
+
+class MapInput(ExportContract):
+    reference: str
+    sha256: Sha256
+    map_id: str
+    map_version: str
+    frame: str
+
+
+class CommittedInputs(ExportContract):
+    schema_version: Literal["1.0.0"]
+    toml_sha256: Sha256
+    revision_sha256: Sha256
+    configuration_sha256: Sha256
+    map: MapInput
+    roles: dict[Role, RoleInput]
+    engine_build: Sha256
+    observation_filter: BindingIdentity | None
+
+
+class FrozenContracts(RowContracts):
+    training_decision: Literal["3.0.0"]
+    run_inputs: Literal["1.0.0"]
+
+
+class ExportManifestV3(ExportManifestV2):
+    schema_version: Literal["3.0.0"]
+    contracts: FrozenContracts
+    run_inputs: CommittedInputs
+    initialization_commit_digest: Sha256
+
+
+class Provider(ExportContract):
+    status: Literal["exact", "alias", "missing", "malformed", "mismatch", "unavailable"]
+    reported_model: str | None
+
+
+class RecordedResponse(Response):
+    provider: Provider
+
+
+class BoundAttempt(Attempt):
+    endpoint: str
+    pool: str
+    body_sha256: Sha256
+    instruction_sha256: Sha256
+    responses: list[RecordedResponse]
+
+
+class FullBoundAttempt(BoundAttempt):
+    messages: list[SentMessage]
+
+
+class OmittedBoundAttempt(BoundAttempt):
+    messages: None
+
+
+class RecordedAttemptResult(AttemptResult):
+    provider: Provider | None = None
+    transport_cause: str | None = None
+
+
+class RecordedRequestResult(RequestResult):
+    attempts: list[RecordedAttemptResult]
+
+
+class BoundOutcomes(LaterOutcomes):
+    inference_disposition: RecordedRequestResult | None
+
+
+class FullBoundDecision(FullDecision):
+    schema_version: Literal["3.0.0"]
+    model_attempts: list[FullBoundAttempt]
+    later_outcomes: BoundOutcomes
+
+
+class OmittedBoundDecision(OmittedDecision):
+    schema_version: Literal["3.0.0"]
+    model_attempts: list[OmittedBoundAttempt]
+    later_outcomes: BoundOutcomes
+
+
+decision_v3 = TypeAdapter(
+    Annotated[FullBoundDecision | OmittedBoundDecision, Field(discriminator="raw_prompts_omitted")]
+)
