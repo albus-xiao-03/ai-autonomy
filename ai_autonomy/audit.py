@@ -615,7 +615,6 @@ def read_events(directory: str | Path, *, require_complete: bool = True) -> list
                 ):
                     raise ValueError("summary final state differs from the committed state")
                 from .hook_evidence import verify_hook_evidence
-
                 from .input_evidence import verify_frozen_inputs
 
                 inputs = verify_frozen_inputs(path, records, manifest["metadata"])
