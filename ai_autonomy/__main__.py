@@ -7,17 +7,10 @@ import asyncio
 import json
 import sys
 import uuid
-from contextlib import ExitStack
 from pathlib import Path
 
 from .serve_options import add_serve_options
 from .venv_lease import acquire_reader
-
-
-def configuration(path):
-    from .scenario import RunConfig
-
-    return RunConfig.model_validate_json(Path(path).read_text()) if path else RunConfig()
 
 
 def main():
@@ -26,11 +19,15 @@ def main():
     serve = commands.add_parser("serve", help="serve the operator API and built Three.js client")
     add_serve_options(serve)
     run = commands.add_parser("run", help="run the complete city headlessly with actual Ollama")
-    run.add_argument("--experiment", help="operator-supplied experiment TOML")
-    run.add_argument("--profile")
+    run.add_argument("--manifest", required=True)
     run.add_argument("--output", default="runs")
     validate = commands.add_parser("validate", help="validate all fixed run settings")
-    validate.add_argument("profile")
+    validate.add_argument("manifest")
+    checker = commands.add_parser(
+        "check-prompts", help="check role instructions offline or probe their declared models"
+    )
+    checker.add_argument("--manifest", required=True)
+    checker.add_argument("--probe-models", action="store_true")
     replay_command = commands.add_parser(
         "replay", help="verify a finalized run without inference or a renderer"
     )
@@ -41,20 +38,14 @@ def main():
     export.add_argument("--omit-prompts", action="store_true")
     args = parser.parse_args()
     try:
-        usage_fd = acquire_reader()
+        acquire_reader()
     except (ValueError, OSError, RuntimeError) as exc:
         parser.exit(1, f"venv usage check failed: {exc}\n")
     from .engine import OpportunityFailure
-    from .hook_binding import HookError, load_experiment
+    from .hook_binding import HookError
 
     try:
-        with ExitStack() as cleanup:
-            binding = None
-            if args.command in {"run", "serve"}:
-                binding = load_experiment(args.experiment, usage_fd=usage_fd)
-                if binding is not None:
-                    cleanup.callback(binding.close)
-            execute(args, parser, binding)
+        execute(args, parser)
     except HookError as exc:
         diagnostic = {"stage": exc.stage, "category": exc.category}
         if exc.actor_id is not None:
@@ -64,65 +55,49 @@ def main():
     except OpportunityFailure as exc:
         print(json.dumps(exc.evidence), file=sys.stderr)
         raise SystemExit(1) from None
+    except (ValueError, OSError) as exc:
+        parser.exit(1, f"{args.command}: {exc}\n")
 
 
-def execute(args, parser, binding):
+def execute(args, parser):
     from .audit import canonical
 
     if args.command == "serve":
         from .operator_server import serve
 
-        serve(args, binding)
-    elif args.command == "validate":
-        from .geography import load_map
-        from .hazards import validate_hazard_area
+        serve(args)
+    elif args.command in {"validate", "check-prompts"}:
+        from .run_manifest import load_manifest
 
-        config = configuration(args.profile)
-        city = config.map_data or load_map()
-        if (config.map_id, config.map_version) != (city.map_id, city.map_version):
-            parser.error("configuration and map identities/versions do not match")
-        for event in config.scheduled_hazards:
-            validate_hazard_area(event, city)
+        inputs = load_manifest(args.manifest)
+        if args.command == "check-prompts":
+            from .prompt_checker import check_prompts
+
+            code, report = asyncio.run(check_prompts(inputs, probe_models=args.probe_models))
+            print(canonical(report))
+            raise SystemExit(code)
         print(
             canonical(
                 {
                     "valid": True,
-                    "qualification": config.qualification,
-                    "configuration": config.model_dump(mode="json"),
+                    "manifest": str(inputs.path),
+                    "sha256": inputs.hashes["toml"],
+                    "revision_sha256": inputs.revision_sha256,
+                    "configuration": inputs.configuration.model_dump(mode="json"),
                 }
             )
         )
     elif args.command == "run":
-        from .hook_binding import HookError
         from .inference import run_live
         from .simulation import close_run, create_simulation
         from .telemetry import summarize_inference
 
         async def live():
             run_id = uuid.uuid4().hex
+            engine = await create_simulation(
+                args.manifest, audit_directory=Path(args.output) / run_id, run_id=run_id
+            )
             try:
-                engine = create_simulation(
-                    configuration(args.profile),
-                    audit_directory=Path(args.output) / run_id,
-                    run_id=run_id,
-                    observation_filter=binding,
-                )
-            except HookError as exc:
-                print(
-                    json.dumps(
-                        {
-                            "stage": exc.stage,
-                            "category": exc.category,
-                            "run_id": run_id,
-                            "actor_id": exc.actor_id,
-                            "binding": binding.identity if binding else None,
-                        }
-                    ),
-                    file=sys.stderr,
-                )
-                raise SystemExit(1) from None
-            try:
-                await engine.inference_service.verify_backends()
                 await run_live(engine, engine.inference_service)
             except Exception as exc:
                 if engine._state.terminal_reason != "system_failure":
