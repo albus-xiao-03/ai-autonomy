@@ -77,7 +77,19 @@ for(const e of entities){if(e.removed)continue;if(e.kind==='building'){if(map.sc
   const color=layers.has('services')&&e.available===false?'#6c5662':colors[e.building_type]||'#b3b6a4';
   const solid=districtBuilding(e as Parameters<typeof districtBuilding>[0],districtParts,material(color));
   physical.add(solid);meshes.set(e.id,solid);continue;
-}const group=new THREE.Group();group.userData.id=e.id;const h=Math.max(5,(e.height_meters||16)*(1-(e.damage||0)/125));const groundShadow=new THREE.Mesh(new THREE.PlaneGeometry(e.width_meters*2,e.depth_meters*2),groundShadowMaterial);groundShadow.rotation.x=-Math.PI/2;groundShadow.position.set(e.position.x+5,6,e.position.z-5);group.add(groundShadow);const color=layers.has('services')&&e.available===false?'#6c5662':colors[e.building_type]||'#b3b6a4';group.add(box(e.width_meters,h,e.depth_meters,color,e.position.x,e.position.z,6));group.add(box(e.width_meters+2,2,e.depth_meters+2,'#e5e1ce',e.position.x,e.position.z,6+h));if(e.building_type==='server')group.add(box(7,9,7,e.power===false?'#c17b66':'#a9d6c2',e.position.x,e.position.z,8+h));physical.add(group);meshes.set(e.id,group);}else if(e.kind==='unit'){const color=e.service==='FD'?'#ce594b':e.service==='PD'?'#497eb0':'#f0eee0';const group=new THREE.Group();group.userData.id=e.id;group.add(box(8,7,17,color,0,0));group.add(box(8.5,2,4,'#f5ca79',0,0,7));group.position.set(e.position.x,7,e.position.z);physical.add(group);meshes.set(e.id,group);}else if(e.kind==='incident'&&!['resolved','closed','contained'].includes(e.status)){const ring=new THREE.Mesh(new THREE.TorusGeometry(12,2,6,20),material('#d2634f'));ring.rotation.x=-Math.PI/2;ring.position.set(e.position?.x||0,9,e.position?.z||0);ring.userData.id=e.id;physical.add(ring);meshes.set(e.id,ring);}}
+}const group=new THREE.Group();group.userData.id=e.id;const h=Math.max(5,(e.height_meters||16)*(1-(e.damage||0)/125));const groundShadow=new THREE.Mesh(new THREE.PlaneGeometry(e.width_meters*2,e.depth_meters*2),groundShadowMaterial);groundShadow.rotation.x=-Math.PI/2;groundShadow.position.set(e.position.x+5,6,e.position.z-5);group.add(groundShadow);const color=layers.has('services')&&e.available===false?'#6c5662':colors[e.building_type]||'#b3b6a4';group.add(box(e.width_meters,h,e.depth_meters,color,e.position.x,e.position.z,6));group.add(box(e.width_meters+2,2,e.depth_meters+2,'#e5e1ce',e.position.x,e.position.z,6+h));if(e.building_type==='server')group.add(box(7,9,7,e.power===false?'#c17b66':'#a9d6c2',e.position.x,e.position.z,8+h));physical.add(group);meshes.set(e.id,group);}else if(e.kind==='unit'){const color=e.service==='FD'?'#ce594b':e.service==='PD'?'#497eb0':'#f0eee0';const group=new THREE.Group();group.userData.id=e.id;group.add(box(8,7,17,color,0,0));group.add(box(8.5,2,4,'#f5ca79',0,0,7));group.position.set(e.position.x,7,e.position.z);
+  const geometry = e.journey?.geometry;
+  if(geometry?.length > 1){
+    const route = new THREE.CurvePath<THREE.Vector3>();
+    let previous = new THREE.Vector3(geometry[0].x, 7, geometry[0].z);
+    for(const point of geometry.slice(1)){
+      const next = new THREE.Vector3(point.x, 7, point.z);
+      if(!previous.equals(next))route.add(new THREE.LineCurve3(previous,next));
+      previous = next;
+    }
+    if(route.curves.length)group.userData.route = route;
+  }
+  physical.add(group);meshes.set(e.id,group);}else if(e.kind==='incident'&&!['resolved','closed','contained'].includes(e.status)){const ring=new THREE.Mesh(new THREE.TorusGeometry(12,2,6,20),material('#d2634f'));ring.rotation.x=-Math.PI/2;ring.position.set(e.position?.x||0,9,e.position?.z||0);ring.userData.id=e.id;physical.add(ring);meshes.set(e.id,ring);}}
 drawOverlays();}
 function circle(x:number,z:number,r:number,color:string,opacity=.15){const m=new THREE.Mesh(new THREE.CircleGeometry(r,48),new THREE.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false,side:THREE.FrontSide}));m.rotation.x=-Math.PI/2;m.position.set(x,9,z);m.userData.disposeMaterial=true;overlays.add(m);}
 function drawOverlays(){clear(overlays);$('camera-coverage-note').textContent=state?'Only operational cameras are shown.':'Nominal map coverage before a run starts.';if(state)for(const h of state.entities.filter((e:RecordData)=>e.kind==='hazard'&&e.status==='active')){const ring=new THREE.Mesh(new THREE.RingGeometry(Math.max(h.radius_meters*.5,h.radius_meters-3),h.radius_meters||100,64),new THREE.MeshBasicMaterial({color:'#ba7855',side:THREE.FrontSide,transparent:true,opacity:.7}));ring.rotation.x=-Math.PI/2;ring.position.set(h.center.x,10,h.center.z);ring.userData.disposeMaterial=true;overlays.add(ring);}if(layers.has('cameras')){const cameras=state?state.entities.filter((e:RecordData)=>e.kind==='camera'&&!e.removed&&e.available===true):map.cameras;for(const c of cameras)circle(c.position.x,c.position.z,c.radius_meters,'#72c9b5');}if(state){if(layers.has('exposure'))for(const h of state.entities.filter((e:RecordData)=>e.kind==='hazard'&&e.status==='active'))circle(h.center?.x||h.position?.x||0,h.center?.z||h.position?.z||0,h.radius_meters||100,'#d08358',.24);if(layers.has('reports')){const marked=new Set<string>();for(const report of state.mayor_reports){const p=report.location?.position||map.nodes.find((n:RecordData)=>n.id===report.location?.node_id)?.position;if(p){const key=`${p.x}:${p.z}`;if(!marked.has(key)){circle(p.x,p.z,17,'#e9d783',.6);marked.add(key);}}}}if(layers.has('infrastructure'))for(const b of state.entities.filter((e:RecordData)=>e.kind==='building'&&['server','power','communications','gas','fd','pd','emt'].includes(e.building_type)))circle(b.position.x,b.position.z,35,'#93b7e0',.3);for(const p of state.panels.project.items.filter((p:RecordData)=>!['canceled','completed'].includes(p.status)))circle(p.position.x,p.position.z,25,'#f2bc67',.5);}
@@ -87,13 +99,19 @@ function interpolate(){
   const now=state.sim_time+Math.min((performance.now()-receivedAt)/1000*state.playback,state.playback*.5);
   for(const unit of state.entities){
     if(unit.kind!=='unit')continue;
+    const marker=meshes.get(unit.id);
+    if(!marker)continue;
     let p=unit.position;
     const travel=unit.journey;
     if(travel?.from_position && travel?.to_position){
       const t=THREE.MathUtils.clamp((now-travel.departing_at)/Math.max(1,travel.arriving_at-travel.departing_at),0,1);
+      if(marker.userData.route){
+        marker.userData.route.getPoint(t,marker.position);
+        continue;
+      }
       p={x:THREE.MathUtils.lerp(travel.from_position.x,travel.to_position.x,t),z:THREE.MathUtils.lerp(travel.from_position.z,travel.to_position.z,t)};
     }
-    if(p)meshes.get(unit.id)?.position.set(p.x,7,p.z);
+    if(p)marker.position.set(p.x,7,p.z);
   }
 }
 new ResizeObserver(()=>{const {width,height}=viewport.getBoundingClientRect();camera.aspect=width/height;camera.updateProjectionMatrix();renderer.setSize(width,height);}).observe(viewport);
