@@ -68,11 +68,10 @@ def replay_directory(directory):
     from pathlib import Path
 
     from .audit import read_events
-    from .geography import CityMap
     from .hazards import inject_hazard
     from .hook_evidence import OutcomeCursor
-    from .scenario import RunConfig
-    from .simulation import create_simulation, source_build
+    from .run_manifest import load_archived
+    from .simulation import _compose_simulation, source_build
 
     directory = Path(directory)
     events = read_events(directory)
@@ -84,10 +83,21 @@ def replay_directory(directory):
         )
     summary = json.loads((directory / "summary.json").read_bytes())
     cursor = OutcomeCursor(metadata["observation_filter"], events)
+    inputs = load_archived(directory)
+    committed = [
+        event["payload"]
+        for event in events
+        if event["event_type"] == "run.inputs_committed" and event["batch_id"] == 1
+    ]
+    if len(committed) != 1:
+        raise ReplayMismatch("recording lacks a unique initialization input commitment")
+    verification = {role: entry["verification"] for role, entry in committed[0]["roles"].items()}
+    if inputs.commitment(metadata["engine_build"], cursor.binding, verification) != committed[0]:
+        raise ReplayMismatch("archived inputs differ from the initialization batch")
     engine = replay(
-        lambda: create_simulation(
-            RunConfig.model_validate_json(canonical(metadata["configuration"])),
-            city=CityMap.model_validate_json(canonical(metadata["map"])),
+        lambda: _compose_simulation(
+            inputs,
+            verification=verification,
             run_id=manifest["run_id"],
             _replay_outcomes=cursor,
         ),
