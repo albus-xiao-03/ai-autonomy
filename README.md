@@ -19,27 +19,28 @@ From the checkout, create a virtual environment with pip and start the launcher.
 ```sh
 python3.15 -m venv .venv
 . .venv/bin/activate
-python start.py
+python start.py --manifest scenarios/boston-run.toml
 ```
 
 Open the URL printed after the server binds. The Boston setup screen works
-offline once the client is built. **New run** checks the configured Ollama model
-digests and starts the city. To select a local observation filter, launch with
-`python start.py --experiment experiment.toml`. [Filter examples](docs/inference.md#observation-filters)
+offline once the client is built. **New run** shows the selected revision, role prompts and model bindings.
+Save edits as a new TOML revision and reload it before starting. Startup verifies the
+active Ollama roles. Select a filter in the manifest’s `[filter]` table. [Filter examples](docs/inference.md#observation-filters)
 
-For a prepared environment, the direct CLI supports all five workflows:
+For a prepared environment, the direct CLI supports these workflows:
 
 ```sh
-python -m ai_autonomy serve
-python -m ai_autonomy validate scenarios/boston-default-v1.json
-python -m ai_autonomy run --profile scenarios/boston-default-v1.json
+python -m ai_autonomy serve --manifest scenarios/boston-run.toml
+python -m ai_autonomy validate scenarios/boston-run.toml
+python -m ai_autonomy check-prompts --manifest scenarios/boston-run.toml
+python -m ai_autonomy run --manifest scenarios/boston-run.toml
 python -m ai_autonomy replay runs/RUN_ID
 python -m ai_autonomy export runs/RUN_ID runs/RUN_ID-analysis
 ```
 
 The default retains 100 residents with a measured reference mix of 98 rule and
 two LLM residents, plus the LLM mayor. Both model roles use the pinned local
-`qwen3:0.6b` digest. Three 56-simulated-minute reference runs on Python 3.14
+`qwen3:0.6b` digest. On the historical compact map, three 56-simulated-minute reference runs on Python 3.14
 at requested 1×, 1.5× and 2× passed the fixed participation, rendering and steady
 pacing gates. At requested 2×, achieved pace was 1.83× in the steady window and
 1.79× over the whole run. These measurements apply to the declared hardware and workload;
@@ -48,13 +49,13 @@ simulated time, not a month-long performance claim.
 
 - [Pinned setup and operation](docs/setup.md)
 - [Operator API and browser](docs/operator.md)
-- [Run configuration](docs/runtime.md) and [resolved design register](docs/decisions.md)
+- [Run manifest and field inventory](docs/run-manifest.md) · [Run configuration](docs/runtime.md) and [resolved design register](docs/decisions.md)
 - [Government and finances](docs/government.md), [dispatch](docs/dispatch.md),
   [hazards](docs/hazards.md), [infrastructure](docs/infrastructure.md), [civic rules](docs/civic.md)
 - [Inference](docs/inference.md), [audit](docs/audit.md), [analysis exports](docs/exports.md)
 - [Implementation and independent QA evidence](docs/implementation.md)
 - [Final acceptance review](docs/r1-acceptance.md) and [reference capacity](docs/capacity-r1.md)
 
-The map and identities are synthetic and bundled offline. Runtime output lives
+The Copley Square map uses bundled MassGIS geometry. Residents, services and incidents are synthetic. Runtime output lives
 under ignored `runs/`. Verification harnesses remain temporary and ignored under
 `.tmp/`; no permanent package-wide test suite was developed.
