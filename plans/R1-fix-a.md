@@ -1,6 +1,8 @@
 # R1-fix-a implementation plan · Copley Square and resident tracking
 
-**Proposed for review.** Ship the Back Bay blocks around **Copley Square** as `boston-copley@1.0.0`. Success means an operator can recognize those blocks offline, pick either of two residents standing together, and follow one resident around a turn to a destination that the engine accepted. Building uses, residents, service operations and incidents in the run are synthetic. The district extract, feature counts and browser measurements are implementation deliverables. [Fix requirements](../specs/R1-fix-a.md) · [R1 map and UI contract](../specs/R1.md)
+**The project owner approved plan revision `918465e` on 2026-12-04.** Implementation awaits a separate start instruction.
+
+Ship the Back Bay blocks around **Copley Square** as `boston-copley@1.0.0`. Success means an operator can recognize those blocks offline, pick either of two residents standing together, and follow one resident around a turn to a destination that the engine accepted. Building uses, residents, service operations and incidents in the run are synthetic. The district extract, feature counts and browser measurements are implementation deliverables. [Fix requirements](../specs/R1-fix-a.md) · [R1 map and UI contract](../specs/R1.md)
 
 ## 1. Define and reproduce the district (A1, A2)
 
