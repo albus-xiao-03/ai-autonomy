@@ -16,6 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue, model_validator
 from .actions import ActionRejected
 from .audit import canonical, digest
 from .geography import CityMap, Point, camera_covers
+from .movement import leg_position, resident_position
 
 OBSERVATION_VERSION = "1.0.0"
 SELF_FIELDS = {
@@ -484,6 +485,9 @@ def build_snapshot(
         "available_actions": actions,
         "known_ids": sorted(known),
     }
+    if actor["kind"] == "resident" and actor.get("activity", {}).get("type") == "travel":
+        visible["self"]["position"] = leg_position(actor["activity"], tx.state.sim_time)
+        visible["self"]["activity"].pop("entry_exits", None)
     snapshot = {
         "schema_version": OBSERVATION_VERSION,
         "snapshot_id": snapshot_id,
@@ -536,7 +540,7 @@ def detect_incident(
     camera_id: str | None = None,
     recipients: list[str] | None = None,
     delay: int = 5,
-    witness_radius_meters: float = 120,
+    witness_radius_meters: float | None = None,
 ) -> str | None:
     """Detect local symptoms using a real witness or operational camera only."""
     incident = tx.state.entities.get(incident_id)
@@ -547,6 +551,9 @@ def detect_incident(
     point = _position(city, incident)
     if point is None:
         raise ValueError("incident has no map location")
+    if witness_radius_meters is None:
+        settings = tx.state.data.get("hazards", {}).get("settings", {})
+        witness_radius_meters = settings.get("witness_radius_meters", 120)
     if (
         not isinstance(witness_radius_meters, (int, float))
         or isinstance(witness_radius_meters, bool)
@@ -564,11 +571,8 @@ def detect_incident(
             or witness.get("available") is not True
         ):
             return None
-        location = _position(city, witness)
-        if (
-            location is None
-            or math.hypot(location.x - point.x, location.z - point.z) > witness_radius_meters
-        ):
+        location = resident_position(city, tx.state, witness_id, tx.state.sim_time)
+        if math.hypot(location["x"] - point.x, location["z"] - point.z) > witness_radius_meters:
             return None
     else:
         bindings = tx.state.data.get("map_bindings", {})
