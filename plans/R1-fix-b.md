@@ -1,6 +1,8 @@
 # R1-fix-b implementation plan · Manifest-driven runs and concurrent inference
 
-Proposed for implementation. A live run should be identifiable by the file the operator opened, the exact assets it resolved and the model identities declared for both roles. The run record identifies which roles were active and verified before startup. A controlled endpoint can demonstrate concurrent admission. A trace from the Ollama runner must establish whether model execution overlaps on the measured deployment. [Requirements B1–B8](../specs/R1-fix-b.md)
+**The project owner approved plan revision `79a6555` on 2026-12-04.**
+
+A live run should be identifiable by the file the operator opened, the exact assets it resolved and the model identities declared for both roles. The run record identifies which roles were active and verified before startup. A controlled endpoint can demonstrate concurrent admission. A trace from the Ollama runner must establish whether model execution overlaps on the measured deployment. [Requirements B1–B8](../specs/R1-fix-b.md)
 
 ## 1. Define the input file and account for every live setting (B1, B2)
 
