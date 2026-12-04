@@ -3,15 +3,19 @@
 from __future__ import annotations
 
 import copy
+import itertools
 import math
 from decimal import Decimal, localcontext
 from typing import Annotated
 
 from pydantic import Field
 
+from . import parcels, planar
 from .actions import ActionParameters, ActionRejected
 from .city import blocked_roads, route_costs
-from .geography import CityMap, Point, distance, shortest_route
+from .geography import CityMap, DetailedCityMap, Point, distance, shortest_route
+from .movement import approach_geometry, road_geometry
+from .movement import length as path_length
 from .observations import create_report
 from .runtime import Settings
 
@@ -24,6 +28,7 @@ UTILITY_FAULTS = {
 
 
 class ServiceSettings(Settings):
+    incident_progress_seconds: Annotated[int, Field(gt=0)] = 60
     fd_units: Annotated[int, Field(ge=1)] = 1
     pd_units: Annotated[int, Field(ge=1)] = 1
     emt_units: Annotated[int, Field(ge=1)] = 1
@@ -90,7 +95,9 @@ def initialize_dispatch(tx, city: CityMap, settings: ServiceSettings) -> None:
     )
     tx.state.entities[tx.state.data["mayor_id"]].setdefault("authority", 70.0)
     tx.schedule(settings.reassess_seconds, 3, "dispatch.reassess", {}, "10:dispatch")
-    tx.schedule(60, 2, "dispatch.incident_progress", {}, "60:incidents")
+    tx.schedule(
+        settings.incident_progress_seconds, 2, "dispatch.incident_progress", {}, "60:incidents"
+    )
     tx.emit(
         "dispatch.initialized",
         {"dispatch_id": dispatch_id, "unit_ids": unit_ids, "rule_version": DISPATCH_VERSION},
@@ -389,6 +396,39 @@ def register_dispatch(engine, city: CityMap, settings: ServiceSettings) -> None:
             - assigned,
         )
 
+    def access_path(state, node, position):
+        """Follow the recorded entrance or a street subline to a reported meter position."""
+        start = node_positions[node].model_dump()
+        if position is None or position == start:
+            return [start]
+        paths = []
+        for item in state.entities.values():
+            if (
+                item["kind"] == "building"
+                and item.get("node_id") == node
+                and not item.get("removed")
+                and item.get("access", True)
+            ):
+                paths.append(approach_geometry(city, item)[::-1])
+        closed = blocked_roads(state)
+        for road in city.roads:
+            if node in (road.start, road.end) and road.id not in closed:
+                paths.append(road_geometry(city, road, node))
+        point = parcels.coordinate(position)
+        for path in paths:
+            for idx, (a, b) in enumerate(itertools.pairwise(path)):
+                if (
+                    planar.point_distance(point, parcels.coordinate(a), parcels.coordinate(b))
+                    <= 1e-7
+                ):
+                    return [*path[: idx + 1], dict(position)]
+        direct = (parcels.coordinate(start), point)
+        if any(
+            planar.path_conflicts(solid, direct) for solid in parcels.current_solids(city, state)
+        ):
+            return []
+        return [start, dict(position)]
+
     def ready_routes(tx, case, service):
         if case["node_id"] not in node_positions or not tx.state.data.get(
             "communications_available", True
@@ -423,7 +463,14 @@ def register_dispatch(engine, city: CityMap, settings: ServiceSettings) -> None:
                 edge_multipliers=route_costs(tx.state),
             )
             if route is not None:
-                options.append((route[1], uid, route[0]))
+                cost = route[1]
+                if isinstance(city, DetailedCityMap):
+                    departure = access_path(tx.state, unit["node_id"], unit["position"])
+                    arrival = access_path(tx.state, case["node_id"], case.get("position"))
+                    if not departure or not arrival:
+                        continue
+                    cost += path_length(departure) + path_length(arrival)
+                options.append((cost, uid, route[0]))
         return sorted(options)
 
     def request_reply(tx, request):
@@ -552,13 +599,34 @@ def register_dispatch(engine, city: CityMap, settings: ServiceSettings) -> None:
     def segment(tx, unit):
         case = tx.state.entities[unit["assignment_id"]]
         journey = unit["journey"]
-        if not journey["remaining_nodes"]:
+        detailed = isinstance(city, DetailedCityMap)
+        if detailed and unit["position"] != node_positions[unit["node_id"]].model_dump():
+            geometry = access_path(tx.state, unit["node_id"], unit["position"])[::-1]
+            if not geometry:
+                release(tx, unit, "access_closed")
+                return
+            duration = max(1, math.ceil(path_length(geometry) / settings.travel_meters_per_second))
+            journey.update(
+                road_id=None,
+                final=False,
+                departing_site=True,
+                to_position=geometry[-1],
+                geometry=geometry,
+            )
+        elif not journey["remaining_nodes"]:
             point = (
                 Point.model_validate(case["position"])
                 if case.get("position")
                 else node_positions[case["node_id"]]
             )
             length = distance(Point.model_validate(unit["position"]), point)
+            if detailed:
+                geometry = access_path(tx.state, case["node_id"], point.model_dump())
+                if not geometry:
+                    release(tx, unit, "access_closed")
+                    return
+                journey["geometry"] = geometry
+                length = path_length(geometry)
             duration = max(1, math.ceil(length / settings.travel_meters_per_second))
             journey.update(road_id=None, final=True, to_position=point.model_dump())
         else:
@@ -567,17 +635,15 @@ def register_dispatch(engine, city: CityMap, settings: ServiceSettings) -> None:
             if road.id in blocked_roads(tx.state):
                 release(tx, unit, "route_closed")
                 return
-            runtime = tx.state.entities[tx.state.data["map_bindings"][road.id]]
+            multiplier = route_costs(tx.state).get(road.id, 1.0)
+            if detailed:
+                journey["geometry"] = road_geometry(city, road, unit["node_id"])
             length = road.length_meters + distance(
                 Point.model_validate(unit["position"]), node_positions[unit["node_id"]]
             )
             duration = max(
                 1,
-                math.ceil(
-                    length
-                    * runtime.get("travel_multiplier", 1.0)
-                    / settings.travel_meters_per_second
-                ),
+                math.ceil(length * multiplier / settings.travel_meters_per_second),
             )
             journey.update(
                 road_id=road.id, final=False, to_position=node_positions[next_node].model_dump()
@@ -699,7 +765,8 @@ def register_dispatch(engine, city: CityMap, settings: ServiceSettings) -> None:
             unit["position"] = copy.deepcopy(journey["to_position"])
             on_scene(tx, unit)
         else:
-            unit["node_id"] = journey["remaining_nodes"].pop(0)
+            if not journey.pop("departing_site", False):
+                unit["node_id"] = journey["remaining_nodes"].pop(0)
             unit["position"] = node_positions[unit["node_id"]].model_dump()
             segment(tx, unit)
 
@@ -1038,7 +1105,13 @@ def register_dispatch(engine, city: CityMap, settings: ServiceSettings) -> None:
                 )
         if infrastructure_damage:
             engine.infrastructure_refresh(tx)
-        tx.schedule(tx.state.sim_time + 60, 2, "dispatch.incident_progress", {}, "60:incidents")
+        tx.schedule(
+            tx.state.sim_time + settings.incident_progress_seconds,
+            2,
+            "dispatch.incident_progress",
+            {},
+            "60:incidents",
+        )
 
     for name, handler in (
         ("dispatch.reassess", reassess),
