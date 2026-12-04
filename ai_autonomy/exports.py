@@ -23,7 +23,10 @@ from .export_contracts import (
     ExportFile,
     ExportManifest,
     ExportManifestV2,
+    ExportManifestV3,
+    FullBoundDecision,
     FullDecision,
+    OmittedBoundDecision,
     OmittedDecision,
     RequestResult,
     Sha256,
@@ -31,6 +34,7 @@ from .export_contracts import (
     export_schemas,
 )
 from .export_verification import is_later_event, verify_decisions
+from .input_evidence import INPUT_FILES
 from .observations import DecisionSnapshot
 from .telemetry import summarize_inference
 
@@ -49,7 +53,29 @@ __all__ = [
     "read_export_manifest",
 ]
 
-EXPORT_VERSION = "2.0.0"
+EXPORT_VERSION = "3.0.0"
+MANIFEST_TYPES = {
+    "1.0.0": ExportManifest,
+    "2.0.0": ExportManifestV2,
+    EXPORT_VERSION: ExportManifestV3,
+}
+
+
+def _decision_type(version, full):
+    if version == EXPORT_VERSION:
+        return FullBoundDecision if full else OmittedBoundDecision
+    if version == "2.0.0":
+        return FullDecision if full else OmittedDecision
+    return TrainingDecision
+
+
+def _first_commit(source):
+    with (source / "events.jsonl").open(encoding="utf-8") as stream:
+        for line in stream:
+            record = json.loads(line)
+            if record["record_type"] == "batch_commit":
+                return record["commit_digest"]
+    raise ValueError("initialization batch is missing")
 
 
 def _record(value: BaseModel) -> dict:
@@ -123,6 +149,8 @@ def _verify_bundle(path, manifest):
     }
     if full:
         expected.update({"audit/manifest.json", "audit/summary.json", "audit/events.jsonl"})
+    if full and isinstance(manifest, ExportManifestV3):
+        expected.update(f"audit/{name}" for name in INPUT_FILES)
     if expected != {f.path for f in manifest.files} or len(manifest.files) != len(expected):
         raise ValueError("manifest contains missing, unexpected or duplicated artifacts")
     present = {file.relative_to(path).as_posix() for file in path.rglob("*") if file.is_file()}
@@ -141,8 +169,8 @@ def _verify_bundle(path, manifest):
     for name, schema in schemas.items():
         if json.loads((path / name).read_bytes()) != schema:
             raise ValueError(f"artifact schema differs from declared version: {name}")
-    modern = manifest.schema_version == "2.0.0"
-    model = (FullDecision if full else OmittedDecision) if modern else TrainingDecision
+    modern = manifest.schema_version != "1.0.0"
+    model = _decision_type(manifest.schema_version, full)
     decisions = _rows(path / "decisions.jsonl")
     for row in decisions:
         model.model_validate(row)
@@ -168,6 +196,10 @@ def _verify_bundle(path, manifest):
         raise ValueError("analysis run identity differs from manifest")
     if modern:
         verify_decisions(decisions, entities, links, analysis, full)
+    if isinstance(manifest, ExportManifestV3):
+        from .export_verification import verify_role_inputs
+
+        verify_role_inputs(decisions, manifest.run_inputs.model_dump(mode="json"))
     if full:
         source, _, source_decisions, source_entities, source_links, source_analysis = _derive(
             path / "audit", True
@@ -178,6 +210,11 @@ def _verify_bundle(path, manifest):
             or source["summary_digest"] != manifest.source_summary_digest
         ):
             raise ValueError("copied audit identity differs from manifest")
+        if isinstance(manifest, ExportManifestV3) and (
+            source["metadata"]["run_inputs"] != manifest.run_inputs.model_dump(mode="json")
+            or manifest.initialization_commit_digest != _first_commit(path / "audit")
+        ):
+            raise ValueError("exported initialization differs from the source commit")
         if modern:
             if source_analysis != analysis or links != source_links:
                 raise ValueError("analysis summary or links differ from copied audit")
@@ -197,7 +234,7 @@ def read_export_manifest(directory: str | Path) -> dict:
         if (path / "incomplete.json").exists():
             raise ValueError("export is incomplete")
         data = json.loads((path / "export-manifest.json").read_bytes())
-        model = {"1.0.0": ExportManifest, "2.0.0": ExportManifestV2}.get(data.get("schema_version"))
+        model = MANIFEST_TYPES.get(data.get("schema_version"))
         if model is None:
             raise ValueError("unknown analysis export contract")
         manifest = model.model_validate(data)
@@ -281,10 +318,10 @@ def _derive(source, include_raw_prompts):
             raise ValueError("decision lacks its original frozen snapshot")
 
     modern = "hook_contract" in manifest["metadata"]
-    version = EXPORT_VERSION if modern else "1.0.0"
-    decision_model = (
-        (FullDecision if include_raw_prompts else OmittedDecision) if modern else TrainingDecision
+    version = (
+        EXPORT_VERSION if "run_inputs" in manifest["metadata"] else "2.0.0" if modern else "1.0.0"
     )
+    decision_model = _decision_type(version, include_raw_prompts)
     outcomes = {
         e["payload"]["snapshot_id"]: e["payload"]
         for e in events
@@ -393,7 +430,7 @@ def _derive(source, include_raw_prompts):
         for key, entity in sorted(entities.items())
     )
     analysis = {
-        "schema_version": version,
+        "schema_version": "2.0.0" if modern else "1.0.0",
         "record_type": "analysis_summary",
         "run_id": manifest["run_id"],
         "sim_time": summary["sim_time"],
@@ -437,8 +474,10 @@ def export_run(
     created = False
     try:
         manifest, _, decisions, entities, links, analysis = _derive(source, include_raw_prompts)
-        version = analysis["schema_version"]
-        manifest_model = ExportManifestV2 if version == "2.0.0" else ExportManifest
+        version = (
+            EXPORT_VERSION if "run_inputs" in manifest["metadata"] else analysis["schema_version"]
+        )
+        manifest_model = MANIFEST_TYPES[version]
         destination.mkdir(parents=True, exist_ok=False)
         created = True
         limitations = (
@@ -467,6 +506,16 @@ def export_run(
         }
         if version == "2.0.0":
             export_manifest["contracts"] = CONTRACT_VERSIONS
+        elif version == EXPORT_VERSION:
+            export_manifest.update(
+                contracts={
+                    **CONTRACT_VERSIONS,
+                    "training_decision": EXPORT_VERSION,
+                    "run_inputs": "1.0.0",
+                },
+                run_inputs=manifest["metadata"]["run_inputs"],
+                initialization_commit_digest=_first_commit(source),
+            )
         _json(destination / "export-manifest.json", _record(manifest_model(**export_manifest)))
         # A guard is removed only after every file and the completion manifest are durable.
         _json(destination / "incomplete.json", {"complete": False})
@@ -482,6 +531,11 @@ def export_run(
             target.mkdir()
             for name in ("manifest.json", "events.jsonl", "summary.json"):
                 _write(target / name, (source / name).read_bytes())
+            if version == EXPORT_VERSION:
+                (target / "inputs").mkdir()
+                for name in INPUT_FILES:
+                    _write(target / name, (source / name).read_bytes())
+                _sync(target / "inputs")
             copied = read_events(target)
             if (
                 copied != read_events(source)
