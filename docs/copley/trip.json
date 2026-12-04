@@ -1,0 +1,140 @@
+{
+  "actor": "overlay-route/resident/1",
+  "journey": "walk-overlay-1",
+  "source": "home_12",
+  "destination": "site_14",
+  "legs": [
+    {
+      "leg_id": 1,
+      "departing_at": 2,
+      "arriving_at": 5,
+      "geometry": [
+        {
+          "x": -144.24,
+          "z": -13.3
+        },
+        {
+          "x": -150.02,
+          "z": 2.64
+        }
+      ],
+      "segment_road": null,
+      "segment_site": "overlay-route/building/12"
+    },
+    {
+      "leg_id": 2,
+      "departing_at": 5,
+      "arriving_at": 25,
+      "geometry": [
+        {
+          "x": -150.02,
+          "z": 2.64
+        },
+        {
+          "x": -4.1,
+          "z": 55.54
+        }
+      ],
+      "segment_road": "edge_0112",
+      "segment_site": null
+    },
+    {
+      "leg_id": 3,
+      "departing_at": 25,
+      "arriving_at": 32,
+      "geometry": [
+        {
+          "x": -4.1,
+          "z": 55.54
+        },
+        {
+          "x": 4.15,
+          "z": 32.86
+        },
+        {
+          "x": 7.6,
+          "z": 23.39
+        },
+        {
+          "x": 14.69,
+          "z": 10.74
+        }
+      ],
+      "segment_road": "edge_0032",
+      "segment_site": null
+    },
+    {
+      "leg_id": 4,
+      "departing_at": 32,
+      "arriving_at": 56,
+      "geometry": [
+        {
+          "x": 14.69,
+          "z": 10.74
+        },
+        {
+          "x": 34.08,
+          "z": 17.75
+        },
+        {
+          "x": 162.48,
+          "z": 64.76
+        },
+        {
+          "x": 188.67,
+          "z": 75.43
+        }
+      ],
+      "segment_road": "edge_0073",
+      "segment_site": null
+    },
+    {
+      "leg_id": 5,
+      "departing_at": 56,
+      "arriving_at": 63,
+      "geometry": [
+        {
+          "x": 188.67,
+          "z": 75.43
+        },
+        {
+          "x": 193.22,
+          "z": 62.32
+        },
+        {
+          "x": 196.93,
+          "z": 52.3
+        },
+        {
+          "x": 204.54,
+          "z": 31.72
+        },
+        {
+          "x": 207.0,
+          "z": 25.06
+        }
+      ],
+      "segment_road": "edge_0063",
+      "segment_site": null
+    },
+    {
+      "leg_id": 6,
+      "departing_at": 63,
+      "arriving_at": 68,
+      "geometry": [
+        {
+          "x": 207.0,
+          "z": 25.06
+        },
+        {
+          "x": 170.53,
+          "z": 11.56
+        }
+      ],
+      "segment_road": null,
+      "segment_site": "overlay-route/building/14"
+    }
+  ],
+  "total_m": 499.00827712272275,
+  "digest": "a175d6e16330e1401e43b273df63235af2eeb5d3ddcb63a7387ce3c07c207945"
+}
