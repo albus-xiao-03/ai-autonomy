@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
 import re
 import tomllib
@@ -24,6 +25,21 @@ INPUT_FILES = {"toml": "run.toml", "map": "map.json", **{r: f"{r}.prompt" for r 
 
 def _sha(raw: bytes) -> str:
     return hashlib.sha256(raw).hexdigest()
+
+
+def _check_toml_values(value, location):
+    """Identify TOML values the finite-JSON run format cannot represent."""
+    if isinstance(value, dict):
+        for name, item in value.items():
+            _check_toml_values(item, f"{location}.{name}" if location else name)
+    elif isinstance(value, list):
+        for index, item in enumerate(value):
+            _check_toml_values(item, f"{location}[{index}]")
+    elif isinstance(value, float):
+        if not math.isfinite(value):
+            raise ValueError(f"{location}: expected a finite number")
+    elif not isinstance(value, (str, int)):
+        raise TypeError(f"{location}: TOML {type(value).__name__} is not a JSON value")
 
 
 def _keys(value, expected, location):
@@ -201,6 +217,7 @@ def _resolve(path, toml_bytes, read_asset, *, archived=False, allowed_filter=Non
     raw = {"toml": toml_bytes}
     hashes = {"toml": _sha(toml_bytes)}
     document = tomllib.loads(toml_bytes.decode("utf-8"))
+    _check_toml_values(document, "")
     _keys(document, {"format_version", "scenario", "map", "prompts", "filter"}, "manifest")
     if document["format_version"] != "1.0.0":
         raise ValueError("format_version: expected 1.0.0")
