@@ -10,23 +10,24 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated, Literal
 
-from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, Response, WebSocket, WebSocketDisconnect
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import Field, ValidationError
+from pydantic import Field
 
 from .audit import canonical, digest
 from .client_build import select_client
 from .engine import EngineError
-from .geography import load_map
+from .geography import map_envelope
 from .hazards import HazardCommand, inject_hazard
 from .hook_binding import HookError, bind
 from .inference import run_live
+from .movement import resident_position
 from .observations import query_records
 from .runtime import PositiveFloat, Settings
-from .scenario import RunConfig
-from .simulation import close_run, create_simulation
+from .setup_revisions import Reviewed, RevisionEdit, SetupRevisions
+from .simulation import _start_inputs, close_run
 
 
 class OperatorCommand(Settings):
@@ -42,11 +43,20 @@ class EnvironmentalCommand(Settings):
     event: HazardCommand
 
 
+def presented_entity(engine, state, entity):
+    result = copy.deepcopy(entity)
+    if entity["kind"] == "resident":
+        result["position"] = resident_position(engine.city, state, entity["id"], state.sim_time)
+    return result
+
+
 def presentation(engine) -> dict:
     """Privileged observer projection, explicitly separate from actor inputs."""
     state = engine._state
     kinds = {"building", "road", "node", "camera", "resident", "unit", "incident", "hazard"}
-    entities = [copy.deepcopy(e) for e in state.entities.values() if e["kind"] in kinds]
+    entities = [
+        presented_entity(engine, state, e) for e in state.entities.values() if e["kind"] in kinds
+    ]
     residents = [e for e in entities if e["kind"] == "resident" and not e.get("removed")]
     book = state.data.get("treasury", {})
     inference = state.data.get("inference", {})
@@ -130,7 +140,7 @@ class RunManager:
         self.last_sequence = None
         self.starting = False
 
-    async def start(self, config: RunConfig):
+    async def start(self, inputs, review: Reviewed):
         if self.starting or self.engine is not None and self.engine._state.lifecycle != "terminal":
             raise HTTPException(409, "finish the active run before starting another")
         self.starting = True
@@ -139,8 +149,8 @@ class RunManager:
                 await self.runner
             run_id = uuid.uuid4().hex
             try:
-                engine = create_simulation(
-                    config,
+                engine = await _start_inputs(
+                    inputs, expected_hash=review.expected_hash,
                     audit_directory=self.output_directory / run_id,
                     run_id=run_id,
                     observation_filter=self.observation_filter,
@@ -151,24 +161,11 @@ class RunManager:
                     "category": exc.category,
                     "run_id": run_id,
                     "actor_id": exc.actor_id,
-                    "binding": self.observation_filter.identity,
+                    "binding": self.observation_filter.identity if self.observation_filter else None,
                 }
                 raise HTTPException(422, detail) from None
             except ValueError as exc:
                 raise HTTPException(422, str(exc)) from exc
-            try:
-                await engine.inference_service.verify_backends()
-            except asyncio.CancelledError:
-                engine._fail(EngineError("run start cancelled during model verification"))
-                await close_run(engine)
-                raise
-            except Exception as exc:
-                engine._fail(exc)
-                await close_run(engine)
-                raise HTTPException(
-                    422,
-                    "inference backend/model digest verification failed; inspect incomplete run diagnostics",
-                ) from exc
             self.engine = engine
             self.latest_json = None
             self.last_sequence = None
@@ -177,7 +174,10 @@ class RunManager:
             return {
                 "schema_version": "1.0.0",
                 "run_id": run_id,
-                "configuration": config.model_dump(mode="json"),
+                "configuration": inputs.configuration.model_dump(mode="json"),
+                "revision_id": review.revision_id,
+                "revision_sha256": inputs.revision_sha256,
+                "path": str(inputs.path),
             }
         finally:
             self.starting = False
@@ -230,14 +230,26 @@ _DEFAULT_FRONTEND = object()
 
 
 def create_app(
-    output_directory: str | Path = "runs",
+    manifest: str | Path | None = None,
     *,
-    manager=None,
+    output_directory: str | Path = "runs",
     observation_filter=None,
     frontend=_DEFAULT_FRONTEND,
     close_binding=None,
 ) -> FastAPI:
-    manager = manager or RunManager(output_directory, observation_filter)
+    revisions = SetupRevisions(manifest)
+    if frontend is _DEFAULT_FRONTEND:
+        frontend = select_client(Path(__file__).resolve().parent.parent / "web")
+    manager = RunManager(output_directory, observation_filter)
+    if manager.observation_filter is None and revisions.filter["mode"] == "file":
+        manager.observation_filter = revisions.initial.open_file_binding()
+        close_binding = manager.observation_filter.close
+    try:
+        revisions.initial.check_binding(manager.observation_filter.identity if manager.observation_filter else None)
+    except BaseException:
+        if close_binding is not None:
+            close_binding()
+        raise
 
     @asynccontextmanager
     async def lifespan(app):
@@ -266,15 +278,41 @@ def create_app(
         ]
         return JSONResponse(status_code=422, content={"detail": details})
 
+    def checked(operation, *args):
+        try:
+            return operation(*args)
+        except KeyError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        except (ValueError, OSError) as exc:
+            raise HTTPException(422, str(exc)) from exc
+
     @app.get("/api/v1/setup")
-    async def setup():
-        return {
-            "schema_version": "1.0.0",
-            "configuration": RunConfig().model_dump(mode="json"),
-            "configuration_schema": RunConfig.model_json_schema(),
-            "map": load_map().model_dump(mode="json"),
-            "qualification": "Fixed run settings. See the published capacity report for the measured profile; modified configurations are unqualified.",
-        }
+    async def setup(revision_id: str | None = None):
+        return checked(revisions.preview, revision_id or revisions.initial_id)
+
+    @app.post("/api/v1/setup/revisions", status_code=201)
+    async def save_revision(edit: RevisionEdit):
+        return checked(revisions.save, edit)
+
+    @app.post("/api/v1/setup/models/{role}")
+    async def models(role: Literal["resident", "mayor"], review: Reviewed):
+        import httpx
+
+        from .ollama import read_catalog
+
+        inputs = checked(revisions.resolve, review.revision_id, review.expected_hash)
+        settings = getattr(inputs.configuration.inference, role)
+        try:
+            async with httpx.AsyncClient() as client:
+                entries = await read_catalog(client, settings, role)
+            catalog = []
+            for entry in entries:
+                name = entry.get("name") if isinstance(entry, dict) else None
+                if isinstance(name, str) and name.strip():
+                    catalog.append({"endpoint": settings.endpoint, "model": name, "model_digest": entry.get("digest")})
+            return {"role": role, "models": catalog}
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
 
     @app.get("/api/v1/current")
     async def current():
@@ -286,18 +324,9 @@ def create_app(
         )
 
     @app.post("/api/v1/runs", status_code=201)
-    async def start(configuration: dict):
-        # Validate the JSON representation: frozen tuples are JSON arrays, while
-        # Python strict validation intentionally rejects mutable list substitutes.
-        try:
-            resolved = RunConfig.model_validate_json(canonical(configuration))
-        except ValidationError as exc:
-            raise HTTPException(
-                422, exc.errors(include_input=False, include_context=False)
-            ) from exc
-        except ValueError as exc:
-            raise HTTPException(422, "configuration must contain finite JSON values") from exc
-        return await manager.start(resolved)
+    async def start(review: Reviewed):
+        inputs = checked(revisions.resolve, review.revision_id, review.expected_hash)
+        return await manager.start(inputs, review)
 
     @app.post("/api/v1/runs/{run_id}/commands")
     async def command(run_id: str, command: OperatorCommand):
@@ -316,17 +345,26 @@ def create_app(
             raise HTTPException(409, str(exc)) from exc
 
     @app.get("/api/v1/runs/{run_id}/map")
-    async def run_map(run_id: str):
+    async def run_map(run_id: str, response: Response):
         engine = manager.require(run_id)
+        response.headers["X-Hazard-Center-Bounds"] = map_envelope(engine.city).model_dump_json()
         return engine.city.model_dump(mode="json")
 
     @app.get("/api/v1/runs/{run_id}/entities/{entity_path:path}")
     async def inspect_entity(run_id: str, entity_path: str):
         engine = manager.require(run_id)
-        entity = engine._state.entities.get(entity_path)
+        state = engine._state
+        entity = state.entities.get(entity_path)
         if entity is None:
             raise HTTPException(404, "unknown entity")
-        return {"classification": "privileged_world", "entity": copy.deepcopy(entity)}
+        return {
+            "classification": "privileged_world",
+            "run_id": state.run_id,
+            "entity_id": entity_path,
+            "sequence": engine.audit.manifest["event_count"],
+            "sim_time": state.sim_time,
+            "entity": presented_entity(engine, state, entity),
+        }
 
     @app.post("/api/v1/runs/{run_id}/hazards")
     async def environment(run_id: str, command: EnvironmentalCommand):
@@ -410,17 +448,12 @@ def create_app(
             disconnected.cancel()
             await asyncio.gather(disconnected, return_exceptions=True)
 
-    if frontend is _DEFAULT_FRONTEND:
-        frontend = select_client(Path(__file__).resolve().parent.parent / "web")
     if frontend is not None:
         app.mount("/", StaticFiles(directory=frontend, html=True), name="frontend")
     return app
 
 
 def __getattr__(name):
-    # Keep the historical ai_autonomy.api:app entry point lazy. A launcher
-    # handing off a specific generation must never inspect the direct pointer.
     if name == "app":
-        app = globals()["app"] = create_app()
-        return app
+        raise RuntimeError("ASGI startup requires a run manifest; use python -m ai_autonomy serve --manifest FILE")
     raise AttributeError(name)
