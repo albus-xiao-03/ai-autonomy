@@ -22,12 +22,12 @@ scenarios; M3 behavior evidence and later integrated civic/finance checks determ
 whether further versioned revisions are necessary. They are not owner-specified
 real economic measurements or an inference workload qualification.
 
-`create_resident_simulation` composes geography, observations and resident
+The historical M3 constructor composed geography, observations and resident
 components headlessly. It records the exact Python source digest, Python runtime,
 configuration and map in audit metadata. At M3, LLM residents keep their assigned
 driver and continue physical daily life; their actual decisions await M7a/M7.
 They are never silently converted to rule residents. This development constructor
-is not the completed R1 run command.
+was retired. The public name now delegates to the asynchronous file-taking factory.
 
 `InferenceRoleSettings` and `InferenceSettings` define explicit candidate
 measurement inputs, without cadence/expiry/concurrency/playback defaults. Mayor
@@ -43,20 +43,13 @@ M7a measures candidates, M7 integrates them, and M10 establishes supported profi
 
 `scenario.RunConfig` composes residents, emergency services, treasury, government,
 projects, infrastructure, civic rules, all hazards and both inference roles.
-`scenarios/boston-default-v1.json` and `schemas/run-configuration-v1.schema.json`
-provide its complete values and shape. `create_simulation` registers every domain,
-initializes geography/households/funding/recovery, records an initial fiscal
-report, configures inference and starts the headless owner. HTTP and rendering
-consume this same engine. Scheduled hazards are validated against map bounds and
-must begin after zero and no later than the horizon, before audit creation.
-
-A run may select the bundled map or supply a complete `map_data` object conforming
-to `CityMap`. Its ID/version must match `map_id`/`map_version`; all references,
-connectivity, required facilities and hidden coverage are validated. Omitting
-`map_data` selects the bundled asset and still requires its exact identity. The
-resolved immutable geometry is saved with the configuration and in audit metadata.
-The CLI accepts the same inline map in a profile, and the browser can load a local
-map JSON file before starting. Runtime map edits are not an operator command.
+The entry file supplies the complete scenario and local map, model and prompt bindings. Use
+`await create_simulation(manifest_path, audit_directory=output_path)` from an embedding host.
+Startup checks the complete file and active models, freezes the exact inputs, then initializes
+the city and inference service. Call `await close_run(engine)` to drain resources after
+finalization. HTTP and headless execution use the same checks. Scheduled events must lie
+in the selected map and within the configured time horizon.
+[Manifest format and inventory](run-manifest.md)
 
 The measured full integrated reference profile is
 `boston-cpu-integrated-98r2l@0.10.3`: 98 rule plus two LLM residents, rule/physical
