@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import copy
 import json
+import tarfile
 import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -12,7 +13,7 @@ from typing import Annotated, Literal
 
 from fastapi import FastAPI, HTTPException, Response, WebSocket, WebSocketDisconnect
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import Field
 
@@ -23,6 +24,7 @@ from .geography import map_envelope
 from .hazards import HazardCommand, inject_hazard
 from .hook_binding import HookError, bind
 from .inference import run_live
+from .input_evidence import INPUT_FILES
 from .movement import resident_position
 from .observations import query_records
 from .runtime import PositiveFloat, Settings
@@ -41,6 +43,20 @@ class EnvironmentalCommand(Settings):
     schema_version: Literal["1.0.0"] = "1.0.0"
     command_id: Annotated[str, Field(min_length=1, max_length=128)]
     event: HazardCommand
+
+
+def _recording_tar(directory, names):
+    """Stream a finalized recording and keep the original replay paths."""
+    for name in names:
+        with (directory / name).open("rb") as stream:
+            header = tarfile.TarInfo(name)
+            header.size = stream.seek(0, 2)
+            stream.seek(0)
+            yield header.tobuf()
+            while chunk := stream.read(256 * 1024):
+                yield chunk
+            yield bytes(-header.size % tarfile.BLOCKSIZE)
+    yield bytes(2 * tarfile.BLOCKSIZE)
 
 
 def presented_entity(engine, state, entity):
@@ -405,20 +421,38 @@ def create_app(
             "observations": query_records(engine._state, actor_path),
         }
 
-    @app.get("/api/v1/runs/{run_id}/exports/{document}")
+    @app.get("/api/v1/runs/{run_id}/exports/{document:path}")
     async def export(run_id: str, document: str):
         engine = manager.require(run_id)
-        if document not in {"manifest.json", "events.jsonl", "summary.json"}:
+        assets = INPUT_FILES if "run_inputs" in engine.audit.manifest["metadata"] else ()
+        names = ("manifest.json", "events.jsonl", "summary.json", *assets)
+        if document != "recording.tar" and document not in names:
             raise HTTPException(404, "unknown export document")
         if document != "manifest.json" and not engine.audit.manifest["complete"]:
             raise HTTPException(409, "run is not finalized; complete replay export is unavailable")
-        path = engine.audit.directory / document
-        if not path.is_file():
+        directory = engine.audit.directory.resolve()
+        requested = names if document == "recording.tar" else (document,)
+        if any(
+            (directory / name).resolve() != directory / name or not (directory / name).is_file()
+            for name in requested
+        ):
             raise HTTPException(404, "export not yet available")
+        if document == "recording.tar":
+            return StreamingResponse(
+                _recording_tar(directory, names),
+                media_type="application/x-tar",
+                headers={"Content-Disposition": f'attachment; filename="{run_id}-recording.tar"'},
+            )
+        path = directory / document
+        media_type = "application/octet-stream"
+        if document.endswith(".jsonl"):
+            media_type = "application/x-ndjson"
+        elif document.endswith(".json"):
+            media_type = "application/json"
         return FileResponse(
             path,
-            filename=f"{run_id}-{document}",
-            media_type="application/json" if document.endswith(".json") else "application/x-ndjson",
+            filename=f"{run_id}-{path.name}",
+            media_type=media_type,
         )
 
     @app.websocket("/api/v1/runs/{run_id}/stream")
