@@ -1,0 +1,1126 @@
+{
+  "$defs": {
+    "CivicSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "attendance_radius_meters": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "force_base_resistance": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "force_control_seconds": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "force_minimum_participants": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "notice_delay_seconds": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "petition_basis_points": {
+          "exclusiveMinimum": 0,
+          "maximum": 10000,
+          "type": "integer"
+        },
+        "protest_authority_max": {
+          "maximum": 100,
+          "minimum": 0,
+          "type": "number"
+        },
+        "protest_basis_points": {
+          "exclusiveMinimum": 0,
+          "maximum": 10000,
+          "type": "integer"
+        },
+        "protest_seconds": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "quorum_basis_points": {
+          "exclusiveMinimum": 0,
+          "maximum": 10000,
+          "type": "integer"
+        },
+        "vote_seconds": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "petition_basis_points",
+        "vote_seconds",
+        "quorum_basis_points",
+        "protest_basis_points",
+        "protest_seconds",
+        "protest_authority_max",
+        "attendance_radius_meters",
+        "force_minimum_participants",
+        "force_base_resistance",
+        "force_control_seconds",
+        "notice_delay_seconds"
+      ],
+      "type": "object"
+    },
+    "EndpointPool": {
+      "additionalProperties": false,
+      "properties": {
+        "concurrency": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "origins": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "origins",
+        "concurrency"
+      ],
+      "type": "object"
+    },
+    "FinanceSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "departments_cost_cents": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "emergency_cost_cents": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "facilities_cost_cents": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "infrastructure_cost_cents": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "initial_authority": {
+          "maximum": 100,
+          "minimum": 0,
+          "type": "number"
+        },
+        "initial_cash_cents": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "maximum_tax_cents": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "period_seconds": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "report_delay_seconds": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "server_cost_cents": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "service_failure_authority_loss": {
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "type": "number"
+        },
+        "service_recovery_authority_gain": {
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "type": "number"
+        },
+        "tax_per_resident_cents": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "initial_cash_cents",
+        "period_seconds",
+        "tax_per_resident_cents",
+        "maximum_tax_cents",
+        "emergency_cost_cents",
+        "departments_cost_cents",
+        "facilities_cost_cents",
+        "infrastructure_cost_cents",
+        "server_cost_cents",
+        "initial_authority",
+        "service_failure_authority_loss",
+        "service_recovery_authority_gain",
+        "report_delay_seconds"
+      ],
+      "type": "object"
+    },
+    "GovernmentSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "communication_delay_seconds": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "enactment_cost_cents": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "enactment_seconds": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "evaluation_seconds": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "maintenance_cents_per_point": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "minimum_authority": {
+          "maximum": 100,
+          "minimum": 0,
+          "type": "number"
+        },
+        "policy_duration_seconds": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "simultaneous_enactments": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "enactment_seconds",
+        "evaluation_seconds",
+        "policy_duration_seconds",
+        "enactment_cost_cents",
+        "simultaneous_enactments",
+        "minimum_authority",
+        "communication_delay_seconds",
+        "maintenance_cents_per_point"
+      ],
+      "type": "object"
+    },
+    "HazardCommand": {
+      "additionalProperties": false,
+      "properties": {
+        "center": {
+          "$ref": "#/$defs/Point"
+        },
+        "duration_seconds": {
+          "exclusiveMinimum": 0,
+          "maximum": 2592000,
+          "type": "integer"
+        },
+        "hazard_kind": {
+          "enum": [
+            "earthquake",
+            "storm",
+            "snowstorm",
+            "heavy_rain",
+            "hurricane",
+            "power_outage",
+            "gas_leak"
+          ],
+          "type": "string"
+        },
+        "onset": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "radius_meters": {
+          "exclusiveMinimum": 0,
+          "maximum": 10000,
+          "type": "number"
+        },
+        "schema_version": {
+          "const": "1.0.0",
+          "type": "string"
+        },
+        "severity": {
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "type": "number"
+        }
+      },
+      "required": [
+        "schema_version",
+        "hazard_kind",
+        "onset",
+        "duration_seconds",
+        "severity",
+        "center",
+        "radius_meters"
+      ],
+      "type": "object"
+    },
+    "HazardSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "autonomous_probability_per_check": {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        "check_seconds": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "maximum_duration_seconds": {
+          "exclusiveMinimum": 0,
+          "maximum": 2592000,
+          "type": "integer"
+        },
+        "maximum_radius_meters": {
+          "exclusiveMinimum": 0,
+          "maximum": 10000,
+          "type": "number"
+        },
+        "minimum_duration_seconds": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "minimum_radius_meters": {
+          "exclusiveMinimum": 0,
+          "maximum": 10000,
+          "type": "number"
+        },
+        "progress_seconds": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "report_delay_seconds": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "witness_radius_meters": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "check_seconds",
+        "progress_seconds",
+        "autonomous_probability_per_check",
+        "minimum_duration_seconds",
+        "maximum_duration_seconds",
+        "minimum_radius_meters",
+        "maximum_radius_meters",
+        "witness_radius_meters",
+        "report_delay_seconds"
+      ],
+      "type": "object"
+    },
+    "InferenceRoleSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "backend_seed": {
+          "maximum": 2147483647,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "cadence_seconds": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "context_tokens": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "endpoint": {
+          "type": "string"
+        },
+        "expiry_seconds": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "keep_alive": {
+          "pattern": "^(?:0|-1|[1-9][0-9]*(?:ms|s|m|h))$",
+          "type": "string"
+        },
+        "maximum_retries": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "model": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "model_aliases": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "model_digest": {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        "output_tokens": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "temperature": {
+          "maximum": 2,
+          "minimum": 0,
+          "type": "number"
+        },
+        "template_version": {
+          "const": "1.0.0",
+          "type": "string"
+        },
+        "threads": {
+          "oneOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "const": "auto"
+            }
+          ]
+        },
+        "wall_queue_timeout_seconds": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "wall_request_timeout_seconds": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "endpoint",
+        "model",
+        "model_digest",
+        "model_aliases",
+        "backend_seed",
+        "keep_alive",
+        "cadence_seconds",
+        "expiry_seconds",
+        "context_tokens",
+        "output_tokens",
+        "wall_queue_timeout_seconds",
+        "wall_request_timeout_seconds",
+        "maximum_retries",
+        "temperature",
+        "threads",
+        "template_version"
+      ],
+      "type": "object"
+    },
+    "InferenceSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "concurrency": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "endpoint_pools": {
+          "additionalProperties": {
+            "$ref": "#/$defs/EndpointPool"
+          },
+          "type": "object"
+        },
+        "holding_capacity": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "initial_playback": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "mayor": {
+          "$ref": "#/$defs/InferenceRoleSettings"
+        },
+        "memory_limit": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "observation_limit": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "outstanding_per_actor": {
+          "maximum": 1,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "playback_max": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "playback_min": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "profile_id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "profile_version": {
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+          "type": "string"
+        },
+        "qualification": {
+          "const": "unqualified",
+          "type": "string"
+        },
+        "queue_capacity": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "resident": {
+          "$ref": "#/$defs/InferenceRoleSettings"
+        }
+      },
+      "required": [
+        "endpoint_pools",
+        "profile_id",
+        "profile_version",
+        "qualification",
+        "mayor",
+        "resident",
+        "concurrency",
+        "queue_capacity",
+        "holding_capacity",
+        "outstanding_per_actor",
+        "playback_min",
+        "playback_max",
+        "initial_playback",
+        "observation_limit",
+        "memory_limit"
+      ],
+      "type": "object"
+    },
+    "InfrastructureSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "backup_capacity_seconds": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "backup_cost_cents": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "check_seconds": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "crew_capacity": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "crew_speed_meters_per_second": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "preauthorized_budget_cents": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "repair_cost_cents": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "repair_work_seconds": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "report_delay_seconds": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "structure_failure_damage": {
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "type": "number"
+        }
+      },
+      "required": [
+        "check_seconds",
+        "crew_capacity",
+        "repair_work_seconds",
+        "repair_cost_cents",
+        "preauthorized_budget_cents",
+        "backup_capacity_seconds",
+        "backup_cost_cents",
+        "crew_speed_meters_per_second",
+        "structure_failure_damage",
+        "report_delay_seconds"
+      ],
+      "type": "object"
+    },
+    "Point": {
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "maximum": 100000,
+          "minimum": -100000,
+          "type": "number"
+        },
+        "z": {
+          "maximum": 100000,
+          "minimum": -100000,
+          "type": "number"
+        }
+      },
+      "required": [
+        "x",
+        "z"
+      ],
+      "type": "object"
+    },
+    "ProjectSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "capacity": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "construction_cost_cents": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "construction_seconds": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "demolition_cost_cents": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "demolition_seconds": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "new_building_operating_cost_cents": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "progress_seconds": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "relocation_cost_per_resident_cents": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "report_delay_seconds": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "construction_cost_cents",
+        "demolition_cost_cents",
+        "construction_seconds",
+        "demolition_seconds",
+        "progress_seconds",
+        "capacity",
+        "relocation_cost_per_resident_cents",
+        "new_building_operating_cost_cents",
+        "report_delay_seconds"
+      ],
+      "type": "object"
+    },
+    "ResidentSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "cadence_seconds": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "complaint_cooldown_seconds": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "complaint_threshold": {
+          "maximum": 100,
+          "minimum": 0,
+          "type": "number"
+        },
+        "daily_incident_interval_seconds": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "daily_incident_probability": {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        "daily_incident_residents_per_case": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "exit_threshold": {
+          "maximum": 100,
+          "minimum": 0,
+          "type": "number"
+        },
+        "first_tick_seconds": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "home_assignment": {
+          "enum": [
+            "map_order_round_robin",
+            "listed_round_robin"
+          ],
+          "type": "string"
+        },
+        "home_ids": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "income_cents": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "income_period_seconds": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "initial_activity": {
+          "enum": [
+            "rest",
+            "work",
+            "shop"
+          ],
+          "type": "string"
+        },
+        "initial_cash_cents": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "initial_fatigue": {
+          "maximum": 100,
+          "minimum": 0,
+          "type": "number"
+        },
+        "initial_health": {
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "type": "number"
+        },
+        "initial_hunger": {
+          "maximum": 100,
+          "minimum": 0,
+          "type": "number"
+        },
+        "initial_satisfaction": {
+          "maximum": 100,
+          "minimum": 0,
+          "type": "number"
+        },
+        "living_cost_cents": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "llm_count": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "organizing_radius_meters": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "persistence_seconds": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "preference_choices": {
+          "items": {
+            "enum": [
+              "vote",
+              "protest",
+              "force"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "preference_rng_stream": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "protest_threshold": {
+          "maximum": 100,
+          "minimum": 0,
+          "type": "number"
+        },
+        "rule_count": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "tick_offsets": {
+          "const": "evenly_spaced_in_population_order",
+          "type": "string"
+        },
+        "walk_meters_per_second": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "rule_count",
+        "llm_count",
+        "initial_health",
+        "initial_hunger",
+        "initial_fatigue",
+        "initial_activity",
+        "home_assignment",
+        "home_ids",
+        "preference_choices",
+        "preference_rng_stream",
+        "daily_incident_interval_seconds",
+        "daily_incident_probability",
+        "daily_incident_residents_per_case",
+        "first_tick_seconds",
+        "tick_offsets",
+        "initial_satisfaction",
+        "complaint_threshold",
+        "protest_threshold",
+        "exit_threshold",
+        "persistence_seconds",
+        "complaint_cooldown_seconds",
+        "cadence_seconds",
+        "walk_meters_per_second",
+        "organizing_radius_meters",
+        "income_cents",
+        "initial_cash_cents",
+        "income_period_seconds",
+        "living_cost_cents"
+      ],
+      "type": "object"
+    },
+    "ServiceSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "aging_seconds": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "channel_delay_seconds": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "emt_units": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "fd_units": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "incident_progress_seconds": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "pd_units": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "reassess_seconds": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "staffing_per_unit": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "travel_meters_per_second": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "urgent_cost_points": {
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "type": "number"
+        },
+        "work_seconds": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "incident_progress_seconds",
+        "fd_units",
+        "pd_units",
+        "emt_units",
+        "staffing_per_unit",
+        "reassess_seconds",
+        "aging_seconds",
+        "channel_delay_seconds",
+        "travel_meters_per_second",
+        "work_seconds",
+        "urgent_cost_points"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "urn:ai-autonomy:schema:run-input:1.0.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "filter": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "mode": {
+              "const": "none"
+            }
+          },
+          "required": [
+            "mode"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "file": {
+              "pattern": "^(?!/).*[^\\s].*$",
+              "type": "string"
+            },
+            "mode": {
+              "const": "file"
+            },
+            "sha256": {
+              "pattern": "^[a-f0-9]{64}$",
+              "type": "string"
+            }
+          },
+          "required": [
+            "mode",
+            "file",
+            "sha256"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "identity": {
+              "additionalProperties": false,
+              "properties": {
+                "entry": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "kind": {
+                  "enum": [
+                    "class",
+                    "function"
+                  ]
+                },
+                "provenance": {
+                  "enum": [
+                    "source_file",
+                    "unavailable"
+                  ]
+                },
+                "qualname": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sha256": {
+                  "oneOf": [
+                    {
+                      "pattern": "^[a-f0-9]{64}$",
+                      "type": "string"
+                    },
+                    {
+                      "const": "unavailable"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "entry",
+                "qualname",
+                "kind",
+                "sha256",
+                "provenance"
+              ],
+              "type": "object"
+            },
+            "mode": {
+              "const": "native"
+            }
+          },
+          "required": [
+            "mode",
+            "identity"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "format_version": {
+      "const": "1.0.0"
+    },
+    "map": {
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "pattern": "^(?!/).*[^\\s].*$",
+          "type": "string"
+        },
+        "frame": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "file",
+        "sha256",
+        "frame"
+      ],
+      "type": "object"
+    },
+    "prompts": {
+      "additionalProperties": false,
+      "properties": {
+        "mayor": {
+          "pattern": "^(?!/).*[^\\s].*$",
+          "type": "string"
+        },
+        "resident": {
+          "pattern": "^(?!/).*[^\\s].*$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "resident",
+        "mayor"
+      ],
+      "type": "object"
+    },
+    "scenario": {
+      "additionalProperties": false,
+      "properties": {
+        "civic": {
+          "$ref": "#/$defs/CivicSettings"
+        },
+        "finance": {
+          "$ref": "#/$defs/FinanceSettings"
+        },
+        "government": {
+          "$ref": "#/$defs/GovernmentSettings"
+        },
+        "hazards": {
+          "$ref": "#/$defs/HazardSettings"
+        },
+        "horizon_seconds": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "inference": {
+          "$ref": "#/$defs/InferenceSettings"
+        },
+        "infrastructure": {
+          "$ref": "#/$defs/InfrastructureSettings"
+        },
+        "map_id": {
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "type": "string"
+        },
+        "map_version": {
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+          "type": "string"
+        },
+        "projects": {
+          "$ref": "#/$defs/ProjectSettings"
+        },
+        "qualification": {
+          "const": "unqualified",
+          "type": "string"
+        },
+        "residents": {
+          "$ref": "#/$defs/ResidentSettings"
+        },
+        "scenario_id": {
+          "type": "string"
+        },
+        "scenario_version": {
+          "type": "string"
+        },
+        "scheduled_hazards": {
+          "items": {
+            "$ref": "#/$defs/HazardCommand"
+          },
+          "type": "array"
+        },
+        "schema_version": {
+          "const": "1.0.0",
+          "type": "string"
+        },
+        "seed": {
+          "description": "Unsigned decimal integer no greater than 18446744073709551615.",
+          "pattern": "^(0|[1-9][0-9]{0,19})$",
+          "type": "string"
+        },
+        "services": {
+          "$ref": "#/$defs/ServiceSettings"
+        },
+        "time_origin": {
+          "const": "day_one_midnight",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "scenario_id",
+        "scenario_version",
+        "qualification",
+        "map_id",
+        "map_version",
+        "time_origin",
+        "seed",
+        "horizon_seconds",
+        "residents",
+        "services",
+        "finance",
+        "government",
+        "projects",
+        "infrastructure",
+        "civic",
+        "hazards",
+        "scheduled_hazards",
+        "inference"
+      ],
+      "type": "object"
+    }
+  },
+  "required": [
+    "format_version",
+    "map",
+    "prompts",
+    "filter",
+    "scenario"
+  ],
+  "type": "object"
+}
