@@ -616,7 +616,13 @@ def read_events(directory: str | Path, *, require_complete: bool = True) -> list
                     raise ValueError("summary final state differs from the committed state")
                 from .hook_evidence import verify_hook_evidence
 
-                verify_hook_evidence(records, manifest["metadata"], state)
+                from .input_evidence import verify_frozen_inputs
+
+                inputs = verify_frozen_inputs(path, records, manifest["metadata"])
+                if inputs is None:
+                    verify_hook_evidence(records, manifest["metadata"], state)
+                else:
+                    verify_hook_evidence(records, manifest["metadata"], state, prompts=inputs.prompts)
         return records
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
         raise AuditFailure(f"audit verification failed ({type(exc).__name__}): {exc}") from exc
