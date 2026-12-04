@@ -1,0 +1,406 @@
+{
+  "$defs": {
+    "BindingIdentity": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "function",
+            "class"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "entry": {
+          "title": "Entry",
+          "type": "string"
+        },
+        "qualname": {
+          "title": "Qualname",
+          "type": "string"
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[a-f0-9]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Sha256"
+        },
+        "provenance": {
+          "enum": [
+            "entry_bytes",
+            "source_file",
+            "unavailable"
+          ],
+          "title": "Provenance",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "entry",
+        "qualname",
+        "sha256",
+        "provenance"
+      ],
+      "title": "BindingIdentity",
+      "type": "object"
+    },
+    "CommittedInputs": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "toml_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Toml Sha256",
+          "type": "string"
+        },
+        "revision_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Revision Sha256",
+          "type": "string"
+        },
+        "configuration_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Configuration Sha256",
+          "type": "string"
+        },
+        "map": {
+          "$ref": "#/$defs/MapInput"
+        },
+        "roles": {
+          "additionalProperties": {
+            "$ref": "#/$defs/RoleInput"
+          },
+          "propertyNames": {
+            "enum": [
+              "mayor",
+              "resident"
+            ]
+          },
+          "title": "Roles",
+          "type": "object"
+        },
+        "engine_build": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Engine Build",
+          "type": "string"
+        },
+        "observation_filter": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BindingIdentity"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "schema_version",
+        "toml_sha256",
+        "revision_sha256",
+        "configuration_sha256",
+        "map",
+        "roles",
+        "engine_build",
+        "observation_filter"
+      ],
+      "title": "CommittedInputs",
+      "type": "object"
+    },
+    "ExportFile": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "bytes": {
+          "minimum": 0,
+          "title": "Bytes",
+          "type": "integer"
+        },
+        "sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "bytes",
+        "sha256"
+      ],
+      "title": "ExportFile",
+      "type": "object"
+    },
+    "FrozenContracts": {
+      "additionalProperties": false,
+      "properties": {
+        "training_decision": {
+          "const": "3.0.0",
+          "title": "Training Decision",
+          "type": "string"
+        },
+        "entity_history": {
+          "const": "1.0.0",
+          "title": "Entity History",
+          "type": "string"
+        },
+        "analysis_summary": {
+          "const": "2.0.0",
+          "title": "Analysis Summary",
+          "type": "string"
+        },
+        "inference_participation": {
+          "const": "2.0.0",
+          "title": "Inference Participation",
+          "type": "string"
+        },
+        "hook_outcome": {
+          "const": "1.0.0",
+          "title": "Hook Outcome",
+          "type": "string"
+        },
+        "run_inputs": {
+          "const": "1.0.0",
+          "title": "Run Inputs",
+          "type": "string"
+        }
+      },
+      "required": [
+        "training_decision",
+        "entity_history",
+        "analysis_summary",
+        "inference_participation",
+        "hook_outcome",
+        "run_inputs"
+      ],
+      "title": "FrozenContracts",
+      "type": "object"
+    },
+    "MapInput": {
+      "additionalProperties": false,
+      "properties": {
+        "reference": {
+          "title": "Reference",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "map_id": {
+          "title": "Map Id",
+          "type": "string"
+        },
+        "map_version": {
+          "title": "Map Version",
+          "type": "string"
+        },
+        "frame": {
+          "title": "Frame",
+          "type": "string"
+        }
+      },
+      "required": [
+        "reference",
+        "sha256",
+        "map_id",
+        "map_version",
+        "frame"
+      ],
+      "title": "MapInput",
+      "type": "object"
+    },
+    "ModelVerification": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "enum": [
+            "verified",
+            "unprobed"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "endpoint": {
+          "title": "Endpoint",
+          "type": "string"
+        },
+        "model": {
+          "title": "Model",
+          "type": "string"
+        },
+        "digest": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Digest",
+          "type": "string"
+        },
+        "catalog": {
+          "additionalProperties": {
+            "pattern": "^[a-f0-9]{64}$",
+            "type": "string"
+          },
+          "title": "Catalog",
+          "type": "object"
+        }
+      },
+      "required": [
+        "status",
+        "endpoint",
+        "model",
+        "digest",
+        "catalog"
+      ],
+      "title": "ModelVerification",
+      "type": "object"
+    },
+    "RoleInput": {
+      "additionalProperties": false,
+      "properties": {
+        "reference": {
+          "title": "Reference",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "endpoint": {
+          "title": "Endpoint",
+          "type": "string"
+        },
+        "model": {
+          "title": "Model",
+          "type": "string"
+        },
+        "model_digest": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Model Digest",
+          "type": "string"
+        },
+        "verification": {
+          "$ref": "#/$defs/ModelVerification"
+        }
+      },
+      "required": [
+        "reference",
+        "sha256",
+        "endpoint",
+        "model",
+        "model_digest",
+        "verification"
+      ],
+      "title": "RoleInput",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "3.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "record_type": {
+      "const": "analysis_export_manifest",
+      "title": "Record Type",
+      "type": "string"
+    },
+    "run_id": {
+      "title": "Run Id",
+      "type": "string"
+    },
+    "complete": {
+      "title": "Complete",
+      "type": "boolean"
+    },
+    "source_last_commit_digest": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Source Last Commit Digest",
+      "type": "string"
+    },
+    "source_summary_digest": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Source Summary Digest",
+      "type": "string"
+    },
+    "includes_raw_prompts": {
+      "title": "Includes Raw Prompts",
+      "type": "boolean"
+    },
+    "exact_decision_reconstruction_available": {
+      "title": "Exact Decision Reconstruction Available",
+      "type": "boolean"
+    },
+    "complete_replay_records_available": {
+      "title": "Complete Replay Records Available",
+      "type": "boolean"
+    },
+    "reconstruction_limitations": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Reconstruction Limitations",
+      "type": "array"
+    },
+    "files": {
+      "items": {
+        "$ref": "#/$defs/ExportFile"
+      },
+      "title": "Files",
+      "type": "array"
+    },
+    "counts": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "title": "Counts",
+      "type": "object"
+    },
+    "contracts": {
+      "$ref": "#/$defs/FrozenContracts"
+    },
+    "run_inputs": {
+      "$ref": "#/$defs/CommittedInputs"
+    },
+    "initialization_commit_digest": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Initialization Commit Digest",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "record_type",
+    "run_id",
+    "complete",
+    "source_last_commit_digest",
+    "source_summary_digest",
+    "includes_raw_prompts",
+    "exact_decision_reconstruction_available",
+    "complete_replay_records_available",
+    "reconstruction_limitations",
+    "files",
+    "counts",
+    "contracts",
+    "run_inputs",
+    "initialization_commit_digest"
+  ],
+  "title": "ExportManifestV3",
+  "type": "object"
+}
